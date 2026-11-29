@@ -1,0 +1,58 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>W8 Day Horizon (standalone prototype)</title>
+<link rel="stylesheet" href="/demo/visual-lab/wildcard/shared/base.css">
+<style>
+body{background:#10142a;font-family:'Outfit',sans-serif;color:#fff;font-weight:300}
+svg{position:fixed;inset:0;width:100vw;height:100vh}
+text{font-family:'Outfit',sans-serif;fill:#fff}.sh{paint-order:stroke;stroke:rgba(10,14,40,.35);stroke-width:5px;stroke-linejoin:round}
+@media (orientation:portrait){svg{}}
+</style></head><body><svg id="s" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice"></svg>
+<script src="/demo/visual-lab/wildcard/shared/icons.js"></script><script src="/demo/visual-lab/wildcard/shared/household.js"></script>
+<script>
+const q = new URLSearchParams(location.search), CTX = q.get("ctx") || "morning", FOCUS = q.get("focus") || "";
+const T0 = 6, T1 = 22, X = t => 110 + (t - T0) / (T1 - T0) * 1700, HZ = 660;
+const NOW = CTX === "evening" ? 18 + 40 / 60 : 9 + 24 / 60;
+const SKY = CTX === "evening" ? ["#171a44", "#6a3a6e", "#e0776a"] : ["#4f86c6", "#9cc4e6", "#f6e3c4"];
+const out = [];
+const defs = `<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${SKY[0]}"/><stop offset=".6" stop-color="${SKY[1]}"/><stop offset="1" stop-color="${SKY[2]}"/></linearGradient>
+<radialGradient id="glow"><stop offset="0" stop-color="#fff2c8" stop-opacity=".9"/><stop offset="1" stop-color="#fff2c8" stop-opacity="0"/></radialGradient>
+<radialGradient id="lg"><stop offset="0" stop-color="#ffd58a" stop-opacity=".85"/><stop offset="1" stop-color="#ffd58a" stop-opacity="0"/></radialGradient>
+<linearGradient id="band" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffc27a" stop-opacity=".0"/><stop offset=".5" stop-color="#ffd58a" stop-opacity=".12"/><stop offset="1" stop-color="#ffc27a" stop-opacity="0"/></linearGradient></defs>`;
+out.push(defs, `<rect width="1920" height="1080" fill="url(#sky)"/>`);
+if (CTX === "evening") for (let i = 0; i < 70; i++) out.push(`<circle cx="${(i * 397) % 1920}" cy="${(i * 211) % 420}" r="${1 + i % 2}" fill="#fff" opacity="${.2 + (i % 5) / 10}"/>`);
+// the sun (or moon) rides its arc: its position is the time
+const sunT = (NOW - 6.88) / (16.65 - 6.88), isDay = sunT > 0 && sunT < 1;
+const bx = isDay ? X(6.88 + sunT * 9.77) : X(11.2), by = isDay ? HZ - 440 * Math.sin(Math.PI * sunT) : HZ - 330;
+out.push(`<path d="M${X(6.88)} ${HZ} A ${(X(16.65) - X(6.88)) / 2} 450 0 0 1 ${X(16.65)} ${HZ}" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="3" stroke-dasharray="3 14" stroke-linecap="round"/>`);
+out.push(`<circle cx="${bx}" cy="${by}" r="230" fill="url(#glow)" opacity="${isDay ? 1 : .5}"/><circle cx="${bx}" cy="${by}" r="${isDay ? 100 : 74}" fill="${isDay ? "#fff3cf" : "#f1ecff"}"/>`);
+out.push(`<text x="${bx}" y="${by + 26}" text-anchor="middle" font-size="${isDay ? 78 : 56}" font-weight="400" fill="${isDay ? "#7a4a10" : "#2a2a55"}" style="fill:${isDay ? "#7a4a10" : "#2a2a55"}">${HH.fmt(Math.floor(NOW), Math.round((NOW % 1) * 60), false)}</text>`);
+// weather lives in the sky: clouds along the time axis, each with its temperature
+[10, 13, 16, 19, 21].forEach((t, i) => { const x = X(t), y = (isDay ? 130 : 70) + (i % 2) * 46, cov = [.5, .7, .6, .9, .8][i], dark = t > 17;
+  out.push(`<g opacity="${.55 + cov * .4}" transform="translate(${x} ${y})"><ellipse cx="0" cy="30" rx="92" ry="34" fill="#fff" opacity="${dark ? .5 : .85}"/><circle cx="-34" cy="12" r="34" fill="#fff" opacity="${dark ? .5 : .85}"/><circle cx="14" cy="-2" r="46" fill="#fff" opacity="${dark ? .5 : .85}"/><circle cx="52" cy="20" r="30" fill="#fff" opacity="${dark ? .5 : .85}"/></g><text class="sh" x="${x}" y="${y + 66}" text-anchor="middle" font-size="40" font-weight="400">${HH.temp(t)}°</text>`); });
+// distant rain on the right edge: tomorrow
+out.push(`<g opacity=".9">${[0, 1, 2, 3, 4, 5].map(k => `<line x1="${1800 + k * 16}" y1="${250 + (k % 2) * 16}" x2="${1790 + k * 16}" y2="${300 + (k % 2) * 16}" stroke="#cfe3ff" stroke-width="4" stroke-linecap="round"/>`).join("")}<text class="sh" x="1830" y="380" text-anchor="middle" font-size="26" font-weight="400">Tomorrow</text><text class="sh" x="1830" y="410" text-anchor="middle" font-size="24">showers p.m.</text></g>`);
+// ridges
+const ridge = (base, amp, seed, col) => { let a = seed, pts = []; const r = () => (a = a * 16807 % 2147483647) / 2147483647; for (let i = 0; i <= 16; i++) pts.push([i / 16 * 1920, base + (r() - .5) * amp]); let d = `M0 1080 L0 ${pts[0][1]}`; for (let i = 1; i < pts.length; i++) { const cx = (pts[i - 1][0] + pts[i][0]) / 2; d += ` C${cx} ${pts[i - 1][1]} ${cx} ${pts[i][1]} ${pts[i][0]} ${pts[i][1]}`; } return `<path d="${d} L1920 1080Z" fill="${col}"/>`; };
+out.push(ridge(HZ + 10, 60, 7, CTX === "evening" ? "#3a2c55" : "#7e9ab8"), ridge(HZ + 70, 50, 19, CTX === "evening" ? "#251e40" : "#4f6f93"), ridge(HZ + 150, 36, 3, CTX === "evening" ? "#15122a" : "#2f4768"));
+// the day band: where time lives, with a now marker
+out.push(`<rect x="${X(6)}" y="${HZ + 96}" width="${X(22) - X(6)}" height="2" fill="#fff" opacity=".35"/>`);
+[6, 9, 12, 15, 18, 21].forEach(h => out.push(`<line x1="${X(h)}" y1="${HZ + 90}" x2="${X(h)}" y2="${HZ + 106}" stroke="#fff" opacity=".6" stroke-width="2"/><text x="${X(h)}" y="${HZ + 136}" text-anchor="middle" font-size="26" opacity=".7" font-weight="400">${h % 12 || 12}${h < 12 ? "a" : "p"}</text>`));
+out.push(`<line x1="${X(NOW)}" y1="${HZ - 70}" x2="${X(NOW)}" y2="${HZ + 100}" stroke="#ffd58a" stroke-width="4"/><circle cx="${X(NOW)}" cy="${HZ + 97}" r="11" fill="#ffd58a"/>`);
+// events are lanterns on stems: size and brightness say how soon and how important they are (a focus-and-context lens)
+const L = [["Stand-up call", 8.5, 0.5], ["Coffee with Sam", 10.5, 1, "Maple Street Café"], ["Piano lesson", 16, 1, "Ava"], ["Soccer practice", 18, 1.5, "Leo"], ["Dinner", 19.5, 1, "Lemon herb chicken"]];
+const focusIdx = FOCUS === "soccer" ? 3 : CTX === "evening" ? 4 : 2;
+L.forEach(([n, t, dur, sub], i) => { const x = X(t + dur / 2), past = t + dur < NOW, f = i === focusIdx, rad = f ? 84 : past ? 16 : 28, h = f ? 270 : past ? 60 : 120, y = HZ + 20 - h;
+  out.push(`<line x1="${x}" y1="${HZ + 96}" x2="${x}" y2="${y + rad}" stroke="#ffd58a" stroke-opacity="${past ? .35 : .8}" stroke-width="${f ? 4 : 2}"/><circle cx="${x}" cy="${y}" r="${rad * 2.6}" fill="url(#lg)" opacity="${past ? .25 : f ? 1 : .7}"/><circle cx="${x}" cy="${y}" r="${rad}" fill="${past ? "#8e84a8" : "#ffe3a8"}"/>`);
+  if (f) out.push(`<text x="${x}" y="${y + 14}" text-anchor="middle" font-size="42" font-weight="500" style="fill:#5a3600">${HH.fmt(Math.floor(t), Math.round((t % 1) * 60), false)}${t < 12 ? "a" : "p"}</text><text class="sh" x="${x}" y="${y - rad - 34}" text-anchor="middle" font-size="64" font-weight="400">${n}</text><text class="sh" x="${x}" y="${y - rad - 2}" text-anchor="middle" font-size="30" font-weight="300">${sub} · ${i === 4 ? "in 50 min" : "in " + (CTX === "evening" ? "now" : "6 h 36 m")}</text>`);
+  else out.push(`<text class="sh" x="${i === 3 ? x - rad - 14 : x + rad + 14}" text-anchor="${i === 3 ? "end" : "start"}" y="${y + 10}" font-size="${past ? 26 : 32}" font-weight="400" opacity="${past ? .6 : 1}">${n}</text>`); });
+// ground: objects of the household, not cards. A tag on a string (list), a small house whose windows say what is on, a moon-like countdown
+const tagItems = CTX === "evening" ? HH.dinner.steps.slice(0, 3) : HH.grocery.filter(g => !HH.groceryDone.includes(g)).slice(0, 5);
+out.push(`<g transform="translate(150 ${HZ + 190}) rotate(-3)"><line x1="40" y1="-30" x2="60" y2="0" stroke="#e8dfc8" stroke-width="2"/><path d="M0 0 H${CTX === "evening" ? 560 : 360} V${CTX === "evening" ? 240 : 250} H0 Z" fill="#f2ebd9" transform="translate(0 0)"/><circle cx="30" cy="22" r="8" fill="#15122a"/><text x="58" y="34" font-size="26" font-weight="600" style="fill:#5c4a2a;letter-spacing:.14em">${CTX === "evening" ? "DINNER STEPS" : "GROCERY"}</text>${tagItems.map((g, k) => `<text x="30" y="${82 + k * 34}" font-size="${CTX === "evening" ? 21 : 28}" font-weight="400" style="fill:#2d2417">${CTX === "evening" ? (k + 1) + ". " : ""}${CTX === "evening" ? g.slice(0, 52) : g}</text>`).join("")}</g>`);
+// house
+const win = (x, y, on, label) => `<rect x="${x}" y="${y}" width="56" height="64" rx="6" fill="${on ? "#ffd58a" : "#262240"}"/>${on ? `<rect x="${x - 10}" y="${y - 10}" width="76" height="84" rx="14" fill="url(#lg)" opacity=".7"/>` : ""}<text x="${x + 28}" y="${y + 92}" text-anchor="middle" font-size="22" opacity=".8" font-weight="400">${label}</text>`;
+out.push(`<g transform="translate(1180 ${HZ + 175})"><path d="M0 130 L170 0 L340 130 V250 H0Z" fill="#1c1838"/>${win(40, 120, true, "Porch")}${win(130, 120, false, "Kitchen")}${win(220, 120, true, "Door 🔒".replace(" 🔒", ""))}<rect x="36" y="216" width="270" height="6" fill="#ffd58a" opacity=".0"/></g>`);
+// countdown, a moon that fills over the week
+const k = 23 / 30; out.push(`<g transform="translate(1660 ${HZ + 260})"><circle r="72" fill="#1c1838" stroke="#f1ecff" stroke-opacity=".6" stroke-width="3"/><path d="M0 -72 A72 72 0 1 1 0 72 A${72 * (1 - 2 * k) < 0 ? 72 * (2 * k - 1) : 72 * (1 - 2 * k)} 72 0 1 ${k > .5 ? 1 : 0} 0 -72Z" fill="#f1ecff" opacity=".9"/><text y="12" text-anchor="middle" font-size="60" font-weight="500" style="fill:#2a2a55">7</text><text class="sh" y="116" text-anchor="middle" font-size="26" font-weight="400">days to Thanksgiving</text></g>`);
+// date and place, small, at the corner: the sky and the day are the interface
+out.push(`<text class="sh" x="110" y="86" font-size="34" font-weight="400" style="letter-spacing:.2em">THURSDAY · 19 NOVEMBER</text><text class="sh" x="110" y="128" font-size="28" font-weight="300" opacity=".9">${CTX === "evening" ? "Cool and clear, 44°. Showers tomorrow after lunch." : "49° and mostly clear, warming to 58°. Dry all day."}</text>`);
+document.getElementById("s").innerHTML = out.join("");
+</script></body></html>

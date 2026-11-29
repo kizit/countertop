@@ -30,3 +30,6 @@ python3 demo/visual-lab/build-lab-review.py visual-lab-out/meta.json visual-lab-
 
 Adding an experiment: copy a file in `experiments/`, change the scenes and variants, run it with `LAB_EXP=<id>`.
 Icons used by the iconography experiment are Lucide (ISC license), copied to `experiments/icons/lucide/` with its license.
+
+## Stage 2W: Wildcard designs
+`wildcard/` holds eight top-down design concepts (one file each in `wildcard/concepts/`, with the design notes and the list of pictures) drawn two ways: standalone HTML prototypes in `wildcard/protos/` that share one made-up household (`wildcard/shared/household.js`, bundled fonts and Lucide icons, no network), and real Countertop renders of the Everyday layout with a theme made from today's settings. `capture-wildcard.js` draws them (`LAB_W=w1,w4` to pick some); `export-meta.js` and `build-wildcard-review.py` build the single-file review gallery.

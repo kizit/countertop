@@ -9,7 +9,7 @@ const TZ = "America/Denver";
 // Frozen time. (Playwright's page.clock can stall later screenshots on full dashboards, so the page's Date is fixed here.)
 const FREEZE = "(() => { const R = Date, T = new R(" + JSON.stringify(NOW) + ").getTime();\n" +
   "class FD extends R { constructor(...a) { if (a.length === 0) super(T); else super(...a); } static now() { return T; } }\n" +
-  "window.Date = FD; })();\n";
+  "window.Date = FD;\nlet a = 0x9e3779b9; Math.random = () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; })();\n";
 
 // The code the baseline was drawn from: the last commit that changed anything under tools/, and the version in it.
 function baselineInfo() {

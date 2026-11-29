@@ -73,7 +73,7 @@ async function shoot(page, srv, scene, tid, file, variant) {
     await page.goto(srv.base + "/dash/content?preview=1&solo=" + scene.tile + "&w=" + w + "&h=" + h + "&still=1" + theme + (scene.query || ""), { waitUntil: "load" });
     await page.addStyleTag({ content: HIDE });
     await until(() => page.evaluate(() => { const c = document.querySelector("[data-type]:not(.tc)"); return c && !c.hidden && c.clientWidth > 0; }), scene.tile, 10000);
-    await page.waitForTimeout(900);
+    await page.waitForTimeout(variant && variant.js ? 3800 : 900);      // overlay scripts finish their passes before the page freezes at 3.5 s
     const box = await page.evaluate(() => { const c = document.querySelector("[data-type]:not(.tc)"); const r = (c && c.parentNode || document.body).getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; });
     const vp = page.viewportSize(), pad = 12;
     await page.screenshot({ path: file, clip: { x: Math.max(0, box.x - pad), y: Math.max(0, box.y - pad), width: Math.min(vp.width, box.w + 2 * pad), height: Math.min(vp.height, box.h + 2 * pad) } });

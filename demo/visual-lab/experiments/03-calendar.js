@@ -34,13 +34,23 @@ const DAY = {
   bar: `html .cell.today,html .day.today{background:var(--card)!important;border-color:var(--line)!important;box-shadow:inset 0 6px 0 var(--accent)}
     html .cell.today .n,html .day.today .dn b{color:var(--text);font-weight:700}`
 };
+const CHROME = {
+  lines: `html .cell,html .day{background:transparent!important;border:0!important;border-top:1px solid var(--surface-line)!important;border-radius:0!important;box-shadow:none}
+    html .grid{gap:0 18px!important} html .cell.today,html .day.today{border-top:3px solid var(--accent)!important} html .cell.out{opacity:.3}`,
+  none: `html .cell,html .day{background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none}
+    html .grid{gap:6px 14px!important} html .cell.today .n{color:var(--accent);font-weight:700;text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:6px}
+    html .day.today .dn b{color:var(--accent);font-weight:700}`,
+  events: `html .cell,html .day{background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none}
+    html .grid{gap:4px 14px!important} html .cell .n{font-size:15px;opacity:.7} html .cell .e{font-size:19px!important;line-height:1.3;background:transparent!important;border-left:4px solid var(--ec,var(--accent))!important;border-radius:0!important;padding-left:8px}
+    html .cell.today .n{opacity:1;color:var(--accent);font-weight:700} html .cell .cw{display:none} html .day .ev{background:transparent!important;border-left:4px solid var(--ec,var(--accent))!important;border-radius:0!important}`
+};
 const v = (id, name, group, css, js) => ({ id, name, group, css, js: PRE + (js || "") });
 module.exports = {
   id: "calendar", order: 3, title: "Calendar event pills and day cells",
   label: "mixed: using the calendar's color = universal improvement (bug fix); pill shape and Today style = proposed default change",
   affects: { existing: "yes: Month and Week ahead would start showing each calendar's color (Agenda already does). Pill and Today styles change how every calendar looks unless made optional", new: "yes", optin: "a 'Calendar style' theme option could keep today's look as the default" },
-  summary: "Month and Week ahead draw every event the same pale blue, even though your calendars have colors, and the Today cell is a fixed warm brown that ignores the theme accent. Four event-pill treatments and three Today treatments, each changed on its own against the current look.",
-  groups: { pill: "Event pills (Today highlight unchanged)", day: "Today highlight (event pills unchanged)" },
+  summary: "Month and Week ahead draw every event the same pale blue, even though your calendars have colors, and the Today cell is a fixed warm brown that ignores the theme accent. Four event-pill treatments, three Today treatments and three ways to remove day-cell chrome (lighter rules, no boxes, event-first), each changed on its own against the current look.",
+  groups: { pill: "Event pills (Today highlight unchanged)", day: "Today highlight (event pills unchanged)", chrome: "Day-cell chrome: lighter or no boxes (pills and Today as today)" },
   alternatives: {
     base: "Current v0.8.1: one pale-blue pill for every calendar; Today is a brown cell with an accent border.",
     edge: "A. Color edge: neutral pill with a 5 px bar in the calendar's color. Matches what Agenda does today.",
@@ -49,7 +59,10 @@ module.exports = {
     solid: "D. Solid: filled with the calendar's color and contrasting text. Strongest at a distance; busy when many events share a day.",
     wash: "E. Accent wash: Today gets a theme-accent tint and a 2 px accent border instead of fixed brown.",
     badge: "F. Date badge: the date number sits in a filled accent circle; the cell stays neutral.",
-    bar: "G. Top bar: a thick accent bar across the top of Today's cell; neutral cell."
+    bar: "G. Top bar: a thick accent bar across the top of Today's cell; neutral cell.",
+    lines: "H. Hairline rules: cells lose their boxes and fills; a thin rule above each day, a thick accent rule for Today.",
+    none: "I. Borderless: no boxes or rules at all; spacing alone organizes the grid, Today is the accent-colored underlined date.",
+    events: "J. Event-first: borderless, small dim date numbers, larger events with a calendar-color edge, no per-day weather. The grid fades back and the events lead."
   },
   tradeoffs: [
     "Calendar colors come from the calendar provider and can be pale, dark or clashing with a theme. Solid (D) uses a computed black or white for the text; Tint (B) and Edge (A) are the most forgiving.",
@@ -70,6 +83,7 @@ module.exports = {
   variants: [
     v("edge", "A. Color edge", "pill", PILL.edge), v("tint", "B. Tinted", "pill", PILL.tint),
     v("dot", "C. Dot", "pill", PILL.dot), v("solid", "D. Solid", "pill", PILL.solid),
-    v("wash", "E. Accent wash", "day", DAY.wash), v("badge", "F. Date badge", "day", DAY.badge), v("bar", "G. Top bar", "day", DAY.bar)
+    v("wash", "E. Accent wash", "day", DAY.wash), v("badge", "F. Date badge", "day", DAY.badge), v("bar", "G. Top bar", "day", DAY.bar),
+    v("lines", "H. Hairline rules", "chrome", CHROME.lines), v("none", "I. Borderless", "chrome", CHROME.none), v("events", "J. Event-first", "chrome", CHROME.events)
   ]
 };

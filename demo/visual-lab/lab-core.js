@@ -1,0 +1,79 @@
+// Shared pieces for the Visual Lab capture scripts: frozen clock, offline contexts, variant overlays, screenshots.
+const fs = require("node:fs");
+const path = require("node:path");
+const { execSync } = require("node:child_process");
+const { root, until, fixtures } = require("../../tests/pw-helper");
+
+const NOW = "2026-11-19T09:24:00-07:00";          // Thursday morning; the demo events are placed relative to this
+const TZ = "America/Denver";
+// Frozen time. (Playwright's page.clock can stall later screenshots on full dashboards, so the page's Date is fixed here.)
+const FREEZE = "(() => { const R = Date, T = new R(" + JSON.stringify(NOW) + ").getTime();\n" +
+  "class FD extends R { constructor(...a) { if (a.length === 0) super(T); else super(...a); } static now() { return T; } }\n" +
+  "window.Date = FD; })();\n";
+
+// The code the baseline was drawn from: the last commit that changed anything under tools/, and the version in it.
+function baselineInfo() {
+  const sh = c => execSync(c, { cwd: root, encoding: "utf8" }).trim();
+  const sha = sh("git log -1 --format=%H -- tools tests/fake_ha.py demo/fixtures demo/work");
+  const ver = (fs.readFileSync(path.join(root, "tools", "countertop.py"), "utf8").match(/^VERSION = "([^"]+)"/m) || [])[1];
+  return { baselineCommit: sha, baselineShort: sha.slice(0, 7), baselineVersion: ver, baselineDate: sh("git log -1 --format=%cs " + sha) };
+}
+
+// A browser context with the frozen clock, no network, the demo data, and (if the variant has any) its overlay.
+async function newCtx(browser, srv, W, H, variant) {
+  const ctx = await browser.newContext({ viewport: { width: W, height: H }, timezoneId: TZ, locale: "en-US", deviceScaleFactor: 1 });
+  await ctx.addInitScript(FREEZE + "if (!location.pathname.startsWith('/tile-frame')) {\nwindow.__DEMO_TIME = " + JSON.stringify(new Date(NOW).toISOString()) + ";\nwindow.__DEMO_SAVE_CONFIG = true;\n" + fixtures + "\n}");
+  await ctx.route("**/*", r => { const u = r.request().url(); return u.startsWith(srv.base) || u.startsWith("data:") || u.startsWith("blob:") ? r.continue() : r.abort(); });
+  await ctx.route(u => /^\/demo-food\/[a-z-]+\.jpg$/.test(new URL(u).pathname), r => r.fulfill({ contentType: "image/jpeg", body: fs.readFileSync(path.join(root, "demo", "fixtures", "food", new URL(r.request().url()).pathname.slice(11))) }));
+  if (variant && (variant.js || variant.css)) {
+    // the overlay runs right after the built-in tiles are defined and before the dashboard starts (boot() follows tiles.js)
+    await ctx.route(u => new URL(u).pathname === "/tiles.js", async r => {
+      const res = await fetch(srv.base + "/tiles.js");
+      let body = await res.text();
+      if (variant.css) body += "\n;(()=>{const s=document.createElement('style');s.dataset.lab=" + JSON.stringify(variant.id) + ";s.textContent=" + JSON.stringify(variant.css) + ";document.head.appendChild(s);})();\n";
+      if (variant.js) body += "\n;(()=>{\n" + variant.js + "\n})();\n";
+      r.fulfill({ contentType: "application/javascript", body });
+    });
+  }
+  return ctx;
+}
+
+// Put a starter layout on the main page ("Use on Main", as the baseline does) from a fresh copy of the demo settings.
+async function installLayout(browser, srv, key, prep) {
+  const saved = await (await fetch(srv.base + "/config")).json();
+  await fetch(srv.base + "/config", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ modules: saved.modules }) });
+  const ctx = await newCtx(browser, srv, 1920, 1080), p = await ctx.newPage();
+  await p.goto(srv.base + "/control");
+  await p.waitForFunction(() => typeof installStarter === "function" && typeof everyday !== "undefined" && everyday);
+  await p.evaluate(async ([k, prepSrc]) => {
+    if (k === "everyday") { const main = gpAll().find(q => q.id === "main"); main.slots = []; }
+    installStarter(k, true);
+    if (prepSrc) new Function("mods", prepSrc)(mods);
+    const r = await fetch("/config", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ modules: mods }) });
+    const j = await r.json(); if (!r.ok || j.error) throw new Error("save failed " + (j.error || r.status));
+  }, [key, prep || ""]);
+  await ctx.close();
+}
+
+const HIDE = "#hint,#gear,#dots{display:none!important}";
+// One picture. scene.tile: that tile alone in a w x h grid box (the tile store's preview); scene.layout: the whole dashboard.
+async function shoot(page, srv, scene, tid, file, variant) {
+  const theme = tid === "own" ? "" : "&theme=builtin-" + tid;
+  if (scene.tile) {
+    const [w, h] = scene.grid;
+    await page.goto(srv.base + "/dash/content?preview=1&solo=" + scene.tile + "&w=" + w + "&h=" + h + "&still=1" + theme + (scene.query || ""), { waitUntil: "load" });
+    await page.addStyleTag({ content: HIDE });
+    await until(() => page.evaluate(() => { const c = document.querySelector("[data-type]:not(.tc)"); return c && !c.hidden && c.clientWidth > 0; }), scene.tile, 10000);
+    await page.waitForTimeout(900);
+    const box = await page.evaluate(() => { const c = document.querySelector("[data-type]:not(.tc)"); const r = (c && c.parentNode || document.body).getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; });
+    const vp = page.viewportSize(), pad = 12;
+    await page.screenshot({ path: file, clip: { x: Math.max(0, box.x - pad), y: Math.max(0, box.y - pad), width: Math.min(vp.width, box.w + 2 * pad), height: Math.min(vp.height, box.h + 2 * pad) } });
+  } else {
+    await page.goto(srv.base + "/dash/content?still=1" + theme + (scene.query || ""), { waitUntil: "load" });
+    await page.addStyleTag({ content: HIDE });
+    await page.waitForTimeout(5000);
+    await page.screenshot({ path: file, animations: "disabled", timeout: 90000, clip: scene.clip });
+  }
+}
+
+module.exports = { NOW, TZ, FREEZE, baselineInfo, newCtx, installLayout, shoot };

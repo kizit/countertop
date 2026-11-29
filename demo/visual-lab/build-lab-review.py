@@ -41,5 +41,8 @@ n = sum(len(t) for e in data for s in e["scenes"] for t in s["themes"].values())
 print("pictures:", n)
 PAGE = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "review-template.html"), encoding="utf8").read()
 PAGE = PAGE.replace("/*DATA*/null", json.dumps(data).replace("<", "\\u003c")).replace("/*INFO*/null", json.dumps(info))
+if os.environ.get("LAB_INLINE"):      # one self-contained file: pictures as data: URIs (for publishing as a single page)
+    import base64, re
+    PAGE = re.sub(r"assets/[\w.-]+\.webp", lambda m: "data:image/webp;base64," + base64.b64encode(open(os.path.join(out, m.group(0)), "rb").read()).decode(), PAGE)
 open(os.path.join(out, "index.html"), "w", encoding="utf8").write(PAGE)
 print("wrote", out)

@@ -16,8 +16,8 @@ const HA_THEMED = `
 const HA = {
   themed: HA_THEMED,
   buttons: HA_THEMED + `
-.m-ha .hl,.slot:not(.narrow) > .m-ha.wide .hl{grid-template-columns:1fr 1fr!important;gap:10px!important}
-.m-ha .hr{position:relative;isolation:isolate;grid-template-columns:44px minmax(0,1fr) auto!important;background:var(--inset)!important;border:0!important;border-radius:18px!important;padding:12px 16px!important;min-height:68px}
+.m-ha .hl,.slot:not(.narrow) > .m-ha.wide .hl{grid-template-columns:1fr!important;gap:9px!important}
+.m-ha .hr{position:relative;isolation:isolate;grid-template-columns:44px minmax(0,1fr) auto!important;background:var(--inset)!important;border:0!important;border-radius:18px!important;padding:12px 16px!important;min-height:64px}
 .m-ha .hr:not(.off):not(.gone)::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:var(--accent);opacity:.2}
 .m-ha .hr:not(.off):not(.gone){box-shadow:inset 0 0 0 2px var(--accent)}
 .m-ha .tg{display:none!important} .m-ha .st{font-weight:600;color:var(--text)}`,
@@ -48,7 +48,7 @@ module.exports = {
   alternatives: {
     base: "Current v0.8.1.",
     themed: "A. Themed controls: the same shapes with colors from the theme, so they work on light themes. This is the bug-fix reference, not a redesign.",
-    buttons: "B. Whole-row buttons: each thing is a rounded button, filled when on, two per row; no separate switch. Large, obvious touch target.",
+    buttons: "B. Whole-row buttons: each thing is a rounded button, filled when on; no separate switch. Large, obvious touch target.",
     bigswitch: "C. Large labeled switch: 92x50 switch with On / Off text and 48 px steppers and chips for fingers.",
     circle: "D. Circle checks: round checkbox, theme-colored border.",
     rowsList: "E. Rows: each item is an inset rounded row.",
@@ -58,7 +58,7 @@ module.exports = {
     airy: "I. Airy: no dividers or surfaces, just more space."
   },
   tradeoffs: [
-    "Whole-row buttons (B) show state at a glance from across a room and are easier to hit, but they use more height: five things fill the tile that fits six today.",
+    "Whole-row buttons (B) show state at a glance from across a room and are easier to hit, but they use more height (a row is about 64 px, so a tile holds one or two fewer things). In a wide tile they could sit two to a row.",
     "48 px (C) is the usual touch-target recommendation; the current switch is 72x40 and the stepper buttons 37 px, below it. Echo touch accuracy at 48+ px should be confirmed on the device.",
     "The list's check border is white-on-transparent today, so unchecked boxes vanish on light themes; D to F use a theme color.",
     "Inset and outlined rows add chrome; combined with a tile edge from the theme they can feel boxed-in. Airy is the lightest but loses row separation in long lists.",

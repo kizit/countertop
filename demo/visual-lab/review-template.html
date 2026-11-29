@@ -68,7 +68,7 @@ function buildExp(e, i) {
   const S = el("section", "exp"); S.id = "x-" + e.id;
   S.innerHTML = '<h2><span class="num">' + (i + 1) + '.</span> ' + esc(e.title) + '</h2><span class="badge">' + esc(e.label) + '</span><p>' + esc(e.summary) + '</p>' +
     '<div class="aff"><div><b>Existing users</b>' + esc(e.affects.existing) + '</div><div><b>New users</b>' + esc(e.affects.new) + '</div><div><b>Opt-in</b>' + esc(e.affects.optin) + '</div></div>' +
-    '<h3>The alternatives</h3><ul class="alts">' + e.variants.map(v => '<li><b>' + (v.id === "base" ? "·" : esc(v.name.split(".")[0])) + '</b>' + esc(e.alternatives[v.id === "base" ? "base" : v.id] || "") + '</li>').join("") + '</ul>';
+    '<h3>The alternatives</h3><ul class="alts">' + e.variants.map(v => '<li><b>' + (v.id === "base" ? "·" : esc(v.name.split(".")[0])) + '</b>' + esc((e.alternatives[v.id === "base" ? "base" : v.id] || "").replace(/^[A-Z]\.\s*/, "")) + '</li>').join("") + '</ul>';
   const V = el("div", "viewer"); S.append(V);
   let sc = e.scenes[0], th = Object.keys(sc.themes)[0], grp = "all";
   const groups = e.groups ? Object.entries(e.groups) : null;
@@ -79,7 +79,7 @@ function buildExp(e, i) {
     const sp = el("div", "pills", '<span class="l">Scene</span>'); vis.forEach(s => { const b = el("button", s === sc ? "on" : "", esc(s.name)); b.onclick = () => { sc = s; if (!sc.themes[th]) th = Object.keys(sc.themes)[0]; draw(); }; sp.append(b); }); V.append(sp);
     const tp = el("div", "pills", '<span class="l">Theme</span>'); Object.keys(sc.themes).forEach(t => { const b = el("button", t === th ? "on" : "", esc(THEME[t] || t)); b.onclick = () => { th = t; draw(); }; tp.append(b); }); V.append(tp);
     const g = el("div", "grid" + (sc.portrait ? " port" : "")), row = sc.themes[th];
-    e.variants.forEach(v => { if (!row[v.id]) return; if (v.id !== "base" && grp !== "all" && v.group && v.group !== grp) return;
+    e.variants.forEach(v => { if (!row[v.id]) return; if (v.id !== "base" && v.group && ((grp !== "all" && v.group !== grp) || (sc.group && groups && sc.group !== v.group))) return;
       const f = el("figure", v.id === "base" ? "base" : "", '<img loading="lazy" alt="' + esc(v.name) + '" src="' + row[v.id] + '"><figcaption><b>' + esc(v.name) + '</b>' + esc((e.alternatives[v.id] || "").replace(/^[A-Z]\.\s*/, "").split(":")[0]) + '</figcaption>');
       $("img", f).onclick = ev => zoom(ev.target.src); g.append(f); });
     V.append(g);

@@ -6,7 +6,7 @@
 const BASE = `
 const wrap = (type, fn) => { const t = TYPES[type]; if (!t) return; const o = t.render; t.render = function(el){ o.call(this, el); try { fn.call(this, el, el.clientWidth, el.clientHeight); } catch (e) { console.log("lab " + type + ": " + e.message); } }; };
 const shape = (el, W, H) => { el.classList.toggle("ad-wide", W >= H * 1.7); el.classList.toggle("ad-tall", H >= W * 1.15); };`;
-const KS = [".m-count", ".m-next", ".m-today", ".m-world", ".m-stocks", ".m-groc"].map(c => c + "{--k:min(2.3,calc(1 + (var(--room,1) - 1) * .42))}").join("\n");
+const KS = [".m-count", ".m-next", ".m-today", ".m-world", ".m-stocks", ".m-groc"].map(c => c + "{--k:min(1.9,calc(1 + (var(--room,1) - 1) * .32))}").join("\n");
 const SCALE = KS + `
 .m-count .big b{font-size:calc(96px*var(--k))} .m-count .big span{font-size:calc(26px*var(--k))} .m-count .what{font-size:calc(32px*var(--k))} .m-count .li .t{font-size:calc(21px*var(--k));min-width:calc(110px*var(--k))} .m-count .li .s{font-size:calc(26px*var(--k))}
 .m-next .when{font-size:calc(24px*var(--k))} .m-next .what{font-size:calc(46px*var(--k))} .m-next .sub{font-size:calc(22px*var(--k))}
@@ -52,7 +52,7 @@ wrap("nextevent", function(el, W, H){ shape(el, W, H);
   el.append(wrapEl);
 });
 wrap("agenda", function(el, W, H){ shape(el, W, H);
-  if (H < 380 && W < H * 1.7) return; if (el.classList.contains("ad-grouped")) return;
+  if (H < 380 && W < H * 1.7) return; if (el.querySelector(".ad-day")) return;
   const s = this.s, list = this.events({cals: s.cals, once: s.repeats !== false}).slice(0, Math.max(s.count || 5, Math.min(12, Math.floor((H - 90) / 78))));
   const today = new Date().toDateString(), tmr = new Date(Date.now() + 86400e3).toDateString(); let last = "", h = "<h3>" + this.esc(this.name) + "</h3>";
   list.forEach(e => { const d = e.date, ds = d.toDateString();
@@ -76,7 +76,7 @@ module.exports = {
   summary: "Countertop fits content into a box, but a large box just gets the same small text with blank space, and a tall or wide box gets the same arrangement stretched. These prototypes let six tiles recompose by shape and size using the data-room hook the app already has. 'Scale' is the minimal fix (sizes follow the room). 'Compose' also changes the arrangement and adds detail where there is space.",
   alternatives: {
     base: "Current v0.8.1: same arrangement and mostly the same text size at every box size.",
-    scale: "A. Scale to the room: fonts and graphics grow with the box (up to 2.3x). Same arrangement. Fixes 'tiny text in a big box' but not shape.",
+    scale: "A. Scale to the room: fonts and graphics grow with the box (up to 1.9x). Same arrangement. Fixes 'tiny text in a big box' but not shape.",
     compose: "B. Compose: scale, plus per-shape arrangement. Countdown: number beside a dated list when wide, centered when tall. Next event: adds a 'Then' list. Agenda: grouped by day with headers. World clocks and Stocks: columns of cards when wide, big rows with larger charts when tall. List: columns when wide."
   },
   tradeoffs: [

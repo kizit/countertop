@@ -8,19 +8,21 @@ from PIL import Image
 
 meta = json.load(open(sys.argv[1])); out = os.path.abspath(sys.argv[2]); caps = [os.path.abspath(p) for p in sys.argv[3:]]
 A = os.path.join(out, "assets"); os.makedirs(A, exist_ok=True)
-shots = {}; info = {}
+shots = {}; mets = {}; info = {}
 for c in caps:
     m = json.load(open(os.path.join(c, "manifest.json")))
     info = {k: m[k] for k in ("baselineCommit", "baselineShort", "baselineVersion", "baselineDate", "fixedTime", "timeZone") if k in m} or info
     for eid, rec in m["experiments"].items():
-        for s in rec["shots"]: shots[(eid, s["scene"], s["theme"], s["variant"])] = os.path.join(c, s["file"])
+        for s in rec["shots"]:
+            shots[(eid, s["scene"], s["theme"], s["variant"])] = os.path.join(c, s["file"])
+            if s.get("metrics"): mets[(eid, s["scene"], s["theme"], s["variant"])] = s["metrics"]
 
 def webp(src, name, maxw):
     dst = os.path.join(A, name + ".webp")
     if not os.path.exists(dst) or os.path.getmtime(dst) < os.path.getmtime(src):
         im = Image.open(src).convert("RGB")
         if im.width > maxw: im = im.resize((maxw, round(im.height * maxw / im.width)), Image.LANCZOS)
-        im.save(dst, "WEBP", quality=74, method=4)
+        im.save(dst, "WEBP", quality=66, method=4)
     return "assets/" + name + ".webp"
 
 data = []
@@ -28,14 +30,16 @@ for e in meta:
     sc = []
     for s in e["scenes"]:
         wide = s["viewport"][0] >= s["viewport"][1]
-        themes = {}
+        themes = {}; mt = {}
         for t in s["themes"]:
             row = {}
             for v in e["variants"]:
                 p = shots.get((e["id"], s["id"], t, v["id"]))
-                if p and os.path.exists(p): row[v["id"]] = webp(p, "%s-%s-%s-%s" % (e["id"], s["id"], t, v["id"]), 1000 if wide else 560)
+                m = mets.get((e["id"], s["id"], t, v["id"]))
+                if m: mt.setdefault(t, {})[v["id"]] = m
+                if p and os.path.exists(p): row[v["id"]] = webp(p, "%s-%s-%s-%s" % (e["id"], s["id"], t, v["id"]), 900 if wide else 520)
             if row: themes[t] = row
-        if themes: sc.append(dict(id=s["id"], name=s["name"], group=s["group"], portrait=not wide, themes=themes))
+        if themes: sc.append(dict(id=s["id"], name=s["name"], group=s["group"], portrait=not wide, themes=themes, metrics=mt))
     data.append(dict(e, scenes=sc))
 n = sum(len(t) for e in data for s in e["scenes"] for t in s["themes"].values())
 print("pictures:", n)

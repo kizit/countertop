@@ -43,7 +43,7 @@ async function newCtx(browser, srv, W, H, variant, scene) {
       const res = await fetch(srv.base + "/tiles.js");
       let body = await res.text();
       if (variant && variant.css) body += "\n;(()=>{const s=document.createElement('style');s.dataset.lab=" + JSON.stringify(variant.id) + ";s.textContent=" + JSON.stringify(variant.css) + ";document.head.appendChild(s);})();\n";
-      if (scene && scene.fx) body += "\n;(()=>{ if (typeof demoJSON === 'function'){ const o = demoJSON; window.demoJSON = function(u){ if (/^\\/events/.test(u) && window.__LAB_EVENTS) return window.__LAB_EVENTS; if (/^\\/notes/.test(u) && window.__LAB_LISTS){ const id = (u.match(/[?&]list=([\\w-]+)/) || [])[1]; return window.__LAB_LISTS[id] || window.__LAB_LISTS[window.__LAB_LIST_DEFAULT]; } return o.apply(this, arguments); }; } })();\n";
+      if (scene && scene.fx) body += "\n;(()=>{ if (typeof demoJSON === 'function'){ const o = demoJSON; window.demoJSON = function(u){ if (/^\\/events/.test(u) && window.__LAB_EVENTS) return window.__LAB_EVENTS; if (/^\\/notes/.test(u) && window.__LAB_LISTS){ return window.__LAB_LISTS[window.__LAB_LIST_DEFAULT]; } return o.apply(this, arguments); }; } })();\n";
       if (sceneJs && sceneJs.css) body += "\n;(()=>{const s=document.createElement('style');s.dataset.lab='scene';s.textContent=" + JSON.stringify(sceneJs.css) + ";document.head.appendChild(s);})();\n";
       if (variant && variant.general) body += "\n;(()=>{ if (typeof demoConfig === 'function'){ const o = demoConfig; window.demoConfig = function(){ o.apply(this, arguments); Object.assign(CFG.general.settings, " + JSON.stringify(variant.general) + "); }; } })();\n";
       if (sceneJs && sceneJs.js) body += "\n;(()=>{\n" + sceneJs.js + "\n})();\n";
@@ -118,7 +118,7 @@ async function startHaServer(makeDataDir, startServer, startFakeHA, onCleanup) {
     src.homeassistant = [{ id: "ha1", name: "Home", url: ha.url, token: "countertop-test" }];
     fs.writeFileSync(srcFile, JSON.stringify(src));
     cfg.modules.tiles.settings.items.push(
-      { id: "lab_ha", type: "ha", settings: { src: "ha1", entities: ["light.kitchen", "light.porch", "switch.fountain", "lock.front_door", "cover.garage"] } },
+      { id: "lab_ha", type: "ha", settings: { src: "ha1", secure: true, entities: ["light.kitchen", "light.porch", "switch.fountain", "lock.front_door", "cover.garage"] } },
       { id: "lab_sensor", type: "hasensor", settings: { src: "ha1", entity: "cover.garage" } });
     const main = cfg.modules.pages.settings.items.find(q => q.id === "main");
     main.slots = [{ id: "c1", mod: "lab_ha", x: 0, y: 0, w: 16, h: 16 }, { id: "c2", mod: "lab_sensor", x: 17, y: 0, w: 10, h: 10 }];

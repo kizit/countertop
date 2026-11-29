@@ -44,11 +44,22 @@ h3{margin:18px 0 6px;font-size:16px}ul.t{margin:6px 0 0;padding-left:20px}ul.t l
 .insp{border:1px solid var(--line);border-radius:12px;padding:14px;background:#fff}.insp h4{margin:0 0 8px}.insp .grp{margin:10px 0}.insp .lbl{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--dim);margin-bottom:4px}.seg{display:flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}.seg button{flex:1;font:inherit;font-size:14px;padding:var(--tp,7px) 8px;border:0;background:#fff;cursor:pointer;border-right:1px solid var(--line)}.seg button:last-child{border-right:0}.seg button.on{background:var(--ink);color:#fff}
 .touch .seg button{--tp:14px;font-size:16px}.touch .btn{padding:14px 18px}.insp details{border-top:1px solid var(--line);padding-top:8px;margin-top:10px}.insp summary{cursor:pointer;font-weight:600;font-size:14px}.insp input[type=range]{width:100%}
 .hint{font-size:13px;color:var(--dim)}
+.bx.outlined{background:transparent;border:2px solid var(--l)}.bx.va-mid{display:flex;flex-direction:column;justify-content:center}.bx.va-bot{display:flex;flex-direction:column;justify-content:flex-end}
+.bx[style*="--tint"]::before{content:"";position:absolute;inset:0;border-radius:inherit;background:var(--a,#4a90e2);opacity:var(--tint);pointer-events:none}.bx>*{position:relative}
+.mt{border-collapse:collapse;font-size:13px;margin:10px 0}.mt th,.mt td{border:1px solid var(--line);padding:4px 10px;text-align:right}.mt th:first-child,.mt td:first-child{text-align:left}
+.trk{display:inline-block;font-size:12px;font-weight:600;padding:3px 10px;border-radius:99px;background:#fff1d6;color:#8a5200;margin:4px 6px 10px 0}
+.divider{margin:34px 0 18px;padding:16px 20px;border-left:6px solid var(--acc);background:#fff;border-radius:10px}.divider h2{margin:0 0 4px}
+.ck{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,320px);gap:18px;margin-top:12px}@media(max-width:860px){.ck{grid-template-columns:1fr}}
+.ckst{border-radius:12px;padding:22px;display:grid;place-items:start center}.ckst.dark{background:linear-gradient(160deg,#2a5f9a,#143a66);--c:rgba(16,22,30,.88);--t:#eef1f6;--d:#a9b4c4;--l:rgba(255,255,255,.12);--a:#7cb7ff;--k:#10141a}.ckst.light{background:#d9e0e8;--c:#fff;--t:#1a1f26;--d:#586270;--l:rgba(0,0,0,.14);--a:#2b6fe0;--k:#fff}
+.ckc{width:100%;max-width:380px;background:var(--c);color:var(--t);border-radius:16px;padding:18px}.ckc h4{margin:0 0 10px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--d)}.ckc form{display:flex;gap:8px;margin-bottom:10px}.ckc input[type=text]{flex:1;min-width:0;font:inherit;font-size:18px;padding:10px 12px;border-radius:12px;border:1px solid var(--l);background:transparent;color:var(--t)}.ckc form button{width:48px;border:0;border-radius:12px;background:var(--a);color:var(--k);font-size:26px;cursor:pointer}
+.ckc .it{display:flex;align-items:center;gap:12px;padding:9px 0;font-size:20px;cursor:pointer;user-select:none}.ckc .it .b{flex:none;width:28px;height:28px;border:2px solid var(--d);display:grid;place-items:center;font-size:16px;color:var(--k)}.ckc .it.done .b{background:var(--a);border-color:var(--a)}.ckc .it.done .x{text-decoration:line-through;opacity:.5}.ckc .it .x{flex:1}.ckc .it .rm{color:var(--d);font-size:24px;padding:0 8px}
+.ckc.circle .b{border-radius:50%}.ckc.rows .b{border-radius:9px}.ckc.rows .it{background:rgba(127,127,127,.12);border-radius:14px;padding:11px 14px;margin-bottom:6px}.ckc.minimal .b{width:11px;height:11px;border:0;background:var(--a);border-radius:50%;font-size:0}.ckc.minimal .it.done .b{background:transparent;box-shadow:inset 0 0 0 2px var(--d)}
+.ckc .ok{margin:10px 0 4px;padding:12px 16px;border-radius:14px;background:var(--a);color:var(--k);font-size:20px;font-weight:600}.ckc .bar{display:flex;justify-content:space-between;align-items:center;color:var(--d);font-size:14px;margin-top:8px}.ckc .bar button{font:inherit;font-size:14px;border:0;border-radius:99px;padding:5px 12px;background:rgba(127,127,127,.2);color:var(--t);cursor:pointer}
 </style></head><body>
 <header><div class="w"><h1>Countertop Visual Lab · Stage 2</h1>
 <p>Individual visual experiments rendered with Countertop's real code: its tiles, theme engine and made-up demo data, at a fixed date and time, with no network. Each experiment is judged on its own; nothing is combined into a redesign yet (that is Stage 3), nothing is merged to the app and no setting or schema changes.</p>
 <div class="meta" id="meta"></div>
-<p style="margin-top:12px">For every experiment: pick a scene and theme, compare each alternative with the current look, then approve, reject or ask for changes at the bottom of that experiment. Click any picture to enlarge it.</p></div></header>
+<p style="margin-top:12px"><b>Also delivered:</b> the Wildcard gallery (W1 to W8, a separate track of bolder ideas) is in the project's Library as <code>visual-lab/wildcard/wildcard-gallery.html</code>, built from branch <code>claude/project-thread-3p0w2s</code>. The refinements of your Stage 2 approvals start at <a href="#r2" style="color:#9cc2ff">Stage 2R</a> below.</p><p style="margin-top:12px">For every experiment: pick a scene and theme, compare each alternative with the current look, then approve, reject or ask for changes at the bottom of that experiment. Click any picture to enlarge it.</p></div></header>
 <div class="nav"><div class="w" id="nav"></div></div>
 <main id="main"></main>
 <div class="lb" id="lb"><img alt=""></div>
@@ -66,7 +77,7 @@ const zoom = src => { $("img", lbx).src = src; lbx.classList.add("on"); };
 
 function buildExp(e, i) {
   const S = el("section", "exp"); S.id = "x-" + e.id;
-  S.innerHTML = '<h2><span class="num">' + (i + 1) + '.</span> ' + esc(e.title) + '</h2><span class="badge">' + esc(e.label) + '</span><p>' + esc(e.summary) + '</p>' +
+  S.innerHTML = '<h2><span class="num">' + (i + 1) + '.</span> ' + esc(e.title) + '</h2><span class="badge">' + esc(e.label) + '</span>' + (e.refines ? (() => { const r = DATA.find(x => x.id === e.refines); return '<span class="trk">Refines: ' + esc(r ? r.title : e.refines) + '</span>'; })() : "") + '<p>' + esc(e.summary) + '</p>' +
     '<div class="aff"><div><b>Existing users</b>' + esc(e.affects.existing) + '</div><div><b>New users</b>' + esc(e.affects.new) + '</div><div><b>Opt-in</b>' + esc(e.affects.optin) + '</div></div>' +
     '<h3>The alternatives</h3><ul class="alts">' + e.variants.map(v => '<li><b>' + (v.id === "base" ? "·" : esc(v.name.split(".")[0])) + '</b>' + esc((e.alternatives[v.id === "base" ? "base" : v.id] || "").replace(/^[A-Z]\.\s*/, "")) + '</li>').join("") + '</ul>';
   const V = el("div", "viewer"); S.append(V);
@@ -83,13 +94,16 @@ function buildExp(e, i) {
       const f = el("figure", v.id === "base" ? "base" : "", '<img loading="lazy" alt="' + esc(v.name) + '" src="' + row[v.id] + '"><figcaption><b>' + esc(v.name) + '</b>' + esc((e.alternatives[v.id] || "").replace(/^[A-Z]\.\s*/, "").split(":")[0]) + '</figcaption>');
       $("img", f).onclick = ev => zoom(ev.target.src); g.append(f); });
     V.append(g);
+    const mm = sc.metrics && sc.metrics[th];
+    if (mm) { const vs = e.variants.filter(v => mm[v.id]); V.append(el("div", "", '<table class="mt"><tr><th>Text items (at 1920 wide)</th><th>Total</th><th>under 13 px</th><th>under 15 px</th><th>under 17 px</th><th>under 20 px</th></tr>' + vs.map(v => '<tr><td>' + esc(v.name) + '</td>' + ["text", "lt13", "lt15", "lt17", "lt20"].map(k => '<td>' + mm[v.id][k] + '</td>').join("") + '</tr>').join("") + '</table>')); }
   }
   function sceneFix() { const vis = e.scenes.filter(s => grp === "all" || !s.group || s.group === grp); if (!vis.includes(sc)) { sc = vis[0] || e.scenes[0]; th = Object.keys(sc.themes)[0]; } }
   draw();
   S.append(el("h3", "", "Tradeoffs and limits")); S.append(el("ul", "t", e.tradeoffs.map(t => "<li>" + esc(t) + "</li>").join("")));
   S.append(el("div", "reco", "<b>Recommendation.</b> " + esc(e.recommendation)));
   S.append(el("div", "echo", "<b>Needs a real-Echo check.</b> " + esc(e.echo)));
-  if (e.id === "perbox") S.append(proto());
+  if (e.id === "perbox" || e.id === "r-perbox") S.append(proto());
+  if (e.id === "r-interiors") S.append(checklist());
   S.append(decision(e));
   return S;
 }
@@ -123,19 +137,40 @@ function summary() {
   $("#sumout").textContent = lines.join("\n");
 }
 
+function checklist() {
+  const P = el("div", "", '<h3>Checklist playground: tick, add, delete, complete</h3><p class="hint">An interactive mock-up (plain CSS, not the Countertop renderer) of the editable list. Tap an item to tick it, type and press + to add, tap the cross to delete, tick everything to see the completion state. Try the styles, the theme and the two kinds of list.</p>');
+  const L = { grocery: [["Milk", 1], ["Eggs", 1], ["Sourdough bread", 0], ["Coffee beans", 0], ["Bananas", 1], ["Spinach", 0]], routine: [["Make beds", 1], ["Pack lunches", 1], ["Feed the dog", 0], ["Take vitamins", 0], ["Check backpacks", 0]] };
+  const M = { kind: "grocery", style: "circle", theme: "dark", items: { grocery: L.grocery.map(x => ({ t: x[0], d: !!x[1] })), routine: L.routine.map(x => ({ t: x[0], d: !!x[1] })) } };
+  const W = el("div", "ck"), st = el("div", "ckst"), ctl = el("div", "insp"); W.append(st, ctl); P.append(W);
+  function paint() {
+    const it = M.items[M.kind], done = it.filter(x => x.d).length; st.className = "ckst " + M.theme;
+    st.innerHTML = '<div class="ckc ' + M.style + '"><h4>' + (M.kind === "grocery" ? "Grocery" : "Morning routine") + ' <small style="float:right;text-transform:none;letter-spacing:0">' + (M.kind === "routine" ? "ticks reset at 00:00" : "kept on this dashboard") + '</small></h4><form><input type="text" placeholder="Add something…" maxlength="80"><button type="submit">+</button></form>' +
+      (it.length ? it.map((x, i) => '<div class="it' + (x.d ? " done" : "") + '" data-i="' + i + '"><span class="b">' + (x.d ? "✓" : "") + '</span><span class="x">' + esc(x.t) + '</span><span class="rm" data-rm="' + i + '">×</span></div>').join("") : '<div class="hint" style="padding:14px 0">Nothing on the list yet — add the first item above…</div>') +
+      (it.length && done === it.length && M.style !== "minimal" ? '<div class="ok">✓ All done</div>' : "") + (it.length ? '<div class="bar"><span>' + done + ' / ' + it.length + ' done</span><button data-op="untick">Untick all</button></div>' : "") + '</div>';
+    st.querySelector("form").onsubmit = ev => { ev.preventDefault(); const v = ev.target.querySelector("input").value.trim(); if (v) { it.push({ t: v, d: false }); paint(); } };
+    st.querySelectorAll(".it").forEach(r => r.onclick = ev => { const i = +r.dataset.i; if (ev.target.dataset.rm != null) it.splice(+ev.target.dataset.rm, 1); else it[i].d = !it[i].d; paint(); });
+    st.querySelector("[data-op]") && (st.querySelector("[data-op]").onclick = () => { it.forEach(x => x.d = false); paint(); });
+    const seg = (k, opts) => '<div class="seg">' + opts.map(([v, n]) => '<button data-k="' + k + '" data-v="' + v + '" class="' + (M[k] === v ? "on" : "") + '">' + n + '</button>').join("") + '</div>';
+    ctl.innerHTML = '<h4>Try it</h4><div class="grp"><div class="lbl">List</div>' + seg("kind", [["grocery", "Grocery"], ["routine", "Daily routine"]]) + '</div><div class="grp"><div class="lbl">Check style</div>' + seg("style", [["", "Square (today)"], ["circle", "Circle"], ["rows", "Rows"], ["minimal", "Minimal"]]) + '</div><div class="grp"><div class="lbl">Theme</div>' + seg("theme", [["dark", "Dark"], ["light", "Light"]]) + '</div><p class="hint">The real tile also keeps the typed item if you leave and come back, and the daily list unticks everything at midnight.</p>';
+    ctl.querySelectorAll("button[data-k]").forEach(b => b.onclick = () => { M[b.dataset.k] = b.dataset.v; paint(); });
+  }
+  paint(); return P;
+}
+
 function proto() {
   const P = el("div", "", '<h3>Editing prototype: per-box appearance</h3><p class="hint">An interactive mock-up of the controls (drawn with plain CSS, not the Countertop renderer). Click a box to select it. The essentials are always visible; everything else is under More. Try the theme switch to see local overrides stay with the box, and the touch toggle for finger-sized controls.</p>');
   const M = { sel: "a", theme: "dark", touch: false, boxes: { a: { t: "Grocery", p: "Milk · Eggs · Bread" }, b: { t: "Agenda", p: "6:30 PM Soccer" }, c: { t: "Tip", p: "Peanuts are legumes." }, d: { t: "Weather", p: "49° Mostly clear" } }, o: { a: {}, b: {}, c: {}, d: {} }, stack: false };
   const W = el("div", "proto"); P.append(W); const stage = el("div", "stage"), insp = el("div", "insp"); W.append(stage, insp);
   function paint() {
     stage.className = "stage " + M.theme; insp.className = "insp" + (M.touch ? " touch" : "");
-    stage.innerHTML = Object.keys(M.boxes).map(k => { const o = M.o[k], b = M.boxes[k], cls = ["bx", k === M.sel ? "sel" : "", o.card || "", o.title === "hide" ? "hideT" : "", o.title === "center" ? "center" : "", Object.keys(o).length ? "mod" : ""].join(" ");
-      return '<div class="' + cls + '" data-k="' + k + '" style="' + (o.pad ? "--pad:" + o.pad + "px;" : "") + (o.accent ? "--a:" + o.accent + ";" : "") + '"><span class="ov">edited</span><h4>' + b.t + '</h4><p>' + b.p + '</p>' + (M.stack && k === "c" ? '<small>● ○ ○ stack of 3 · this one shows its own style</small>' : "") + '</div>'; }).join("");
+    stage.innerHTML = Object.keys(M.boxes).map(k => { const o = M.o[k], b = M.boxes[k], cls = ["bx", k === M.sel ? "sel" : "", o.card || "", o.title === "hide" ? "hideT" : "", o.title === "center" ? "center" : "", o.va ? "va-" + o.va : "", Object.keys(o).length ? "mod" : ""].join(" ");
+      return '<div class="' + cls + '" data-k="' + k + '" style="' + (o.pad ? "--pad:" + o.pad + "px;" : "") + (o.accent ? "--a:" + o.accent + ";" : "") + (o.tint ? "--tint:" + o.tint / 100 + ";" : "") + '"><span class="ov">edited</span><h4>' + b.t + '</h4><p>' + b.p + '</p>' + (M.stack && k === "c" ? '<small>● ○ ○ stack of 3 · this one shows its own style</small>' : "") + '</div>'; }).join("");
     stage.querySelectorAll(".bx").forEach(b => b.onclick = () => { M.sel = b.dataset.k; paint(); });
     const o = M.o[M.sel], seg = (key, opts) => '<div class="seg">' + opts.map(([v, n]) => '<button data-key="' + key + '" data-v="' + v + '" class="' + ((o[key] || opts[0][0]) === v || (!o[key] && v === "") ? "on" : "") + '">' + n + '</button>').join("") + '</div>';
     insp.innerHTML = '<h4>Box: ' + esc(M.boxes[M.sel].t) + '</h4>' +
-      '<div class="grp"><div class="lbl">Card</div>' + seg("card", [["", "Theme"], ["frameless", "Frameless"], ["soft", "Soft"], ["accent", "Accent"]]) + '</div>' +
+      '<div class="grp"><div class="lbl">Card</div>' + seg("card", [["", "Theme"], ["frameless", "Frameless"], ["outlined", "Outlined"], ["soft", "Soft"], ["accent", "Accent"]]) + '</div>' +
       '<div class="grp"><div class="lbl">Title</div>' + seg("title", [["", "Theme"], ["hide", "Hidden"], ["center", "Centered"]]) + '</div>' +
+      '<div class="grp"><div class="lbl">Vertical</div>' + seg("va", [["", "Top"], ["mid", "Center"], ["bot", "Bottom"]]) + '</div><div class="grp"><div class="lbl">Tint (accent wash)</div><input type="range" min="0" max="40" value="' + (o.tint || 0) + '" id="tint"> <span class="hint">' + (o.tint || 0) + '%</span></div>' +
       '<details' + (o.pad || o.accent ? " open" : "") + '><summary>More appearance</summary><div class="grp"><div class="lbl">Padding</div><input type="range" min="8" max="36" value="' + (o.pad || 18) + '" id="pad"> <span class="hint">' + (o.pad || "theme") + '</span></div><div class="grp"><div class="lbl">Accent for this box</div><div class="seg">' + [["", "Theme"], ["#e2563b", "Red"], ["#2b8a6e", "Green"], ["#7a4fd0", "Purple"]].map(([v, n]) => '<button data-key="accent" data-v="' + v + '" class="' + ((o.accent || "") === v ? "on" : "") + '">' + n + '</button>').join("") + '</div></div></details>' +
       '<div class="grp" style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="reset">Reset this box to theme</button></div><hr style="border:0;border-top:1px solid var(--line)">' +
       '<div class="grp"><div class="lbl">Try it</div><div class="seg">' + [["dark", "Dark"], ["light", "Light"], ["paper", "Paper"]].map(([v, n]) => '<button data-th="' + v + '" class="' + (M.theme === v ? "on" : "") + '">Theme: ' + n + '</button>').join("") + '</div></div>' +
@@ -143,6 +178,7 @@ function proto() {
       '<p class="hint">Edited boxes carry a small marker. Switching the theme keeps your edits; "Reset" removes them. In the real editor this would sit in the existing box panel next to Text size.</p>';
     insp.querySelectorAll("button[data-key]").forEach(b => b.onclick = () => { const k = b.dataset.key, v = b.dataset.v; if (v) M.o[M.sel][k] = v; else delete M.o[M.sel][k]; paint(); });
     insp.querySelectorAll("button[data-th]").forEach(b => b.onclick = () => { M.theme = b.dataset.th; paint(); });
+    $("#tint", insp).oninput = ev => { M.o[M.sel].tint = +ev.target.value; stage.querySelector('[data-k="' + M.sel + '"]').style.setProperty("--tint", ev.target.value / 100); };
     $("#pad", insp).oninput = ev => { M.o[M.sel].pad = +ev.target.value; stage.querySelector('[data-k="' + M.sel + '"]').style.setProperty("--pad", ev.target.value + "px"); };
     $("#reset", insp).onclick = () => { M.o[M.sel] = {}; paint(); }; $("#tch", insp).onchange = ev => { M.touch = ev.target.checked; paint(); }; $("#stk", insp).onchange = ev => { M.stack = ev.target.checked; paint(); };
   }
@@ -150,7 +186,7 @@ function proto() {
 }
 
 const main = $("#main");
-DATA.forEach((e, i) => main.append(buildExp(e, i)));
+DATA.forEach((e, i) => { if (e.track === "2R" && !(DATA[i - 1] || {}).track) main.append(el("div", "divider", '<h2 id="r2">Stage 2R · Refinements</h2><p>Your approvals from round 1 folded in. Each refinement sits beside the experiment it refines, which stays above unchanged. Nothing here is approved for production.</p>')); main.append(buildExp(e, i)); });
 main.append(el("div", "panel", `<h2 id="principles">Design principles applied</h2><p>Hearth, Skylight and Mango were used as references for what a household display needs, and four other widget systems for how it should be composed. Principles, not copies:</p><div class="cols">
 <div><b>Apple StandBy: glanceability</b>One hero value per box, large and light; everything else clearly secondary; little chrome. Informs the typography floor, frameless boxes and the Countdown / Next event compositions.</div>
 <div><b>Apple Weather: hierarchy and charts</b>A chart is a card in the same system, not a foreign object; context (day/night, rain, events) sits on the chart. Informs the theme-adaptive Next hours chart.</div>

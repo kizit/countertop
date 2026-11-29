@@ -56,6 +56,7 @@ const L = (id, name, items, extra) => Object.assign({list: name, source: "dashbo
 const LISTS = {
   demo: L("g", "Grocery", [["Milk", 1], ["Eggs", 1], ["Sourdough bread"], ["Coffee beans"], ["Bananas", 1], ["Spinach"], ["Greek yogurt"], ["Chicken thighs"], ["Sparkling water", 1], ["Parmesan"], ["Dish soap"], ["Olive oil"]]),
   routine: L("r", "Morning routine", [["Make beds", 1], ["Pack lunches", 1], ["Feed the dog", 1], ["Take vitamins"], ["Check backpacks"], ["Shoes on, out the door"]], {daily: true}),
+  alldone: L("a", "Packing list", [["Passports", 1], ["Chargers", 1], ["Sunscreen", 1], ["Swimsuits", 1], ["Snacks for the car", 1]]),
   empty: L("e", "To do", []),
   long: L("l", "Weekend projects", [["Return the borrowed ladder to the neighbors and thank them for the use of the extension cord", 0], ["Dr. Patel referral paperwork", 1], ["Call the insurance company about the claim from last month's hail storm", 0], ["Birthday present for Leo (the blue one, size 7)", 0], ["Pick up the dry cleaning before 6", 1], ["Pantry: flour, sugar, baking soda, vanilla, chocolate chips", 0], ["Gutters", 0], ["Wash the car", 0], ["Library books due Tuesday", 1]])
 };
@@ -73,7 +74,7 @@ const wrapScript = `
     const u = typeof input === "string" ? input : input.url, m = (opt && opt.method) || "GET", p = u.replace(/^https?:\\/\\/[^/]+/, "");
     if (m === "GET" && window.__LAB_EVENTS && /^\\/events/.test(p)) return Promise.resolve(new Response(JSON.stringify(window.__LAB_EVENTS), {headers: {"Content-Type": "application/json"}}));
     if (m === "GET" && window.__LAB_LISTS && /^\\/notes/.test(p)){
-      const id = (p.match(/[?&]list=([\\w-]+)/) || [])[1], l = window.__LAB_LISTS[id] || window.__LAB_LISTS[window.__LAB_LIST_DEFAULT];
+      const l = window.__LAB_LISTS[window.__LAB_LIST_DEFAULT];
       return Promise.resolve(new Response(JSON.stringify(l), {headers: {"Content-Type": "application/json"}}));
     }
     return rf(input, opt);

@@ -5,6 +5,7 @@
    bold:  read-from-across-the-room. Larger type, thicker line, rain labeled, solid accent event chips. */
 const ST = {
   dusk:{fill:true, icons:true, fs:1, lw:4, rain:.55, rainLbl:30, chip:"soft", hiLoOnly:false, every:0, dusk:true},
+  hybridLine:{fill:true, icons:true, lineIcons:true, fs:1.1, lw:4.5, rain:.6, rainLbl:25, chip:"soft", hiLoOnly:false, every:0, dusk:true, halo:true, bold:true},
   hybrid:{fill:true, icons:true, fs:1.1, lw:4.5, rain:.6, rainLbl:25, chip:"soft", hiLoOnly:false, every:0, dusk:true, halo:true, bold:true},
   quietDusk:{fill:false, icons:false, fs:1, lw:3, rain:.18, rainLbl:101, chip:"text", hiLoOnly:false, every:3, dusk:true},
   adapt:{fill:true, icons:true, fs:1, lw:4, rain:.55, rainLbl:30, chip:"soft", hiLoOnly:false, every:0},
@@ -12,6 +13,18 @@ const ST = {
   bold:{fill:true, icons:true, fs:1.3, lw:6, rain:.7, rainLbl:20, chip:"solid", hiLoOnly:false, every:0}
 }[LV];
 const inkOn = col => { const m = /^#([0-9a-f]{6})$/i.exec(col.trim()); if (!m) return "#fff"; const n = parseInt(m[1], 16), l = (0.2126 * (n >> 16) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255)) / 255; return l > .6 ? "#10141a" : "#fff"; };
+const HY = LV === "hybrid" || LV === "hybridLine";
+// Line icons on the canvas (R4): Lucide's SVG shapes turned into Path2D and stroked in a chosen color.
+const ICP = {};
+const icon2d = (name) => { if (ICP[name]) return ICP[name]; const doc = new DOMParser().parseFromString('<svg xmlns="http://www.w3.org/2000/svg">' + (window.__LAB_ICONS || {})[name] + '</svg>', "image/svg+xml"), out = [];
+  doc.documentElement.childNodes.forEach(n => { if (n.nodeType !== 1) return; const a = k => +n.getAttribute(k) || 0;
+    if (n.tagName === "path") out.push(new Path2D(n.getAttribute("d")));
+    else if (n.tagName === "circle") { const r = a("r"), x = a("cx"), y = a("cy"); out.push(new Path2D("M" + (x - r) + " " + y + "a" + r + " " + r + " 0 1 0 " + 2 * r + " 0a" + r + " " + r + " 0 1 0 " + -2 * r + " 0")); }
+    else if (n.tagName === "line") out.push(new Path2D("M" + a("x1") + " " + a("y1") + "L" + a("x2") + " " + a("y2")));
+    else if (n.tagName === "rect") out.push(new Path2D("M" + a("x") + " " + a("y") + "h" + a("width") + "v" + a("height") + "h" + -a("width") + "z")); });
+  return ICP[name] = out; };
+const drawIcon = (c, name, cx, cy, size, color) => { const P = icon2d(name); if (!P.length) return; c.save(); c.translate(cx - size / 2, cy - size / 2); c.scale(size / 24, size / 24); c.strokeStyle = color; c.lineWidth = 1.8; c.lineCap = "round"; c.lineJoin = "round"; P.forEach(q => c.stroke(q)); c.restore(); };
+const WXI = g => (window.__LAB_ICONMAP || {})[g.replace(/\uFE0F/g, "")], WXC = (name, light) => (window.__LAB_ICONCOL || {})[name] ? (window.__LAB_ICONCOL[name][light ? 1 : 0]) : null;
 const NH_DRAW = function(){
   const box = this.box, cv = box.querySelector("canvas"), W = box.clientWidth, H = box.clientHeight;
   if (!W || !H) return;
@@ -23,7 +36,7 @@ const NH_DRAW = function(){
   const TX = css.getPropertyValue("--text").trim() || "#e9ecf1", DIM = css.getPropertyValue("--text-dim").trim() || "#98a0aa",
     ACC = css.getPropertyValue("--accent").trim() || "#7cb7ff", INSET = css.getPropertyValue("--inset").trim() || "rgba(255,255,255,.06)";
   const INFO = light ? "#2563b8" : (css.getPropertyValue("--info").trim() || "#8fc3ff");
-  const LINE = LV === "adapt" || LV === "dusk" || LV === "hybrid" ? (light ? "#d17a00" : "#ffbe6b") : ACC;
+  const LINE = LV === "adapt" || LV === "dusk" || HY ? (light ? "#d17a00" : "#ffbe6b") : ACC;
   const HALO = css.getPropertyValue("--card").trim() || (light ? "rgba(255,255,255,.85)" : "rgba(18,22,28,.84)");
   const SUN = light ? "#9a5a00" : "#ffd98a", SUNL = light ? "rgba(190,115,0,.55)" : "rgba(255,210,120,.5)";
   const c = cv.getContext("2d"); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H);
@@ -66,7 +79,7 @@ const NH_DRAW = function(){
   for (let i = 1; i < n; i++){ const xm = (X(i - 1) + X(i)) / 2; line.bezierCurveTo(xm, Y(temps[i - 1]), xm, Y(temps[i]), X(i), Y(temps[i])); }
   if (ST.fill){
     const grad = c.createLinearGradient(0, T, 0, B + 40);
-    const rgb = (LV === "adapt" || LV === "dusk" || LV === "hybrid") ? (light ? "209,122,0" : "255,180,90") : null;
+    const rgb = (LV === "adapt" || LV === "dusk" || HY) ? (light ? "209,122,0" : "255,180,90") : null;
     if (rgb){ grad.addColorStop(0, "rgba(" + rgb + (light ? (ST.bold ? ",.36)" : ",.28)") : (ST.bold ? ",.5)" : ",.45)"))); grad.addColorStop(1, "rgba(" + rgb + ",0)"); }
     else { grad.addColorStop(0, LINE); grad.addColorStop(1, "transparent"); }
     const area = new Path2D(line); area.lineTo(X(n - 1), B + 40); area.lineTo(X(0), B + 40); area.closePath();
@@ -86,11 +99,12 @@ const NH_DRAW = function(){
     if (nearHL){ /* no temperature here */ } else {
     if (ST.halo){ c.lineWidth = 6; c.lineJoin = "round"; c.strokeStyle = HALO; c.strokeText(tx0, X(i), ty0); }
     c.fillStyle = TX; c.fillText(tx0, X(i), ty0); }
-    if (!compact && ST.icons){ c.font = Math.round(24 * k) + "px system-ui"; c.fillText(wx(r.code, !r.day).g, X(i), Y(r.temp) - 62 * (k > 1 ? 1.2 : 1)); }
+    if (!compact && ST.icons){ const g = wx(r.code, !r.day).g, nm = ST.lineIcons && WXI(g), yy = Y(r.temp) - 62 * (k > 1 ? 1.2 : 1);
+      if (nm) drawIcon(c, nm, X(i), yy - 8 * k, 26 * k, WXC(nm, light) || TX); else { c.font = Math.round(24 * k) + "px system-ui"; c.fillText(g, X(i), yy); } }
     if (i % every){ c.fillStyle = TX; c.beginPath(); c.arc(X(i), Y(r.temp), 5, 0, 7); c.fill(); return; }
     c.fillStyle = DIM; c.font = Math.round(16 * k) + "px system-ui";
     c.fillText(i === 0 ? tr("Now") : new Date(r.t).toLocaleTimeString([], {hour:"numeric"}).replace(" ", "").toLowerCase(), X(i), H - 20);
-    c.fillStyle = (LV === "adapt" || LV === "dusk" || LV === "hybrid") ? TX : LINE; c.beginPath(); c.arc(X(i), Y(r.temp), LV === "quiet" ? 4 : 5, 0, 7); c.fill();
+    c.fillStyle = (LV === "adapt" || LV === "dusk" || HY) ? TX : LINE; c.beginPath(); c.arc(X(i), Y(r.temp), LV === "quiet" ? 4 : 5, 0, 7); c.fill();
   });
   // sunrise / sunset
   const j = STATE.wx;
@@ -101,7 +115,9 @@ const NH_DRAW = function(){
         c.strokeStyle = SUNL; c.setLineDash([4, 6]); c.lineWidth = 2;
         c.beginPath(); c.moveTo(x, labelY + 8); c.lineTo(x, H - 44); c.stroke(); c.setLineDash([]);
         c.font = Math.round(18 * k) + "px system-ui"; c.fillStyle = SUN;
-        c.fillText((ST.icons ? g + " " : "") + fmtTime(new Date(v)).replace(/\s?([AP])M/i, (m, a) => a.toLowerCase()), x, labelY);
+        const tt = fmtTime(new Date(v)).replace(/\s?([AP])M/i, (m, a) => a.toLowerCase()), nm = ST.lineIcons && WXI(g);
+        if (nm) { const w = c.measureText(tt).width, sz = 20 * k; c.textAlign = "left"; c.fillText(tt, x - w / 2 + sz / 2 + 3, labelY); drawIcon(c, nm, x - w / 2 - sz / 2 + 3, labelY - 6 * k, sz, WXC(nm, light) || SUN); c.textAlign = "center"; }
+        else c.fillText((ST.icons ? g + " " : "") + tt, x, labelY);
       }
     }
   }

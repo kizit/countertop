@@ -15,7 +15,7 @@ const lab = require("./lab-core");
 
 const OUT = path.resolve(process.argv[2] || path.join(root, "visual-lab-out", "experiments"));
 const ONLY = (process.env.LAB_EXP || "").split(",").filter(Boolean);
-const EXPS = fs.readdirSync(path.join(__dirname, "experiments")).filter(f => /^\d.*\.js$/.test(f)).sort()
+const EXPS = fs.readdirSync(path.join(__dirname, "experiments")).filter(f => /^(\d|r\d).*\.js$/.test(f)).sort()
   .map(f => require("./experiments/" + f)).filter(e => !ONLY.length || ONLY.includes(e.id));
 
 async function main() {
@@ -39,13 +39,13 @@ async function main() {
         if (scene.ha) { srvHa = srvHa || await lab.startHaServer(makeDataDir, startServer, startFakeHA, onCleanup); S = srvHa; }
         if (scene.layout) await lab.installLayout(browser, srv, scene.layout, scene.prep);
         for (const v of variants) {
-          const ctx = await lab.newCtx(browser, S, W, H, v);
+          const ctx = await lab.newCtx(browser, S, W, H, v, scene);
           for (const tid of scene.themes || ["dark"]) {
             const p = await ctx.newPage();
             const file = exp.id + "/" + scene.id + "." + tid + "." + v.id + ".png";
             try {
-              await lab.shoot(p, S, scene, tid, path.join(OUT, file), v);
-              rec.shots.push({ scene: scene.id, theme: tid, variant: v.id, file });
+              const metrics = await lab.shoot(p, S, scene, tid, path.join(OUT, file), v);
+              rec.shots.push(Object.assign({ scene: scene.id, theme: tid, variant: v.id, file }, metrics ? { metrics } : {}));
               process.stdout.write(".");
             } catch (e) { console.error("\n" + file + ": " + e.message); }
             await p.close();

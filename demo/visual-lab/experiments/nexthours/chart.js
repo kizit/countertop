@@ -4,6 +4,9 @@
    quiet: calmer. Thin accent line, no fill, no emoji, rain as thin bars, labels only where they matter.
    bold:  read-from-across-the-room. Larger type, thicker line, rain labeled, solid accent event chips. */
 const ST = {
+  dusk:{fill:true, icons:true, fs:1, lw:4, rain:.55, rainLbl:30, chip:"soft", hiLoOnly:false, every:0, dusk:true},
+  hybrid:{fill:true, icons:true, fs:1.1, lw:4.5, rain:.6, rainLbl:25, chip:"soft", hiLoOnly:false, every:0, dusk:true, halo:true, bold:true},
+  quietDusk:{fill:false, icons:false, fs:1, lw:3, rain:.18, rainLbl:101, chip:"text", hiLoOnly:false, every:3, dusk:true},
   adapt:{fill:true, icons:true, fs:1, lw:4, rain:.55, rainLbl:30, chip:"soft", hiLoOnly:false, every:0},
   quiet:{fill:false, icons:false, fs:1, lw:3, rain:.18, rainLbl:101, chip:"text", hiLoOnly:false, every:3},
   bold:{fill:true, icons:true, fs:1.3, lw:6, rain:.7, rainLbl:20, chip:"solid", hiLoOnly:false, every:0}
@@ -20,7 +23,8 @@ const NH_DRAW = function(){
   const TX = css.getPropertyValue("--text").trim() || "#e9ecf1", DIM = css.getPropertyValue("--text-dim").trim() || "#98a0aa",
     ACC = css.getPropertyValue("--accent").trim() || "#7cb7ff", INSET = css.getPropertyValue("--inset").trim() || "rgba(255,255,255,.06)";
   const INFO = light ? "#2563b8" : (css.getPropertyValue("--info").trim() || "#8fc3ff");
-  const LINE = LV === "adapt" ? (light ? "#d17a00" : "#ffbe6b") : ACC;
+  const LINE = LV === "adapt" || LV === "dusk" || LV === "hybrid" ? (light ? "#d17a00" : "#ffbe6b") : ACC;
+  const HALO = css.getPropertyValue("--card").trim() || (light ? "rgba(255,255,255,.85)" : "rgba(18,22,28,.84)");
   const SUN = light ? "#9a5a00" : "#ffd98a", SUNL = light ? "rgba(190,115,0,.55)" : "rgba(255,210,120,.5)";
   const c = cv.getContext("2d"); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H);
   const rows = hourlyFrom(STATE.wx, this.s.hours || 18);
@@ -34,7 +38,19 @@ const NH_DRAW = function(){
   const Y = v => B - (v - lo) / (hi - lo) * (B - T);
   const tOf = ms => { const f = (ms - rows[0].t) / (rows[n - 1].t - rows[0].t); return f >= 0 && f <= 1 ? L + (R - L) * f : null; };
   // night shading
-  rows.forEach((r, i) => { if (!r.day && i < n - 1){ c.fillStyle = light ? "rgba(40,55,110,.09)" : "rgba(10,14,40,.35)"; c.fillRect(X(i), 40, X(i + 1) - X(i) + 1, H - 40); } });
+  if (ST.dusk){
+    // evening arrives gradually: a soft ramp over 90 minutes after sunset and again before sunrise, in a dusky violet on light themes
+    const jj = STATE.wx && STATE.wx.daily, rise = ((jj && jj.sunrise) || []).map(v => new Date(v).getTime()), set = ((jj && jj.sunset) || []).map(v => new Date(v).getTime());
+    const iv = []; if (rise.length && rise[0] > rows[0].t && (!set.length || rise[0] < set[0])) iv.push([-1e15, rise[0]]);
+    set.forEach((sv, q) => iv.push([sv, rise[q + 1] != null ? rise[q + 1] : 1e15]));
+    const RAMP = 90 * 60e3, ss = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }, A = light ? .14 : .36, col = light ? "62,52,128" : "10,14,40";
+    for (let x = L; x < R; x += 3){
+      const ms = rows[0].t + (x - L) / (R - L) * (rows[n - 1].t - rows[0].t); let a = 0;
+      iv.forEach(([u, w]) => { a = Math.max(a, ss((ms - u) / RAMP) * ss((w - ms) / RAMP)); });
+      if (a > .005){ c.fillStyle = "rgba(" + col + "," + (A * a).toFixed(3) + ")"; c.fillRect(x, 40, 3, H - 40); }
+      if (light){ for (const [u] of iv){ const g = ss(1 - Math.abs(ms - (u + 40 * 60e3)) / (70 * 60e3)); if (u > -1e14 && g > .01){ c.fillStyle = "rgba(235,130,90," + (.07 * g).toFixed(3) + ")"; c.fillRect(x, 40, 3, H - 40); } } }
+    }
+  } else rows.forEach((r, i) => { if (!r.day && i < n - 1){ c.fillStyle = light ? "rgba(40,55,110,.09)" : "rgba(10,14,40,.35)"; c.fillRect(X(i), 40, X(i + 1) - X(i) + 1, H - 40); } });
   if (LV === "quiet"){ c.strokeStyle = INSET; c.lineWidth = 1; for (let g = 0; g < 4; g++){ const y = T + (B - T) * g / 3; c.beginPath(); c.moveTo(L, y); c.lineTo(R, y); c.stroke(); } }
   // rain bars
   const bw = Math.max(ST.rain > .3 ? 6 : 4, (R - L) / n * ST.rain);
@@ -50,24 +66,31 @@ const NH_DRAW = function(){
   for (let i = 1; i < n; i++){ const xm = (X(i - 1) + X(i)) / 2; line.bezierCurveTo(xm, Y(temps[i - 1]), xm, Y(temps[i]), X(i), Y(temps[i])); }
   if (ST.fill){
     const grad = c.createLinearGradient(0, T, 0, B + 40);
-    const rgb = LV === "adapt" ? (light ? "209,122,0" : "255,180,90") : null;
-    if (rgb){ grad.addColorStop(0, "rgba(" + rgb + (light ? ",.28)" : ",.45)")); grad.addColorStop(1, "rgba(" + rgb + ",0)"); }
+    const rgb = (LV === "adapt" || LV === "dusk" || LV === "hybrid") ? (light ? "209,122,0" : "255,180,90") : null;
+    if (rgb){ grad.addColorStop(0, "rgba(" + rgb + (light ? (ST.bold ? ",.36)" : ",.28)") : (ST.bold ? ",.5)" : ",.45)"))); grad.addColorStop(1, "rgba(" + rgb + ",0)"); }
     else { grad.addColorStop(0, LINE); grad.addColorStop(1, "transparent"); }
     const area = new Path2D(line); area.lineTo(X(n - 1), B + 40); area.lineTo(X(0), B + 40); area.closePath();
     c.save(); c.globalAlpha = rgb ? 1 : .3; c.fillStyle = grad; c.fill(area); c.restore();
   }
   c.strokeStyle = LINE; c.lineWidth = ST.lw; c.lineJoin = "round"; c.stroke(line);
   // labels
+  let iHi0 = 0, iLo0 = 0; temps.forEach((v, q) => { if (v > temps[iHi0]) iHi0 = q; if (v < temps[iLo0]) iLo0 = q; });
+  if (ST.bold){ [iHi0, iLo0].forEach(q => { if (q % (ST.every || (n > 24 ? 4 : n > 12 ? 3 : 2))){ /* the high and the low always get a label */ } }); }
   const every = ST.every || (n > 24 ? 4 : n > 12 ? 3 : 2);
   c.textAlign = "center";
   rows.forEach((r, i) => {
-    if (i % every) return;
-    c.fillStyle = TX; c.font = "600 " + Math.round((compact ? 19 : 22) * k) + "px system-ui";
-    c.fillText(Math.round(r.temp) + "°", X(i), Y(r.temp) - (compact ? 21 : 34) * (k > 1 ? 1.1 : 1));
+    if (i % every && !(ST.bold && (i === iHi0 || i === iLo0))) return;
+    const big = ST.bold && (i === iHi0 || i === iLo0), nearHL = ST.bold && !big && (Math.abs(i - iHi0) === 1 || Math.abs(i - iLo0) === 1);      // the high and low are labeled at their true hour, so a grid label right beside them steps aside
+    c.font = (big ? "700 " : "600 ") + Math.round((compact ? 19 : 22) * k * (big ? 1.18 : 1)) + "px system-ui";
+    const tx0 = Math.round(r.temp) + "°", ty0 = Y(r.temp) - (compact ? 21 : 34) * (k > 1 ? 1.1 : 1);
+    if (nearHL){ /* no temperature here */ } else {
+    if (ST.halo){ c.lineWidth = 6; c.lineJoin = "round"; c.strokeStyle = HALO; c.strokeText(tx0, X(i), ty0); }
+    c.fillStyle = TX; c.fillText(tx0, X(i), ty0); }
     if (!compact && ST.icons){ c.font = Math.round(24 * k) + "px system-ui"; c.fillText(wx(r.code, !r.day).g, X(i), Y(r.temp) - 62 * (k > 1 ? 1.2 : 1)); }
+    if (i % every){ c.fillStyle = TX; c.beginPath(); c.arc(X(i), Y(r.temp), 5, 0, 7); c.fill(); return; }
     c.fillStyle = DIM; c.font = Math.round(16 * k) + "px system-ui";
     c.fillText(i === 0 ? tr("Now") : new Date(r.t).toLocaleTimeString([], {hour:"numeric"}).replace(" ", "").toLowerCase(), X(i), H - 20);
-    c.fillStyle = LV === "adapt" ? TX : LINE; c.beginPath(); c.arc(X(i), Y(r.temp), LV === "quiet" ? 4 : 5, 0, 7); c.fill();
+    c.fillStyle = (LV === "adapt" || LV === "dusk" || LV === "hybrid") ? TX : LINE; c.beginPath(); c.arc(X(i), Y(r.temp), LV === "quiet" ? 4 : 5, 0, 7); c.fill();
   });
   // sunrise / sunset
   const j = STATE.wx;
@@ -100,8 +123,8 @@ const NH_DRAW = function(){
     c.font = "600 " + Math.round(16 * k) + "px system-ui"; const tw = c.measureText(tx).width, bh = 26 * k;
     let lx = p.x - tw / 2 - 8; lx = Math.max(L - 10, Math.min(R + 10 - tw - 16, lx));
     if (ST.chip !== "text"){
-      c.fillStyle = ST.chip === "solid" ? ACC : (light ? "rgba(30,50,90,.10)" : "rgba(20,40,70,.92)");
-      c.beginPath(); c.roundRect ? c.roundRect(lx, ly - bh / 2 - 1, tw + 16, bh, 8) : c.rect(lx, ly - bh / 2 - 1, tw + 16, bh); c.fill();
+      c.fillStyle = ST.chip === "solid" ? ACC : (light ? "rgba(30,50,90," + (ST.bold ? ".14" : ".10") + ")" : "rgba(20,40,70,.92)");
+      c.beginPath(); c.roundRect ? c.roundRect(lx, ly - bh / 2 - 1, tw + 16, bh, 8) : c.rect(lx, ly - bh / 2 - 1, tw + 16, bh); c.fill(); if (ST.bold){ c.strokeStyle = ACC; c.lineWidth = 1.5; c.globalAlpha = .55; c.stroke(); c.globalAlpha = 1; }
     }
     c.fillStyle = ST.chip === "solid" ? inkOn(ACC) : TX; c.textAlign = "left"; c.fillText(tx, lx + 8, ly + 6 * k); c.textAlign = "center";
   });

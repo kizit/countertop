@@ -20,9 +20,12 @@ function baselineInfo() {
 }
 
 // A browser context with the frozen clock, no network, the demo data, and (if the variant has any) its overlay.
-async function newCtx(browser, srv, W, H, variant) {
+async function newCtx(browser, srv, W, H, variant, scene) {
+  const NOWS = (scene && scene.now) || NOW;      // a scene may ask for another moment, e.g. late afternoon
   const ctx = await browser.newContext({ viewport: { width: W, height: H }, timezoneId: TZ, locale: "en-US", deviceScaleFactor: 1 });
-  await ctx.addInitScript(FREEZE + "if (!location.pathname.startsWith('/tile-frame')) {\nwindow.__DEMO_TIME = " + JSON.stringify(new Date(NOW).toISOString()) + ";\nwindow.__DEMO_SAVE_CONFIG = true;\n" + fixtures + "\n}");
+  await ctx.addInitScript(FREEZE.replace(JSON.stringify(NOW), JSON.stringify(NOWS)) + "if (!location.pathname.startsWith('/tile-frame')) {\nwindow.__DEMO_TIME = " + JSON.stringify(new Date(NOWS).toISOString()) + ";\nwindow.__DEMO_SAVE_CONFIG = true;\n" + fixtures + "\n}");
+  const fxs = require("./fixtures/data").initScript(scene && scene.fx);
+  if (fxs) await ctx.addInitScript("if (!location.pathname.startsWith('/tile-frame')) {\n" + fxs + "\n}");
   await ctx.route("**/*", r => { const u = r.request().url(); return u.startsWith(srv.base) || u.startsWith("data:") || u.startsWith("blob:") ? r.continue() : r.abort(); });
   await ctx.route(u => /^\/demo-food\/[a-z-]+\.jpg$/.test(new URL(u).pathname), r => r.fulfill({ contentType: "image/jpeg", body: fs.readFileSync(path.join(root, "demo", "fixtures", "food", new URL(r.request().url()).pathname.slice(11))) }));
   if (variant && variant.general) variant.config = m => Object.assign(m.general.settings, variant.general);
@@ -33,14 +36,18 @@ async function newCtx(browser, srv, W, H, variant) {
       variant.config(j.modules); r.fulfill({ contentType: "application/json", body: JSON.stringify(j) });
     });
   }
-  if (variant && (variant.js || variant.css || variant.general)) {
+  const sceneJs = scene && (scene.js || scene.css) ? { id: 'scene', js: scene.js, css: scene.css } : null;
+  if ((variant && (variant.js || variant.css || variant.general)) || sceneJs || (scene && scene.fx)) {
     // the overlay runs right after the built-in tiles are defined and before the dashboard starts (boot() follows tiles.js)
     await ctx.route(u => new URL(u).pathname === "/tiles.js", async r => {
       const res = await fetch(srv.base + "/tiles.js");
       let body = await res.text();
-      if (variant.css) body += "\n;(()=>{const s=document.createElement('style');s.dataset.lab=" + JSON.stringify(variant.id) + ";s.textContent=" + JSON.stringify(variant.css) + ";document.head.appendChild(s);})();\n";
-      if (variant.general) body += "\n;(()=>{ if (typeof demoConfig === 'function'){ const o = demoConfig; window.demoConfig = function(){ o.apply(this, arguments); Object.assign(CFG.general.settings, " + JSON.stringify(variant.general) + "); }; } })();\n";
-      if (variant.js) body += "\n;(()=>{\n" + variant.js + "\n})();\n";
+      if (variant && variant.css) body += "\n;(()=>{const s=document.createElement('style');s.dataset.lab=" + JSON.stringify(variant.id) + ";s.textContent=" + JSON.stringify(variant.css) + ";document.head.appendChild(s);})();\n";
+      if (scene && scene.fx) body += "\n;(()=>{ if (typeof demoJSON === 'function'){ const o = demoJSON; window.demoJSON = function(u){ if (/^\\/events/.test(u) && window.__LAB_EVENTS) return window.__LAB_EVENTS; if (/^\\/notes/.test(u) && window.__LAB_LISTS){ const id = (u.match(/[?&]list=([\\w-]+)/) || [])[1]; return window.__LAB_LISTS[id] || window.__LAB_LISTS[window.__LAB_LIST_DEFAULT]; } return o.apply(this, arguments); }; } })();\n";
+      if (sceneJs && sceneJs.css) body += "\n;(()=>{const s=document.createElement('style');s.dataset.lab='scene';s.textContent=" + JSON.stringify(sceneJs.css) + ";document.head.appendChild(s);})();\n";
+      if (variant && variant.general) body += "\n;(()=>{ if (typeof demoConfig === 'function'){ const o = demoConfig; window.demoConfig = function(){ o.apply(this, arguments); Object.assign(CFG.general.settings, " + JSON.stringify(variant.general) + "); }; } })();\n";
+      if (sceneJs && sceneJs.js) body += "\n;(()=>{\n" + sceneJs.js + "\n})();\n";
+      if (variant && variant.js) body += "\n;(()=>{\n" + variant.js + "\n})();\n";
       r.fulfill({ contentType: "application/javascript", body });
     });
   }
@@ -73,16 +80,34 @@ async function shoot(page, srv, scene, tid, file, variant) {
     await page.goto(srv.base + "/dash/content?preview=1&solo=" + scene.tile + "&w=" + w + "&h=" + h + "&still=1" + theme + (scene.query || ""), { waitUntil: "load" });
     await page.addStyleTag({ content: HIDE });
     await until(() => page.evaluate(() => { const c = document.querySelector("[data-type]:not(.tc)"); return c && !c.hidden && c.clientWidth > 0; }), scene.tile, 10000);
-    await page.waitForTimeout(variant && variant.js ? 3800 : 900);      // overlay scripts finish their passes before the page freezes at 3.5 s
+    await page.waitForTimeout((variant && variant.js) || scene.js ? 3800 : 900);      // overlay scripts finish their passes before the page freezes at 3.5 s
     const box = await page.evaluate(() => { const c = document.querySelector("[data-type]:not(.tc)"); const r = (c && c.parentNode || document.body).getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; });
+    if (scene.actions) await scene.actions(page);
     const vp = page.viewportSize(), pad = 12;
+    var metrics = scene.metrics ? await measure(page) : undefined;
     await page.screenshot({ path: file, clip: { x: Math.max(0, box.x - pad), y: Math.max(0, box.y - pad), width: Math.min(vp.width, box.w + 2 * pad), height: Math.min(vp.height, box.h + 2 * pad) } });
   } else {
     await page.goto(srv.base + "/dash/content?still=1" + theme + (scene.query || ""), { waitUntil: "load" });
     await page.addStyleTag({ content: HIDE });
     await page.waitForTimeout(5000);
+    if (scene.actions) await scene.actions(page);
+    var metrics = scene.metrics ? await measure(page) : undefined;
     await page.screenshot({ path: file, animations: "disabled", timeout: 90000, clip: scene.clip });
   }
+  return metrics;
+}
+// How much text there is and how small: counts of visible text elements by font size (CSS px at the screen's width, scaled to 1920).
+async function measure(page) {
+  return page.evaluate(() => {
+    const k = 1920 / innerWidth, out = { text: 0, lt13: 0, lt15: 0, lt17: 0, lt20: 0 };
+    document.querySelectorAll("body *").forEach(el => {
+      if (![...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())) return;
+      const r = el.getBoundingClientRect(); if (!r.width || !r.height) return;
+      const cs = getComputedStyle(el); if (cs.visibility === "hidden" || cs.display === "none") return;
+      const f = parseFloat(cs.fontSize) * k; out.text++; if (f < 13) out.lt13++; if (f < 15) out.lt15++; if (f < 17) out.lt17++; if (f < 20) out.lt20++;
+    });
+    return out;
+  });
 }
 
 // A second throwaway server whose main page shows Home, Sensor and Picture tiles against the test Home Assistant (tests/fake_ha.py).

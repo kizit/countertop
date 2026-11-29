@@ -25,12 +25,21 @@ async function newCtx(browser, srv, W, H, variant) {
   await ctx.addInitScript(FREEZE + "if (!location.pathname.startsWith('/tile-frame')) {\nwindow.__DEMO_TIME = " + JSON.stringify(new Date(NOW).toISOString()) + ";\nwindow.__DEMO_SAVE_CONFIG = true;\n" + fixtures + "\n}");
   await ctx.route("**/*", r => { const u = r.request().url(); return u.startsWith(srv.base) || u.startsWith("data:") || u.startsWith("blob:") ? r.continue() : r.abort(); });
   await ctx.route(u => /^\/demo-food\/[a-z-]+\.jpg$/.test(new URL(u).pathname), r => r.fulfill({ contentType: "image/jpeg", body: fs.readFileSync(path.join(root, "demo", "fixtures", "food", new URL(r.request().url()).pathname.slice(11))) }));
-  if (variant && (variant.js || variant.css)) {
+  if (variant && variant.general) variant.config = m => Object.assign(m.general.settings, variant.general);
+  if (variant && variant.config) {      // change the saved settings the page loads (a function that edits the modules), never the real ones
+    await ctx.route(u => new URL(u).pathname === "/config", async r => {
+      if (r.request().method() !== "GET") return r.continue();
+      const j = await (await fetch(srv.base + "/config" + new URL(r.request().url()).search)).json();
+      variant.config(j.modules); r.fulfill({ contentType: "application/json", body: JSON.stringify(j) });
+    });
+  }
+  if (variant && (variant.js || variant.css || variant.general)) {
     // the overlay runs right after the built-in tiles are defined and before the dashboard starts (boot() follows tiles.js)
     await ctx.route(u => new URL(u).pathname === "/tiles.js", async r => {
       const res = await fetch(srv.base + "/tiles.js");
       let body = await res.text();
       if (variant.css) body += "\n;(()=>{const s=document.createElement('style');s.dataset.lab=" + JSON.stringify(variant.id) + ";s.textContent=" + JSON.stringify(variant.css) + ";document.head.appendChild(s);})();\n";
+      if (variant.general) body += "\n;(()=>{ if (typeof demoConfig === 'function'){ const o = demoConfig; window.demoConfig = function(){ o.apply(this, arguments); Object.assign(CFG.general.settings, " + JSON.stringify(variant.general) + "); }; } })();\n";
       if (variant.js) body += "\n;(()=>{\n" + variant.js + "\n})();\n";
       r.fulfill({ contentType: "application/javascript", body });
     });

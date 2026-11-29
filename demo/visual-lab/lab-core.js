@@ -85,4 +85,22 @@ async function shoot(page, srv, scene, tid, file, variant) {
   }
 }
 
-module.exports = { NOW, TZ, FREEZE, baselineInfo, newCtx, installLayout, shoot };
+// A second throwaway server whose main page shows Home, Sensor and Picture tiles against the test Home Assistant (tests/fake_ha.py).
+async function startHaServer(makeDataDir, startServer, startFakeHA, onCleanup) {
+  const ha = await startFakeHA(); onCleanup(() => ha.stop());
+  const d2 = makeDataDir("visual-lab-ha", { setup: (dir, cfg) => {
+    const srcFile = path.join(dir, "sources.json"), src = fs.existsSync(srcFile) ? JSON.parse(fs.readFileSync(srcFile, "utf8")) : {};
+    src.homeassistant = [{ id: "ha1", name: "Home", url: ha.url, token: "countertop-test" }];
+    fs.writeFileSync(srcFile, JSON.stringify(src));
+    cfg.modules.tiles.settings.items.push(
+      { id: "lab_ha", type: "ha", settings: { src: "ha1", entities: ["light.kitchen", "light.porch", "switch.fountain", "lock.front_door", "cover.garage"] } },
+      { id: "lab_sensor", type: "hasensor", settings: { src: "ha1", entity: "cover.garage" } });
+    const main = cfg.modules.pages.settings.items.find(q => q.id === "main");
+    main.slots = [{ id: "c1", mod: "lab_ha", x: 0, y: 0, w: 16, h: 16 }, { id: "c2", mod: "lab_sensor", x: 17, y: 0, w: 10, h: 10 }];
+  } });
+  onCleanup(() => fs.rmSync(d2, { recursive: true, force: true }));
+  const srv = await startServer(d2); onCleanup(() => srv.stop());
+  return srv;
+}
+
+module.exports = { startHaServer,  NOW, TZ, FREEZE, baselineInfo, newCtx, installLayout, shoot };

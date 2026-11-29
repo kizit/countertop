@@ -10,7 +10,7 @@
 // as capture-baseline.js; throwaway data folder.
 const fs = require("node:fs");
 const path = require("node:path");
-const { root, until, makeDataDir, startServer, runSuite, fixtures } = require("../../tests/pw-helper");
+const { root, until, makeDataDir, startServer, startFakeHA, runSuite, fixtures } = require("../../tests/pw-helper");
 const lab = require("./lab-core");
 
 const OUT = path.resolve(process.argv[2] || path.join(root, "visual-lab-out", "experiments"));
@@ -28,20 +28,23 @@ async function main() {
     onCleanup(() => fs.rmSync(data, { recursive: true, force: true }));
     const srv = await startServer(data);
     onCleanup(() => srv.stop());
+    let srvHa = null;
     for (const exp of EXPS) {
       const rec = { id: exp.id, shots: [] };
       const variants = [{ id: "base", name: "Current (baseline)" }].concat(exp.variants);
       fs.mkdirSync(path.join(OUT, exp.id), { recursive: true });
       for (const scene of exp.scenes) {
         const [W, H] = scene.viewport || [1920, 1080];
+        let S = srv;
+        if (scene.ha) { srvHa = srvHa || await lab.startHaServer(makeDataDir, startServer, startFakeHA, onCleanup); S = srvHa; }
         if (scene.layout) await lab.installLayout(browser, srv, scene.layout, scene.prep);
         for (const v of variants) {
-          const ctx = await lab.newCtx(browser, srv, W, H, v);
+          const ctx = await lab.newCtx(browser, S, W, H, v);
           for (const tid of scene.themes || ["dark"]) {
             const p = await ctx.newPage();
             const file = exp.id + "/" + scene.id + "." + tid + "." + v.id + ".png";
             try {
-              await lab.shoot(p, srv, scene, tid, path.join(OUT, file), v);
+              await lab.shoot(p, S, scene, tid, path.join(OUT, file), v);
               rec.shots.push({ scene: scene.id, theme: tid, variant: v.id, file });
               process.stdout.write(".");
             } catch (e) { console.error("\n" + file + ": " + e.message); }

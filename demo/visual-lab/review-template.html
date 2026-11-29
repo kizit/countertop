@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Countertop Visual Lab · Stage 2: individual experiments</title>
+<style>
+:root{--bg:#f4f5f7;--card:#fff;--ink:#16191f;--dim:#5a6371;--line:#dfe3e9;--acc:#2b6fe0;--ok:#1d8a46;--bad:#c23a3a;--warn:#b86e00;--r:14px}
+*{box-sizing:border-box}body{margin:0;font:16px/1.5 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+a{color:var(--acc)}header{background:#12151b;color:#fff;padding:28px 24px 22px}header .w,main,.nav .w{max-width:1280px;margin:0 auto}
+h1{margin:0 0 6px;font-size:28px;letter-spacing:-.01em}header p{margin:4px 0;color:#c4cad4;max-width:900px}
+.meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.chip{font-size:13px;padding:3px 10px;border-radius:99px;background:#232834;color:#d7dce5}
+.nav{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.nav .w{display:flex;gap:6px;overflow-x:auto;padding:8px 24px}.nav a{white-space:nowrap;text-decoration:none;color:var(--ink);font-size:14px;padding:6px 12px;border-radius:99px;border:1px solid var(--line);background:#fff}
+.nav a i{display:inline-block;width:9px;height:9px;border-radius:50%;background:#c6ccd6;margin-right:7px}.nav a.s-approve i{background:var(--ok)}.nav a.s-reject i{background:var(--bad)}.nav a.s-revise i{background:var(--warn)}
+main{padding:24px}section.exp{background:var(--card);border:1px solid var(--line);border-radius:var(--r);margin:0 0 28px;padding:24px;scroll-margin-top:60px}
+section.exp h2{margin:0 0 4px;font-size:24px}.num{color:var(--dim);font-weight:500}
+.badge{display:inline-block;font-size:12px;font-weight:600;letter-spacing:.03em;text-transform:uppercase;padding:3px 10px;border-radius:99px;background:#e8f0ff;color:#1f55b5;margin:4px 0 10px}
+.aff{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin:12px 0}.aff div{background:var(--bg);border-radius:10px;padding:10px 12px;font-size:14px}.aff b{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--dim);margin-bottom:2px}
+.alts{margin:10px 0 16px;padding:0;list-style:none}.alts li{padding:7px 0;border-bottom:1px solid var(--line);font-size:15px}.alts li b{display:inline-block;min-width:1.6em;color:var(--acc)}
+.viewer{border:1px solid var(--line);border-radius:12px;padding:14px;background:#fafbfc;margin:14px 0}
+.pills{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}.pills .l{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--dim);align-self:center;margin-right:4px}
+.pills button{font:inherit;font-size:14px;padding:4px 12px;border-radius:99px;border:1px solid var(--line);background:#fff;cursor:pointer}.pills button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(var(--min,420px),1fr))}.grid.port{--min:240px}
+figure{margin:0;background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden}figure.base{border-color:#9aa4b3;border-width:2px}
+figure img{display:block;width:100%;height:auto;cursor:zoom-in;background:#e9ecf1;min-height:60px}figcaption{padding:8px 10px;font-size:13px;color:var(--dim)}figcaption b{color:var(--ink);display:block;font-size:14px}
+h3{margin:18px 0 6px;font-size:16px}ul.t{margin:6px 0 0;padding-left:20px}ul.t li{margin:4px 0}
+.reco{background:#eef8f1;border:1px solid #bfe3cb;border-radius:10px;padding:12px 14px;margin:14px 0}.echo{background:#fff6e5;border:1px solid #f0d9a5;border-radius:10px;padding:10px 14px;margin:10px 0;font-size:14px}
+.dec{border:2px solid var(--line);border-radius:12px;padding:14px;margin-top:16px;background:#fff}.dec.s-approve{border-color:var(--ok)}.dec.s-reject{border-color:var(--bad)}.dec.s-revise{border-color:var(--warn)}
+.dec h3{margin-top:0}.dec .row{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.dec .row button,.btn{font:inherit;padding:8px 16px;border-radius:9px;border:1px solid var(--line);background:#fff;cursor:pointer;font-weight:600}
+.dec .row button.on.approve{background:var(--ok);color:#fff;border-color:var(--ok)}.dec .row button.on.reject{background:var(--bad);color:#fff;border-color:var(--bad)}.dec .row button.on.revise{background:var(--warn);color:#fff;border-color:var(--warn)}
+.picks label{display:inline-flex;gap:6px;align-items:center;margin:0 14px 6px 0;font-size:14px}textarea{width:100%;min-height:64px;font:inherit;padding:8px;border:1px solid var(--line);border-radius:8px}
+.saved{font-size:13px;color:var(--dim);margin-left:8px}
+.lb{position:fixed;inset:0;background:rgba(10,12,16,.92);z-index:50;display:none;align-items:center;justify-content:center;padding:20px;cursor:zoom-out}.lb.on{display:flex}.lb img{max-width:100%;max-height:100%;border-radius:8px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:22px;margin:0 0 28px}.panel h2{margin-top:0}.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}.cols div{background:var(--bg);border-radius:10px;padding:12px 14px;font-size:14px}.cols b{display:block;margin-bottom:4px}
+.out{white-space:pre-wrap;background:#12151b;color:#d7dce5;border-radius:10px;padding:12px;font:13px/1.45 ui-monospace,Menlo,monospace;max-height:320px;overflow:auto}
+/* per-box editor prototype */
+.proto{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(280px,1fr);gap:18px;margin-top:12px}@media(max-width:860px){.proto{grid-template-columns:1fr}}
+.stage{border-radius:12px;padding:22px;min-height:340px;transition:background .2s;display:grid;grid-template-columns:1fr 1fr;gap:16px;align-content:start}
+.stage.dark{background:linear-gradient(160deg,#2a5f9a,#143a66);--c:rgba(16,22,30,.86);--t:#eef1f6;--d:#a9b4c4;--l:rgba(255,255,255,.1)}
+.stage.light{background:#d9e0e8;--c:#fff;--t:#1a1f26;--d:#586270;--l:rgba(0,0,0,.1)}
+.stage.paper{background:#ece5d6;--c:#fbf8f1;--t:#221e18;--d:#5e564a;--l:rgba(0,0,0,.14)}
+.bx{color:var(--t);border-radius:var(--rad,16px);padding:var(--pad,18px);background:var(--c);border:1px solid var(--l);min-height:130px;position:relative;cursor:pointer;transition:all .15s}
+.bx h4{margin:0 0 8px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--d);font-weight:600}.bx p{margin:0;font-size:22px}.bx small{color:var(--d)}
+.bx.sel{outline:3px solid #ffb84d;outline-offset:3px}.bx.frameless{background:transparent;border-color:transparent}.bx.soft{border-color:transparent;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.bx.accent{background:var(--a,#e2563b);color:#fff;border-color:transparent}.bx.accent h4,.bx.accent small{color:rgba(255,255,255,.85)}.bx.hideT h4{display:none}.bx.center{text-align:center}.bx .ov{position:absolute;top:8px;right:8px;font-size:11px;background:#ffb84d;color:#2b1d00;padding:1px 7px;border-radius:99px;font-weight:700;display:none}.bx.mod .ov{display:block}
+.insp{border:1px solid var(--line);border-radius:12px;padding:14px;background:#fff}.insp h4{margin:0 0 8px}.insp .grp{margin:10px 0}.insp .lbl{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--dim);margin-bottom:4px}.seg{display:flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}.seg button{flex:1;font:inherit;font-size:14px;padding:var(--tp,7px) 8px;border:0;background:#fff;cursor:pointer;border-right:1px solid var(--line)}.seg button:last-child{border-right:0}.seg button.on{background:var(--ink);color:#fff}
+.touch .seg button{--tp:14px;font-size:16px}.touch .btn{padding:14px 18px}.insp details{border-top:1px solid var(--line);padding-top:8px;margin-top:10px}.insp summary{cursor:pointer;font-weight:600;font-size:14px}.insp input[type=range]{width:100%}
+.hint{font-size:13px;color:var(--dim)}
+</style></head><body>
+<header><div class="w"><h1>Countertop Visual Lab · Stage 2</h1>
+<p>Individual visual experiments rendered with Countertop's real code: its tiles, theme engine and made-up demo data, at a fixed date and time, with no network. Each experiment is judged on its own; nothing is combined into a redesign yet (that is Stage 3), nothing is merged to the app and no setting or schema changes.</p>
+<div class="meta" id="meta"></div>
+<p style="margin-top:12px">For every experiment: pick a scene and theme, compare each alternative with the current look, then approve, reject or ask for changes at the bottom of that experiment. Click any picture to enlarge it.</p></div></header>
+<div class="nav"><div class="w" id="nav"></div></div>
+<main id="main"></main>
+<div class="lb" id="lb"><img alt=""></div>
+<script>
+const DATA = /*DATA*/null, INFO = /*INFO*/null;
+const $ = (s, r = document) => r.querySelector(s), el = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h != null) e.innerHTML = h; return e; };
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const THEME = { dark: "Dark", light: "Light", newspaper: "Newspaper (editorial)", japandi: "Japandi (clear)" };
+$("#meta").innerHTML = [INFO.baselineVersion && "Baseline: Countertop v" + INFO.baselineVersion, INFO.baselineShort && "commit " + INFO.baselineShort, INFO.baselineDate, INFO.fixedTime && "clock fixed at " + INFO.fixedTime.replace("T", " "), INFO.timeZone, "No network"].filter(Boolean).map(x => '<span class="chip">' + esc(x) + '</span>').join("");
+const store = (() => { try { return window.localStorage; } catch (e) { return null; } })();
+const state = {}; let db = null;
+try { const j = store && store.getItem("labdec2"); if (j) Object.assign(state, JSON.parse(j)); } catch (e) {}
+const lbx = $("#lb"); lbx.onclick = () => lbx.classList.remove("on");
+const zoom = src => { $("img", lbx).src = src; lbx.classList.add("on"); };
+
+function buildExp(e, i) {
+  const S = el("section", "exp"); S.id = "x-" + e.id;
+  S.innerHTML = '<h2><span class="num">' + (i + 1) + '.</span> ' + esc(e.title) + '</h2><span class="badge">' + esc(e.label) + '</span><p>' + esc(e.summary) + '</p>' +
+    '<div class="aff"><div><b>Existing users</b>' + esc(e.affects.existing) + '</div><div><b>New users</b>' + esc(e.affects.new) + '</div><div><b>Opt-in</b>' + esc(e.affects.optin) + '</div></div>' +
+    '<h3>The alternatives</h3><ul class="alts">' + e.variants.map(v => '<li><b>' + (v.id === "base" ? "·" : esc(v.name.split(".")[0])) + '</b>' + esc(e.alternatives[v.id === "base" ? "base" : v.id] || "") + '</li>').join("") + '</ul>';
+  const V = el("div", "viewer"); S.append(V);
+  let sc = e.scenes[0], th = Object.keys(sc.themes)[0], grp = "all";
+  const groups = e.groups ? Object.entries(e.groups) : null;
+  function draw() {
+    V.innerHTML = "";
+    if (groups) { const p = el("div", "pills", '<span class="l">Show</span>'); [["all", "All alternatives"]].concat(groups).forEach(([k, n]) => { const b = el("button", k === grp ? "on" : "", esc(n)); b.onclick = () => { grp = k; sceneFix(); draw(); }; p.append(b); }); V.append(p); }
+    const vis = e.scenes.filter(s => grp === "all" || !s.group || s.group === grp || !groups);
+    const sp = el("div", "pills", '<span class="l">Scene</span>'); vis.forEach(s => { const b = el("button", s === sc ? "on" : "", esc(s.name)); b.onclick = () => { sc = s; if (!sc.themes[th]) th = Object.keys(sc.themes)[0]; draw(); }; sp.append(b); }); V.append(sp);
+    const tp = el("div", "pills", '<span class="l">Theme</span>'); Object.keys(sc.themes).forEach(t => { const b = el("button", t === th ? "on" : "", esc(THEME[t] || t)); b.onclick = () => { th = t; draw(); }; tp.append(b); }); V.append(tp);
+    const g = el("div", "grid" + (sc.portrait ? " port" : "")), row = sc.themes[th];
+    e.variants.forEach(v => { if (!row[v.id]) return; if (v.id !== "base" && grp !== "all" && v.group && v.group !== grp) return;
+      const f = el("figure", v.id === "base" ? "base" : "", '<img loading="lazy" alt="' + esc(v.name) + '" src="' + row[v.id] + '"><figcaption><b>' + esc(v.name) + '</b>' + esc((e.alternatives[v.id] || "").replace(/^[A-Z]\.\s*/, "").split(":")[0]) + '</figcaption>');
+      $("img", f).onclick = ev => zoom(ev.target.src); g.append(f); });
+    V.append(g);
+  }
+  function sceneFix() { const vis = e.scenes.filter(s => grp === "all" || !s.group || s.group === grp); if (!vis.includes(sc)) { sc = vis[0] || e.scenes[0]; th = Object.keys(sc.themes)[0]; } }
+  draw();
+  S.append(el("h3", "", "Tradeoffs and limits")); S.append(el("ul", "t", e.tradeoffs.map(t => "<li>" + esc(t) + "</li>").join("")));
+  S.append(el("div", "reco", "<b>Recommendation.</b> " + esc(e.recommendation)));
+  S.append(el("div", "echo", "<b>Needs a real-Echo check.</b> " + esc(e.echo)));
+  if (e.id === "perbox") S.append(proto());
+  S.append(decision(e));
+  return S;
+}
+
+function decision(e) {
+  const D = el("div", "dec"), picks = e.variants.filter(v => v.id !== "base");
+  function paint() {
+    const st = state[e.id] || {}; D.className = "dec" + (st.status ? " s-" + st.status : "");
+    D.innerHTML = '<h3>Your decision on this experiment</h3><div class="row">' + [["approve", "Approve direction"], ["revise", "Request changes"], ["reject", "Reject"]].map(([k, n]) => '<button class="' + k + (st.status === k ? " on" : "") + '" data-k="' + k + '">' + n + '</button>').join("") + '<span class="saved" id="sv-' + e.id + '"></span></div>' +
+      '<div class="picks"><div class="hint" style="margin-bottom:4px">Alternatives you like (optional)</div>' + picks.map(v => '<label><input type="checkbox" value="' + v.id + '"' + ((st.picks || []).includes(v.id) ? " checked" : "") + '> ' + esc(v.name) + '</label>').join("") + '</div>' +
+      '<textarea placeholder="Notes: what to change, mix, or drop">' + esc(st.notes || "") + '</textarea>';
+    D.querySelectorAll("button[data-k]").forEach(b => b.onclick = () => save({ status: (state[e.id] || {}).status === b.dataset.k ? "" : b.dataset.k }));
+    D.querySelectorAll("input[type=checkbox]").forEach(c => c.onchange = () => save({ picks: [...D.querySelectorAll("input:checked")].map(x => x.value) }, true));
+    let tm; $("textarea", D).oninput = ev => { clearTimeout(tm); const v = ev.target.value; tm = setTimeout(() => save({ notes: v }, true), 700); };
+  }
+  async function save(p, quiet) {
+    state[e.id] = Object.assign({}, state[e.id], p, { at: new Date().toISOString() }); persist(e.id); if (!quiet) paint(); renderNav(); summary();
+    const sv = $("#sv-" + e.id); if (sv) sv.textContent = db ? "Saved" : "Saved in this browser";
+  }
+  D._paint = paint; paint(); return D;
+}
+async function persist(id) {
+  try { store && store.setItem("labdec2", JSON.stringify(state)); } catch (e) {}
+  if (db) { try { await db.doc("decisions/" + id).set(Object.assign({ title: (DATA.find(x => x.id === id) || {}).title }, state[id])); } catch (e) {} }
+}
+function renderNav() {
+  $("#nav").innerHTML = DATA.map((e, i) => '<a href="#x-' + e.id + '" class="s-' + ((state[e.id] || {}).status || "") + '"><i></i>' + (i + 1) + ". " + esc(e.title) + "</a>").join("") + '<a href="#principles">Design principles</a><a href="#tooling">Dev tooling</a><a href="#summary">My decisions</a>';
+}
+function summary() {
+  const lines = DATA.map((e, i) => { const s = state[e.id] || {}; return (i + 1) + ". " + e.title + ": " + ({ approve: "APPROVE", reject: "REJECT", revise: "REQUEST CHANGES" }[s.status] || "(no decision)") + ((s.picks || []).length ? "  likes: " + s.picks.join(", ") : "") + (s.notes ? "\n   notes: " + s.notes : ""); });
+  $("#sumout").textContent = lines.join("\n");
+}
+
+function proto() {
+  const P = el("div", "", '<h3>Editing prototype: per-box appearance</h3><p class="hint">An interactive mock-up of the controls (drawn with plain CSS, not the Countertop renderer). Click a box to select it. The essentials are always visible; everything else is under More. Try the theme switch to see local overrides stay with the box, and the touch toggle for finger-sized controls.</p>');
+  const M = { sel: "a", theme: "dark", touch: false, boxes: { a: { t: "Grocery", p: "Milk · Eggs · Bread" }, b: { t: "Agenda", p: "6:30 PM Soccer" }, c: { t: "Tip", p: "Peanuts are legumes." }, d: { t: "Weather", p: "49° Mostly clear" } }, o: { a: {}, b: {}, c: {}, d: {} }, stack: false };
+  const W = el("div", "proto"); P.append(W); const stage = el("div", "stage"), insp = el("div", "insp"); W.append(stage, insp);
+  function paint() {
+    stage.className = "stage " + M.theme; insp.className = "insp" + (M.touch ? " touch" : "");
+    stage.innerHTML = Object.keys(M.boxes).map(k => { const o = M.o[k], b = M.boxes[k], cls = ["bx", k === M.sel ? "sel" : "", o.card || "", o.title === "hide" ? "hideT" : "", o.title === "center" ? "center" : "", Object.keys(o).length ? "mod" : ""].join(" ");
+      return '<div class="' + cls + '" data-k="' + k + '" style="' + (o.pad ? "--pad:" + o.pad + "px;" : "") + (o.accent ? "--a:" + o.accent + ";" : "") + '"><span class="ov">edited</span><h4>' + b.t + '</h4><p>' + b.p + '</p>' + (M.stack && k === "c" ? '<small>● ○ ○ stack of 3 · this one shows its own style</small>' : "") + '</div>'; }).join("");
+    stage.querySelectorAll(".bx").forEach(b => b.onclick = () => { M.sel = b.dataset.k; paint(); });
+    const o = M.o[M.sel], seg = (key, opts) => '<div class="seg">' + opts.map(([v, n]) => '<button data-key="' + key + '" data-v="' + v + '" class="' + ((o[key] || opts[0][0]) === v || (!o[key] && v === "") ? "on" : "") + '">' + n + '</button>').join("") + '</div>';
+    insp.innerHTML = '<h4>Box: ' + esc(M.boxes[M.sel].t) + '</h4>' +
+      '<div class="grp"><div class="lbl">Card</div>' + seg("card", [["", "Theme"], ["frameless", "Frameless"], ["soft", "Soft"], ["accent", "Accent"]]) + '</div>' +
+      '<div class="grp"><div class="lbl">Title</div>' + seg("title", [["", "Theme"], ["hide", "Hidden"], ["center", "Centered"]]) + '</div>' +
+      '<details' + (o.pad || o.accent ? " open" : "") + '><summary>More appearance</summary><div class="grp"><div class="lbl">Padding</div><input type="range" min="8" max="36" value="' + (o.pad || 18) + '" id="pad"> <span class="hint">' + (o.pad || "theme") + '</span></div><div class="grp"><div class="lbl">Accent for this box</div><div class="seg">' + [["", "Theme"], ["#e2563b", "Red"], ["#2b8a6e", "Green"], ["#7a4fd0", "Purple"]].map(([v, n]) => '<button data-key="accent" data-v="' + v + '" class="' + ((o.accent || "") === v ? "on" : "") + '">' + n + '</button>').join("") + '</div></div></details>' +
+      '<div class="grp" style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="reset">Reset this box to theme</button></div><hr style="border:0;border-top:1px solid var(--line)">' +
+      '<div class="grp"><div class="lbl">Try it</div><div class="seg">' + [["dark", "Dark"], ["light", "Light"], ["paper", "Paper"]].map(([v, n]) => '<button data-th="' + v + '" class="' + (M.theme === v ? "on" : "") + '">Theme: ' + n + '</button>').join("") + '</div></div>' +
+      '<div class="grp"><label class="hint"><input type="checkbox" id="tch"' + (M.touch ? " checked" : "") + '> Touchscreen editor (bigger controls, no hover)</label><br><label class="hint"><input type="checkbox" id="stk"' + (M.stack ? " checked" : "") + '> Show Tip as a rotating stack</label></div>' +
+      '<p class="hint">Edited boxes carry a small marker. Switching the theme keeps your edits; "Reset" removes them. In the real editor this would sit in the existing box panel next to Text size.</p>';
+    insp.querySelectorAll("button[data-key]").forEach(b => b.onclick = () => { const k = b.dataset.key, v = b.dataset.v; if (v) M.o[M.sel][k] = v; else delete M.o[M.sel][k]; paint(); });
+    insp.querySelectorAll("button[data-th]").forEach(b => b.onclick = () => { M.theme = b.dataset.th; paint(); });
+    $("#pad", insp).oninput = ev => { M.o[M.sel].pad = +ev.target.value; stage.querySelector('[data-k="' + M.sel + '"]').style.setProperty("--pad", ev.target.value + "px"); };
+    $("#reset", insp).onclick = () => { M.o[M.sel] = {}; paint(); }; $("#tch", insp).onchange = ev => { M.touch = ev.target.checked; paint(); }; $("#stk", insp).onchange = ev => { M.stack = ev.target.checked; paint(); };
+  }
+  paint(); return P;
+}
+
+const main = $("#main");
+DATA.forEach((e, i) => main.append(buildExp(e, i)));
+main.append(el("div", "panel", `<h2 id="principles">Design principles applied</h2><p>Hearth, Skylight and Mango were used as references for what a household display needs, and four other widget systems for how it should be composed. Principles, not copies:</p><div class="cols">
+<div><b>Apple StandBy: glanceability</b>One hero value per box, large and light; everything else clearly secondary; little chrome. Informs the typography floor, frameless boxes and the Countdown / Next event compositions.</div>
+<div><b>Apple Weather: hierarchy and charts</b>A chart is a card in the same system, not a foreign object; context (day/night, rain, events) sits on the chart. Informs the theme-adaptive Next hours chart.</div>
+<div><b>Material You: adaptive composition and semantic color</b>The same widget has different arrangements by size class, and colors have roles (surface, accent, status) rather than fixed values. Informs the responsive composition experiment and the use of theme tokens everywhere.</div>
+<div><b>Nothing OS: a recognizable, consistent language</b>A few strict rules (one icon weight, one rule style, restrained color) applied everywhere give a product feel without making every tile identical. Informs the line icons, row surfaces and calendar chrome experiments.</div></div>
+<p class="hint">Countertop's own identity stays: customizable themes, expressive fonts and effects, glanceable household information from across a room.</p>`));
+main.append(el("div", "panel", `<h2 id="tooling">Proposal: keep the lab as a permanent dev tool (not merged)</h2><div class="cols">
+<div><b>What it is</b>The capture scripts, fixtures and this review page builder, moved to <code>tools/dev/visual-lab/</code> (or kept in <code>demo/</code>), with a README and two npm scripts: <code>lab:capture</code> and <code>lab:review</code>. No new dependencies: Node, Python, Pillow and the Playwright the tests already use.</div>
+<div><b>Baseline discipline</b>Captures record the exact commit and version, a fixed clock, locale and zone, a seeded Math.random and no network, so two runs of the same commit give the same pictures. A <code>--against &lt;commit&gt;</code> mode would capture a branch and the baseline and write a side-by-side page.</div>
+<div><b>Experiments stay tiny</b>An experiment is one file of scenes and variants (CSS and a little JS injected after the tiles load). When one is approved it becomes a normal PR, and its experiment file becomes the before/after evidence in that PR.</div>
+<div><b>CI</b>Optional workflow_dispatch job that builds the page for a PR and attaches it as an artifact; never required for merge, so it cannot slow normal work. Pictures are not committed.</div>
+<div><b>Open question for you</b>Whether the lab lives in this repository (public, MIT) or stays private. It contains no personal data (demo fixtures only), so public is fine.</div></div>`));
+main.append(el("div", "panel", `<h2 id="summary">My decisions</h2><p class="hint">Saved as you click (in this page's shared store, so Claude can read them, and in this browser). Copy this if you prefer to paste it back.</p><div class="out" id="sumout"></div><p><button class="btn" id="cp">Copy decisions</button></p>`));
+$("#cp").onclick = async () => { try { await navigator.clipboard.writeText($("#sumout").textContent); $("#cp").textContent = "Copied"; } catch (e) { $("#cp").textContent = "Select the text above and copy"; } };
+renderNav(); summary();
+(async () => { try {
+  const c = window.claude && await window.claude.use("db"); if (!c) return; db = c;
+  c.collection("decisions").onSnapshot(snap => { snap.docs.forEach(d => { const v = d.data(); if (v && v.status !== undefined) { const mine = state[d.id]; if (!mine || !mine.at || (v.at && v.at > mine.at)) state[d.id] = { status: v.status, picks: v.picks || [], notes: v.notes || "", at: v.at }; } });
+    document.querySelectorAll(".dec").forEach(d => d._paint && d._paint()); renderNav(); summary(); }, () => {});
+} catch (e) {} })();
+</script></body></html>

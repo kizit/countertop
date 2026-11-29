@@ -32,6 +32,7 @@ node tests/key-check.js                     # needs Playwright + Chromium
 node tests/studio-check.js                  # needs Playwright + Chromium
 node tests/light-chrome-check.js            # status colors, dots, small tiles readable on light themes (needs Playwright + Chromium)
 node tests/ha-light-check.js                # Home/Sensor controls readable on light themes (needs Playwright + Chromium)
+node tests/layout-roundtrip-check.js        # shared layouts keep portrait spots, hidden boxes, text size, stacks (needs Playwright + Chromium)
 ```
 
 Restart the server after editing Python. Run the checks before you finish.

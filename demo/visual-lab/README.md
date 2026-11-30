@@ -33,3 +33,12 @@ Icons used by the iconography experiment are Lucide (ISC license), copied to `ex
 
 ## Stage 2W: Wildcard designs
 `wildcard/` holds eight top-down design concepts (one file each in `wildcard/concepts/`, with the design notes and the list of pictures) drawn two ways: standalone HTML prototypes in `wildcard/protos/` that share one made-up household (`wildcard/shared/household.js`, bundled fonts and Lucide icons, no network), and real Countertop renders of the Everyday layout with a theme made from today's settings. `capture-wildcard.js` draws them (`LAB_W=w1,w4` to pick some); `export-meta.js` and `build-wildcard-review.py` build the single-file review gallery.
+
+## Stage 3: architecture-guided compositions
+`stage3/` holds seven compositions (plus Part E: one layout drawn in seven theme and presentation-family combinations) built as a standalone prototype that makes the proposed model executable, drawn with the lab's frozen clock and demo household. `kit/model.js` holds the pure rules (Follow theme resolution, per-box appearance, icon treatments, shape classes) with `test-model.js` unit tests; `kit/tiles-*.js` and `kit/render.js` draw tiles and boxes; `comps/index.js` defines the compositions; `capture-stage3.js` renders them (and today's Countertop for comparison); `build-stage3.py` builds the gallery and a self-contained interactive explorer. The prototype is not Countertop code.
+
+```sh
+node demo/visual-lab/stage3/test-model.js
+node demo/visual-lab/stage3/capture-stage3.js visual-lab-out/stage3        # LAB_S=s1a,s2,e,real to pick
+python3 demo/visual-lab/stage3/build-stage3.py visual-lab-out/stage3 visual-lab-out/stage3-site
+```

@@ -1,0 +1,60 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Stage 3 explorer (prototype)</title>
+<link rel="stylesheet" href="/demo/visual-lab/wildcard/shared/base.css"><link rel="stylesheet" href="/demo/visual-lab/stage3/kit/render.css">
+<script src="/demo/visual-lab/wildcard/shared/household.js"></script><script src="/demo/visual-lab/wildcard/shared/icons.js"></script><script src="/demo/visual-lab/wildcard/shared/dots.js"></script><script src="/demo/visual-lab/wildcard/shared/art.js"></script>
+<script src="/demo/visual-lab/stage3/kit/model.js"></script><script src="/demo/visual-lab/stage3/kit/themes.js"></script><script src="/demo/visual-lab/stage3/kit/fixtures.js"></script>
+<script src="/demo/visual-lab/stage3/kit/tiles-a.js"></script><script src="/demo/visual-lab/stage3/kit/tiles-b.js"></script><script src="/demo/visual-lab/stage3/kit/tiles-c.js"></script>
+<script src="/demo/visual-lab/stage3/kit/render.js"></script><script src="/demo/visual-lab/stage3/comps/index.js"></script>
+<style>
+html,body{background:#15171c;color:#e8eaee;font-family:'Nunito',system-ui,sans-serif;overflow:auto}
+#app{display:grid;grid-template-columns:1fr 340px;gap:16px;padding:14px;height:100vh}
+#stage{position:relative;overflow:hidden;border-radius:10px;background:#000;align-self:start}
+#scale{transform-origin:0 0;position:absolute;left:0;top:0}
+#side{overflow:auto;font-size:14px;line-height:1.35}
+#side h2{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#9aa3b2;margin:14px 0 6px}
+#side label{display:block;margin:6px 0 2px;color:#b5bcc8;font-size:13px}
+#side select,#side button,#side input[type=range]{width:100%;font:inherit;background:#232731;color:#e8eaee;border:1px solid #3a404e;border-radius:6px;padding:6px 8px}
+#side .row{display:flex;gap:6px}#side .row>*{flex:1}
+#side button.on{background:#3b6ea5;border-color:#5b9ad8}
+.resolved{background:#1e2a3a;border:1px solid #33506e;border-radius:6px;padding:7px 9px;margin:6px 0;color:#bcd6f2}
+.note{color:#8d96a6;font-size:12.5px}
+.bx.sel{outline:3px solid #ffb347;outline-offset:2px;cursor:pointer}.bx{cursor:pointer}
+details{margin-top:8px}summary{cursor:pointer;color:#9fc1e8}
+</style></head><body><div id="app"><div id="stage"><div id="scale"><div id="d"></div></div></div><div id="side"></div></div>
+<script>
+const st = { comp: "e2", theme: null, family: null, fx: "normal", vp: [1920, 1080], night: false, stack: 0, icons: "", sel: null, edits: {} };
+const q = new URLSearchParams(location.search); for (const k of ["comp", "theme", "family", "fx"]) if (q.get(k)) st[k] = q.get(k); if (q.get("vp")) st.vp = q.get("vp").split("x").map(Number); if (q.get("sel")) st.sel = q.get("sel"); if (q.get("night")) st.night = true;
+const compObj = () => { const base = S3.COMPS[st.comp], o = st.vp[1] > st.vp[0] ? "port" : "land", clone = JSON.parse(JSON.stringify(base)); clone.layout[o] = clone.layout[o].map(b => Object.assign({}, b, st.edits[b.id] ? { style: st.edits[b.id].style !== undefined ? st.edits[b.id].style : b.style, ap: Object.assign({}, b.ap || {}, st.edits[b.id].ap || {}) } : {})); return clone; };
+function draw() {
+  const c = compObj(), th = st.theme || c.theme, fam = st.family || c.family || S3.THEMES[th].family;
+  st.eff = { th, fam }; S3.render(document.getElementById("d"), { comp: c, theme: th, family: fam, vp: st.vp, fx: st.fx, night: st.night, stackIndex: st.stack, userIcons: st.icons || undefined });
+  const stage = document.getElementById("stage"), w = stage.parentNode.clientWidth - 340 - 46, sc = Math.min(1, w / st.vp[0], (innerHeight - 30) / st.vp[1]); stage.style.width = st.vp[0] * sc + "px"; stage.style.height = st.vp[1] * sc + "px"; document.getElementById("scale").style.transform = "scale(" + sc + ")";
+  document.querySelectorAll(".bx").forEach(el => { if (el.dataset.box === st.sel) el.classList.add("sel"); el.onclick = () => { st.sel = el.dataset.box; draw(); }; });
+  side();
+}
+const opt = (v, cur, labels) => Object.keys(labels).map(k => '<option value="' + k + '"' + (k === cur ? " selected" : "") + '>' + labels[k] + "</option>").join("");
+function side() {
+  const c = compObj(), o = st.vp[1] > st.vp[0] ? "port" : "land", boxes = c.layout[o], b = boxes.find(x => x.id === st.sel), E = S3.E;
+  let h = '<h2>Theme and family (independent)</h2><label>Theme</label><select id="th">' + opt(0, st.eff.th, Object.fromEntries(Object.entries(S3.THEMES).map(([k, v]) => [k, v.name]))) + '</select><label>Tile presentation family</label><select id="fam">' + opt(0, st.eff.fam, { standard: "Standard", editorial: "Editorial", instrument: "Instrument" }) + '</select><div class="note">Changing the theme does not change the family unless you pick a theme that recommends one: this box sets it explicitly.</div>' +
+    '<h2>Layout</h2><div class="row"><select id="cp">' + opt(0, st.comp, Object.fromEntries(Object.values(S3.COMPS).map(x => [x.id, x.id.toUpperCase() + " " + x.name]))) + '</select></div><div class="row" style="margin-top:6px"><select id="fx">' + opt(0, st.fx, { normal: "Normal household", busy: "Busy household", sparse: "Nearly empty" }) + '</select><select id="vp">' + opt(0, st.vp.join("x"), { "1920x1080": "Landscape 1920x1080", "1280x800": "Echo Show 8 1280x800", "1080x1920": "Portrait" }) + '</select></div><div class="row" style="margin-top:6px"><button id="nt" class="' + (st.night ? "on" : "") + '">Night</button><select id="ic">' + opt(0, st.icons, { "": "Icons: Follow theme", emoji: "Icons: Emoji (my choice)", symbols: "Icons: Simple symbols", mono: "Icons: Line", words: "Icons: Words only" }) + '</select></div>';
+  if (!b) h += '<h2>Box</h2><div class="note">Click a box on the dashboard to edit its tile style and appearance.</div>';
+  else {
+    const vis = (b.stack || [b])[st.stack % (b.stack || [b]).length], T = S3.TILES[vis.tile], ed = st.edits[b.id] || {}, ap = Object.assign({}, S3.AP_DEFAULT, b.ap || {}), sty = ed.style !== undefined ? ed.style : b.style, r = S3.resolveStyle(vis.tile, sty, st.eff.fam);
+    h += '<h2>Tile: ' + vis.tile + '</h2><label>Style</label><select id="sty"><option value="follow"' + (sty === "follow" ? " selected" : "") + '>Follow theme</option>' + Object.entries(T ? T.styles : {}).map(([k, v]) => '<option value="' + k + '"' + (sty === k ? " selected" : "") + '>' + v + '</option>').join("") + '</select><div class="resolved">' + E(S3.describeStyle(vis.tile, sty, st.eff.fam)) + '<div class="note">Saved on the tile: <b>' + E(sty) + '</b> (the resolved style is never saved)</div></div>';
+    const sel = (id, label, cur, ch) => '<label>' + label + '</label><select data-ap="' + id + '">' + Object.entries(ch).map(([k, v]) => '<option value="' + k + '"' + (cur === k ? " selected" : "") + '>' + v + '</option>').join("") + '</select>';
+    h += '<h2>Box appearance</h2>' + sel("surface", "Surface", ap.surface, { follow: "Follow theme", solid: "Solid", see: "See-through", clear: "Clear" }) + sel("edge", "Edge", ap.edge, { follow: "Follow theme", none: "None", hair: "Hairline", outline: "Outline", soft: "Soft" }) + sel("title", "Title", ap.title, { follow: "Follow theme", show: "Show", hide: "Hide" }) + '<details><summary>More</summary>' + sel("pad", "Padding", ap.pad, { follow: "Follow theme", none: "None", compact: "Compact", roomy: "Roomy" }) + sel("valign", "Vertical alignment", ap.valign, { follow: "Follow tile", top: "Top", center: "Center", bottom: "Bottom" }) + sel("tint", "Tint", ap.tint || "follow", { follow: "None", accent: "Accent fill" }) + '</details><p><button id="rs">Reset box to theme</button></p>' + (b.stack ? '<div class="note">Stack: appearance belongs to the box, so it stays the same as members rotate.</div><button id="rot">Show next stack member</button>' : "");
+  }
+  h += '<h2>What is being validated</h2><div class="note">Follow-theme tiles change with the family; a tile with an explicit style keeps it; a box override survives theme changes. Everything is live: pick a theme, then a family, then override one tile.</div><p><button id="rall">Reset all edits</button></p>';
+  document.getElementById("side").innerHTML = h;
+  const $ = id => document.getElementById(id);
+  $("th").onchange = e => { st.theme = e.target.value; st.family = null; draw(); }; $("fam").onchange = e => { st.family = e.target.value; draw(); };
+  $("cp").onchange = e => { st.comp = e.target.value; st.theme = null; st.family = null; st.edits = {}; st.sel = null; draw(); }; $("fx").onchange = e => { st.fx = e.target.value; draw(); }; $("vp").onchange = e => { st.vp = e.target.value.split("x").map(Number); draw(); };
+  $("nt").onclick = () => { st.night = !st.night; draw(); }; $("ic").onchange = e => { st.icons = e.target.value; draw(); };
+  if (b) {
+    $("sty").onchange = e => { (st.edits[b.id] = st.edits[b.id] || {}).style = e.target.value; draw(); };
+    document.querySelectorAll("[data-ap]").forEach(s => s.onchange = e => { const ed = st.edits[b.id] = st.edits[b.id] || {}; ed.ap = Object.assign({}, ed.ap); const k = s.dataset.ap, v = e.target.value; if (k === "tint") ed.ap.tint = v === "accent" ? "accent" : null; else ed.ap[k] = v; draw(); });
+    $("rs").onclick = () => { delete st.edits[b.id]; draw(); }; if ($("rot")) $("rot").onclick = () => { st.stack++; draw(); };
+  }
+  $("rall").onclick = () => { st.edits = {}; st.theme = null; st.family = null; draw(); };
+}
+document.fonts.ready.then(draw); addEventListener("resize", draw);
+</script></body></html>

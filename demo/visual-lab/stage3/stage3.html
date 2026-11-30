@@ -1,0 +1,10 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Stage 3 prototype</title>
+<link rel="stylesheet" href="/demo/visual-lab/wildcard/shared/base.css"><link rel="stylesheet" href="/demo/visual-lab/stage3/kit/render.css">
+<script src="/demo/visual-lab/wildcard/shared/household.js"></script><script src="/demo/visual-lab/wildcard/shared/icons.js"></script><script src="/demo/visual-lab/wildcard/shared/dots.js"></script><script src="/demo/visual-lab/wildcard/shared/art.js"></script>
+<script src="/demo/visual-lab/stage3/kit/model.js"></script><script src="/demo/visual-lab/stage3/kit/themes.js"></script><script src="/demo/visual-lab/stage3/kit/fixtures.js"></script>
+<script src="/demo/visual-lab/stage3/kit/tiles-a.js"></script><script src="/demo/visual-lab/stage3/kit/tiles-b.js"></script><script src="/demo/visual-lab/stage3/kit/tiles-c.js"></script>
+<script src="/demo/visual-lab/stage3/kit/render.js"></script><script src="/demo/visual-lab/stage3/comps/index.js"></script></head>
+<body><div id="d"></div><script>
+const q = new URLSearchParams(location.search), vp = (q.get("vp") || "1920x1080").split("x").map(Number), c = S3.COMPS[q.get("c") || "s1a"];
+document.fonts.ready.then(() => S3.render(document.getElementById("d"), { comp: c, theme: q.get("theme") || c.theme, family: q.get("family") || (c.family || undefined), vp, fx: q.get("fx") || "normal", night: q.get("night") === "1", stackIndex: +(q.get("stack") || 0), bgScene: q.get("bg") || c.bgScene, userIcons: q.get("icons") || undefined, bgFilter: c.bgFilter }));
+</script></body></html>

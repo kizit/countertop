@@ -124,4 +124,17 @@ t("every combination resolves without throwing, and only to known variables", ()
   }
   assert.ok(count > 400);
 });
+
+t("accent fill: filled with the box accent (or the theme's), readable ink, no strength, and the accent inside becomes the ink", () => {
+  assert.equal(B.norm({surface:"accent", opacity:50}).opacity, undefined);
+  for (const [mode, acc] of [["Dark", "#2ec4b6"], ["Dark", "#7cb7ff"], ["Light", "#7cb7ff"], ["Dark", "#112233"], ["Light", "#ffd23f"], ["Dark", "#ffffff"]]) {
+    const v = Object.assign({}, T.BASE, {mode, accent:acc}), r = B.resolve({surface:"accent"}, v), r2 = B.resolve({surface:"accent", accent:acc}, Object.assign({}, v, {accent:"#000000"}));
+    for (const x of [r, r2]) {
+      assert.equal(x.vars["--card"], acc); assert.equal(x.attrs["data-ap-surface"], "accent");
+      for (const k of ["--fg", "--fg2", "--dim"]) assert.ok(B.contrast(B.rgbOf(x.vars[k]), B.rgbOf(acc)) >= 4.5, k + " on " + acc + " (" + mode + "): " + x.vars[k]);
+      assert.equal(x.vars["--accent"], x.vars["--fg"]); assert.equal(x.vars["--on-accent"], acc);
+    }
+  }
+  assert.equal(B.resolve({surface:"solid"}, dark).vars["--on-accent"], undefined, "other surfaces are unchanged");
+});
 console.log("\n" + n + " groups passed");

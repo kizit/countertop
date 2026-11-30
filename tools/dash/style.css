@@ -591,7 +591,7 @@
   .slot[data-ap-edge] > :where([data-mod]:not(.card)){border:var(--border-w) solid var(--surface-line);box-shadow:var(--shadow)}
   .slot[data-ap-pad] > :where([data-mod]:not(.card)){padding:var(--pad-y) var(--pad-x)}
   .slot[data-ap-surface=tint] > :is(.card,[data-mod]){background-image:linear-gradient(var(--box-tint),var(--box-tint))}
-  .slot[data-ap-surface=scrim]{color:var(--fg)}
+  .slot[data-ap-surface=scrim],.slot[data-ap-surface=accent]{color:var(--fg)}
   .slot[data-ap-edge^=rule] > :is(.card,[data-mod]){border-radius:0}
   .slot[data-ap-edge=rule-top] > :is(.card,[data-mod]),.slot[data-ap-edge=rule-thick] > :is(.card,[data-mod]){border-top:var(--box-rule-w) solid var(--box-rule)}
   .slot[data-ap-edge=rule-bottom] > :is(.card,[data-mod]){border-bottom:var(--box-rule-w) solid var(--box-rule)}
@@ -636,6 +636,16 @@
   html.dfont :is(.m-clock,.m-weather):not(.ownfont) :is(.t,.tt){font-family:var(--font-display)}
   #tinter{position:fixed;inset:0;z-index:3;pointer-events:none}
   #edpanel .clrs{display:flex;align-items:center;gap:8px}
+  #edpanel .seg2.ap button{min-height:44px}
+  #edpanel .seg2.ap.wrap{display:grid;grid-template-columns:repeat(4,1fr);gap:2px}
+  #edpanel .seg2.ap.wrap button{min-width:0;padding:9px 2px}
+  #edpanel .ap-hint{margin:-4px 2px 10px}
+  #edpanel .ap-row select{width:190px;max-width:55%;min-height:44px;font:15px inherit;font-family:inherit;color:#fff;background:#0d1014;border:1px solid #2b323b;border-radius:8px;padding:6px 8px}
+  #edpanel .ap-row input[type=color]{width:56px;height:44px;padding:2px;background:#0d1014;border:1px solid #2b323b;border-radius:8px}
+  #edpanel .apr{display:flex;align-items:center;gap:8px}
+  #edpanel .apr input[type=range]{width:120px;min-height:44px}
+  #edpanel .apr output{min-width:40px;text-align:right;font-size:14px;color:#e9ecf1}
+  #edpanel .ap-more{display:block;width:100%;min-height:44px;margin:0 0 6px;text-align:left}
   #edpanel .themeclr{padding:5px 11px;border-radius:999px;background:#212832;color:#c3cad3;border:2px solid transparent;font-size:13px}
   #edpanel .themeclr.on{border-color:#7cb7ff;color:#fff}
   #edpanel .dzsw button[data-v=theme]{font-size:13px;font-weight:700;color:#0a0c0f;display:flex;align-items:center;justify-content:center}

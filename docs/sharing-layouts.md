@@ -37,7 +37,7 @@ A box can also be a **context box**, which stays on one tile and changes only wh
 
 A box can also carry its own frame look, `appearance`, one object with optional fields (a file without it follows the theme, and an older Countertop ignores it):
 
-- `surface`: `solid`, `see-through`, `clear`, `tint` or `scrim`. `opacity`: 0 to 100, for `see-through` (10 to 100), `tint` (10 to 100) and `scrim` (70 to 100); ignored for `solid` and `clear`.
+- `surface`: `solid`, `see-through`, `clear`, `tint`, `scrim` or `accent` (filled with the box's accent, else the theme's; only ever a choice, no theme sets it). `opacity`: 0 to 100, for `see-through` (10 to 100), `tint` (10 to 100) and `scrim` (70 to 100); ignored for `solid`, `clear` and `accent`.
 - `edge`: `none`, `hairline`, `outline`, `soft`, `rule-top`, `rule-bottom`, `rule-left` or `rule-thick`.
 - `title`: `show` or `hide`. `titleAlign`: `left`, `center` or `right`.
 - `pad`: `compact`, `roomy` or `none` (`none` is not used in a box that holds an input list). `align`: `top`, `middle` or `bottom`.

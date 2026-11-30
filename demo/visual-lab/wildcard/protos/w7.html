@@ -1,0 +1,49 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>W7 Editorial and Swiss (standalone prototype)</title>
+<link rel="stylesheet" href="/demo/visual-lab/wildcard/shared/base.css">
+<style>
+:root{--paper:#f3efe5;--ink:#15130f;--red:#d3281c;--dim:#6b665a;--rule:#15130f}
+body{background:var(--paper);color:var(--ink);font-family:'Fraunces',Georgia,serif;font-weight:400}
+.sans{font-family:'Space Grotesk',sans-serif}.bb{font-family:'Bebas Neue',Impact,sans-serif;letter-spacing:.03em;font-weight:400}
+.page{height:100vh;padding:50px 48px 0;display:grid;grid-template-rows:auto 1fr auto}
+.mast{display:grid;grid-template-columns:1fr auto 1fr;align-items:end;padding-bottom:12px;border-bottom:6px double var(--rule)}.mast .t{font:400 78px/.9 'DM Serif Display';letter-spacing:-.01em}.mast .s{font:500 15px 'Space Grotesk';letter-spacing:.18em;text-transform:uppercase}.mast .s:last-child{text-align:right}
+.cols{display:grid;grid-template-columns:470px 1fr 1fr 520px;min-height:0}.col{padding:24px 28px;border-right:1px solid var(--rule);min-height:0;overflow:hidden;position:relative}.col:first-child{padding-left:0}.col:last-child{border:0;padding-right:0}
+.h{font:700 14px 'Space Grotesk';letter-spacing:.22em;text-transform:uppercase;border-bottom:1px solid var(--rule);padding-bottom:7px;margin-bottom:14px;display:flex;justify-content:space-between}.h b{color:var(--red)}
+.num{font:400 560px/.78 'DM Serif Display';letter-spacing:-.06em;margin:20px 0 0 -14px}.dateline{font:500 22px 'Space Grotesk';letter-spacing:.3em;text-transform:uppercase;display:flex;gap:18px;align-items:center}.dateline i{flex:1;height:1px;background:var(--rule)}
+.tt{display:grid;grid-template-columns:104px 1fr;align-items:baseline;border-bottom:1px solid #c9c3b4;padding:14px 0}.tt time{font:600 22px 'Space Grotesk';font-variant-numeric:tabular-nums}.tt span{font:400 38px/1.05 'Fraunces'}.tt small{display:block;font:500 15px 'Space Grotesk';letter-spacing:.12em;text-transform:uppercase;color:var(--dim);margin-top:6px}.tt.now time{color:var(--red)}.tt.now span{font-style:italic}.tt.p{opacity:.4}
+.tm .tt span{font-size:27px}
+.fc{display:grid;grid-template-columns:70px 1fr 60px 60px;gap:6px 10px;align-items:center;font:500 22px 'Space Grotesk';padding:7px 0;border-bottom:1px solid #d6d0c2}.fc svg{width:100%;height:20px}.fc b{font-weight:600;text-align:right}.fc span{color:var(--dim);text-align:right}
+.lead{font:400 24px/1.38 'Fraunces';columns:1;margin-top:12px}.lead:first-letter{font:400 108px/.8 'DM Serif Display';float:left;padding:8px 14px 0 0;color:var(--red)}
+.ht{width:100%;display:block;margin:6px 0 10px;border:1px solid var(--rule)}.cap{font:500 14px 'Space Grotesk';letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+.cl{columns:2;column-gap:24px;font:400 21px/1.5 'Fraunces'}.cl div{break-inside:avoid;border-bottom:1px dotted #aaa38f}.cl .d{text-decoration:line-through;color:var(--dim)}
+.sign{margin:0 -48px;background:var(--ink);color:#fff;display:grid;grid-template-columns:auto 1fr auto;gap:36px;align-items:center;padding:0 48px;height:132px}.sign .a{width:78px;height:78px;background:var(--red);display:grid;place-items:center}.sign .b{font-size:96px;line-height:1;letter-spacing:.04em}.sign .m{font:500 22px 'Space Grotesk';letter-spacing:.18em;text-transform:uppercase;text-align:right;line-height:1.5;color:#cfc8b6}
+/* sections */
+.nav{position:fixed;right:48px;top:10px;display:flex;gap:0}.nav div{font:700 14px 'Space Grotesk';letter-spacing:.2em;text-transform:uppercase;padding:8px 14px;border:1px solid var(--rule);margin-left:-1px}.nav .on{background:var(--ink);color:var(--paper)}
+.kit{display:none}body.kitchen .cols{display:none}body.kitchen .kit{display:grid;grid-template-columns:1.2fr 1fr;gap:0;min-height:0}.kit .col:first-child{padding-left:0}.big{font:400 118px/.92 'DM Serif Display';letter-spacing:-.02em}.mp{display:grid;grid-template-columns:150px 1fr 110px;font:500 24px 'Space Grotesk';border-bottom:1px solid #c9c3b4;padding:13px 0;align-items:baseline}.mp b{letter-spacing:.2em;text-transform:uppercase;font-size:15px}.mp span{font:400 32px 'Fraunces'}
+@media (orientation:portrait){.cols{grid-template-columns:1fr 1fr;grid-template-rows:auto auto auto auto}.col{border-right:0;border-bottom:1px solid var(--rule);padding:22px 0}.col:nth-child(2n){padding-left:24px;border-left:1px solid var(--rule)}.num{font-size:380px}.mast .t{font-size:56px}.sign .b{font-size:70px}.col:nth-child(4){display:none}.nav{display:none}}
+</style></head><body>
+<div class="page" id="pg"></div>
+<script src="/demo/visual-lab/wildcard/shared/icons.js"></script><script src="/demo/visual-lab/wildcard/shared/household.js"></script>
+<script>
+const S = new URLSearchParams(location.search).get("s") || "";
+// halftone plate drawn here from simple shapes (an original image, not a photograph)
+function halftone(w, h, d) { const c = document.createElement("canvas"); c.width = w; c.height = h; const g = c.getContext("2d"); g.fillStyle = "#15130f";
+  const lum = (x, y) => { const nx = x / w, ny = y / h; let v = .88 - .25 * ny; const p = Math.hypot((nx - .5) * 1.5, (ny - .55) * 1.6); if (p < .44) v = .18 + .5 * Math.max(0, p - .30) / .14; if (p < .3) v = .62 - .3 * Math.hypot(nx - .45, ny - .5); const l = Math.hypot((nx - .66) * 1.5, (ny - .42) * 1.7); if (l < .12) v = .22 + l * 2; return Math.max(0, Math.min(1, v)); };
+  for (let y = d / 2; y < h; y += d) for (let x = d / 2; x < w; x += d) { const r = (1 - lum(x, y)) * d * .62; g.beginPath(); g.arc(x + ((y / d | 0) % 2 ? d / 2 : 0), y, r, 0, 7); g.fill(); } return c.toDataURL(); }
+const dailyTemps = HH.hi.map((h, i) => [HH.lo[i], h]);
+const spark = (lo, hi) => { const a = (lo - 20) / 50, b = (hi - 20) / 50; return `<svg viewBox="0 0 100 20" preserveAspectRatio="none"><rect x="${a * 100}" y="8" width="${(b - a) * 100}" height="4" fill="#15130f"/><line x1="0" y1="10" x2="100" y2="10" stroke="#bbb4a2" stroke-width="1"/></svg>`; };
+const tt = (e, cls) => `<div class="tt ${cls || ""}"><time>${HH.fmt(e.h, e.m, false)}${e.h < 12 ? "a" : "p"}</time><span>${e.t}<small>${HH.people[e.who].n}${e.loc ? " · " + e.loc : ""}</small></span></div>`;
+document.getElementById("pg").innerHTML = `
+<div class="mast"><div class="s">Vol. 1 · No. 323<br>Lakewood</div><div class="t">The Household Gazette</div><div class="s">49° and dry<br>Sunset 4:39 PM</div></div>
+<div class="nav"><div class="on">Today</div><div>Week</div><div>Kitchen</div><div>Home</div></div>
+<div class="cols">
+ <div class="col" data-shot="date"><div class="dateline">Thursday<i></i>November</div><div class="num">19</div><div class="h" style="margin-top:22px"><span>Thanksgiving</span><b>7 days</b></div></div>
+ <div class="col" data-shot="today"><div class="h"><span>Today</span><b>3 to come</b></div>${HH.events.filter(e => e.d === 0 && e.h >= 9).map((e, i) => tt(e, e.h === 16 ? "now" : "")).join("")}<div class="h" style="margin-top:22px"><span>Tomorrow</span><b>Showers p.m.</b></div><div class="tm">${HH.events.filter(e => e.d === 1).slice(0, 2).map(e => tt(e)).join("")}</div></div>
+ <div class="col" data-shot="fc"><div class="h"><span>The week ahead</span><b>°F</b></div>${HH.days.map((d, i) => `<div class="fc"><b style="text-align:left">${d}</b>${spark(HH.lo[i], HH.hi[i])}<span>${HH.lo[i]}</span><b>${HH.hi[i]}</b></div>`).join("")}<div class="h" style="margin-top:22px"><span>Grocery</span><b>8 left</b></div><div class="cl">${HH.grocery.slice(0, 8).map(g => `<div class="${HH.groceryDone.includes(g) ? "d" : ""}">${g}</div>`).join("")}</div></div>
+ <div class="col" data-shot="feature"><div class="h"><span>Tonight's feature</span><b>7:30 PM</b></div><img class="ht" id="ht" alt=""><div class="cap">Plate 1. Roast chicken thighs, lemon, potatoes</div><div class="lead">Chicken thighs are on sale at $1.99 a pound, and tonight they meet lemon, garlic and rosemary on a single sheet pan. Forty minutes in a hot oven until the skin crisps.</div></div>
+</div>
+<div class="kit" id="kit"></div>
+<div class="sign"><div class="a">${ic("arrow-right", 52, 3, "#fff")}</div><div class="b bb">NEXT 4:00 PM · PIANO LESSON</div><div class="m">Ava · 45 minutes<br>In 6 hours 36 minutes</div></div>`;
+document.getElementById("ht").src = halftone(520, 340, 8);
+document.getElementById("kit").innerHTML = `<div class="col"><div class="h"><span>Kitchen</span><b>This week</b></div><div class="big">Dinner,<br>day by day.</div><div style="margin-top:20px">${["Lemon herb chicken", "Pizza night", "Spinach pappardelle", "Take-out with Grandma", "Pancakes, then leftovers", "Tacos", "Soup and bread"].map((m, i) => `<div class="mp"><b>${HH.days[i]}</b><span>${m}</span><span style="font:500 18px 'Space Grotesk';text-align:right;color:var(--dim)">${[40, 30, 35, 0, 25, 30, 45][i] || "out"}${i === 3 ? "" : " min"}</span></div>`).join("")}</div></div><div class="col"><div class="h"><span>Grocery</span><b>8 left of 10</b></div><div class="cl" style="font-size:30px">${HH.grocery.map(g => `<div class="${HH.groceryDone.includes(g) ? "d" : ""}">${g}</div>`).join("")}</div></div>`;
+if (S) { document.body.classList.add(S); if (S === "kitchen") { const n = document.querySelectorAll(".nav div"); n[0].classList.remove("on"); n[2].classList.add("on"); } }
+</script></body></html>

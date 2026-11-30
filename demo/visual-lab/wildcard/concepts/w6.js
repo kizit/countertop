@@ -1,0 +1,24 @@
+const TONAL = { mode: "Light", bg: "Color", bgColor: "#fbf1ec", tiles: "Solid", accent: "#c4572b", textColor: "#2a1710", fontBody: "Nunito", fontDisplay: "Outfit", surface: "Flat", shape: "Soft", density: "Roomy", fx: "Off" };
+const base = { kind: "proto", level: 3 };
+module.exports = { id: "w6", order: 6, title: "If Google designed Countertop", tag: "Color and shape derived from one seed",
+  refs: "Principles studied (Material You, Material 3 Expressive): a whole palette generated from one source color, roles instead of fixed colors (surface, container, on-container), tonal elevation instead of shadows, expressive shapes that carry meaning, consistent interaction states. The palette generator here is a simple HSL approximation written for the lab; no Google code, fonts or icons are used.",
+  philosophy: "Countertop already has a theme engine; this asks how far it could go if one chosen color (or a wallpaper) generated every surface, accent and text color in harmony. Roles keep contrast correct automatically. Shape adds meaning without more color: a light is a circle when off and a rounded square when on, the countdown sits in a scalloped 'cookie', dinner and weather get different corner personalities, buttons squash when pressed.",
+  interactions: ["Switch the source color (or pick a wallpaper) and every tile retunes: see the three palettes.", "Pressed buttons change shape; selected chips fill; switches animate between circle and pill states.", "Segmented Day/Week/Month control; a floating '+' button for adding events."],
+  better: ["Guarantees harmonious, readable colors from one choice: a big upgrade over today's separate accent, text and background settings.", "Expressive shapes give personality without clutter.", "Consistent component states, and each component documents its roles, helping community tiles match any theme.", "Natural fit with photo backgrounds: the palette can come from the picture."],
+  worse: ["Colorful containers on every tile can feel toy-like, and lots of saturated surface is less calm than a sky background.", "Needs a real tonal algorithm (HCT) to guarantee contrast; the HSL approximation here only hints.", "Expressive clip-path shapes cost performance on Silk and need testing.", "Reduces the freedom of per-element colors."],
+  ideas: ["Generate the whole theme from one color or from the wallpaper ('Colors from my photo').", "Named color roles (surface, container, on-container, accent container) for tiles and community tiles to use.", "State-carrying shape for switches and Home buttons.", "A components page documenting the states.", "Scalloped 'cookie' number shape for countdowns."],
+  achievability: { rating: "Medium-high", text: "Level 1 render shows a single warm seed through today's theme settings. A tonal generator is a contained addition to the theme engine (Level 2): derive the existing token set from one seed, no schema change beyond optionally storing the seed. Shape morphing and clip-path shapes are CSS (Level 2/3); check Silk." },
+  levels: { existing: "Light theme, accent, soft corners, Outfit and Nunito.", stage2: "Per-box surfaces and accents, line icons, theme-aware controls and states.", novel: "Seed-to-palette generator with roles, wallpaper-derived color, state-carrying shapes, cookie shape." },
+  shots: [
+    Object.assign({ id: "full", title: "Full dashboard (landscape), warm seed", cap: "Standalone prototype, not Countertop code." }, base),
+    Object.assign({ id: "full-cool", q: "?seed=172", title: "Same dashboard, cool seed", cap: "One number changed; every surface retuned." }, base),
+    Object.assign({ id: "wx", close: true, title: "Close-up: weather", cap: "Asymmetric corner shape, scalloped sun." }, base),
+    Object.assign({ id: "cal", close: true, title: "Close-up: calendar", cap: "Segmented control, tonal rows, floating action button." }, base),
+    Object.assign({ id: "cd", close: true, title: "Close-up: countdown", cap: "Scalloped 'cookie' number." }, base),
+    Object.assign({ id: "home", close: true, title: "Close-up: shape-as-state buttons", cap: "Circle = off, rounded square = on." }, base),
+    Object.assign({ id: "states", q: "?s=states", interaction: true, title: "Interaction states", cap: "Hover, pressed, disabled, selected, switches." }, base),
+    Object.assign({ id: "palette", q: "?s=palette", interaction: true, title: "Dynamic color: three seeds", cap: "Palette roles derived from a photo's dominant color." }, base),
+    Object.assign({ id: "portrait", title: "Portrait", cap: "Same components, reflowed." }, base),
+    { kind: "real", id: "real", level: 1, title: "Real Countertop: closest with today's settings", cap: "Actual renderer, Everyday layout, one warm seed expressed through accent and background.", layout: "everyday", variant: { config: m => Object.assign(m.look.settings, TONAL) } }
+  ]};
+// the cool-seed and palette pictures reuse full-size viewports

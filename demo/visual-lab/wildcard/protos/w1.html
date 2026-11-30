@@ -1,0 +1,74 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>W1 Approachable (standalone prototype)</title>
+<link rel="stylesheet" href="/demo/visual-lab/wildcard/shared/base.css">
+<style>
+:root{--bg:#fbf8f3;--card:#fff;--ink:#2a2622;--dim:#7a7167;--line:#eee6da;--brand:#ff8a5c;--r:30px}
+body{background:var(--bg);color:var(--ink);font-weight:600}
+.app{display:grid;grid-template-columns:168px 1fr;grid-template-rows:minmax(0,1fr);width:100%;height:100vh;padding:28px 36px 28px 28px;gap:28px}
+.rail{display:flex;flex-direction:column;gap:14px;align-items:center}
+.rail .logo{width:64px;height:64px;border-radius:22px;background:var(--brand);color:#fff;display:grid;place-items:center;margin-bottom:8px}
+.nav{width:132px;height:112px;border-radius:30px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font-size:21px;font-weight:800;color:var(--dim);background:#fff;box-shadow:0 2px 0 var(--line),0 10px 24px rgba(120,90,50,.07)}
+.nav.on{background:var(--ink);color:#fff}.nav .ic{stroke-width:2.4}
+.main{display:grid;grid-template-rows:auto minmax(0,1fr);gap:22px;min-width:0}
+.top{display:flex;align-items:center;gap:22px}.hello{font-size:58px;font-weight:900;letter-spacing:-.02em;line-height:1}.hello small{display:block;font-size:24px;color:var(--dim);font-weight:700;margin-top:8px;letter-spacing:0}
+.sp{flex:1}.chip{display:flex;align-items:center;gap:12px;background:#fff;border-radius:99px;padding:14px 26px;font-size:28px;font-weight:800;box-shadow:0 2px 0 var(--line)}.chip .ic{color:#f0a020}.chip span{color:var(--dim);font-size:22px;font-weight:700}
+.who{display:flex;gap:10px;background:#fff;border-radius:99px;padding:8px;box-shadow:0 2px 0 var(--line)}.av{width:60px;height:60px;border-radius:50%;display:grid;place-items:center;font-weight:900;font-size:26px;border:4px solid transparent}.av.on{border-color:var(--ink)}
+.body{display:grid;grid-template-columns:1fr 520px;grid-template-rows:minmax(0,1fr);gap:24px;min-height:0}
+.card{background:var(--card);border-radius:var(--r);box-shadow:0 2px 0 var(--line),0 14px 34px rgba(120,90,50,.07)}
+.week{display:flex;flex-direction:column;padding:22px 22px 18px;min-height:0}
+.wh{display:flex;align-items:center;gap:16px;margin-bottom:14px}.wh h2{font-size:30px;font-weight:900}.wh .arrows{margin-left:auto;display:flex;gap:10px}.arr{width:60px;height:60px;border-radius:50%;background:var(--bg);display:grid;place-items:center}
+.cols{display:grid;grid-template-columns:repeat(7,1fr);gap:12px;flex:1;min-height:0}
+.col{display:flex;flex-direction:column;gap:9px;min-width:0}.dh{text-align:center;font-size:20px;color:var(--dim);font-weight:800;padding-bottom:4px}
+.dh b{display:grid;place-items:center;width:64px;height:64px;margin:4px auto 0;border-radius:50%;font-size:30px;color:var(--ink);font-weight:900}.col.today .dh b{background:var(--brand);color:#fff}.col.today{background:#fff6ef;border-radius:24px;margin:-6px -4px;padding:6px 4px}
+.ev{border-radius:20px;padding:12px 12px;line-height:1.15;display:flex;gap:9px;align-items:flex-start;font-size:21px;font-weight:800}
+.ev .i{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:14px;font-weight:900;color:#fff;flex:none;margin-top:1px}.ev small{display:block;font-weight:700;opacity:.75;font-size:16px;margin-top:3px}
+.ev.all{margin:0 0 2px;font-size:18px;padding:9px 12px}.meal{margin-top:auto;min-height:56px;border-top:3px dashed var(--line);padding-top:12px;font-size:17px;font-weight:800;color:#4f7a5c;display:flex;gap:8px;align-items:flex-start;line-height:1.15}.meal .ic{margin-top:1px}.none{color:#c2b8aa;text-align:center;font-weight:700;font-size:17px;margin-top:20px}
+.right{display:flex;flex-direction:column;gap:22px;min-height:0}
+.next{padding:20px 28px 22px;background:#ffe3c8;color:#6b3a0c;position:relative;overflow:hidden}.next h3{font-size:20px;letter-spacing:.06em;text-transform:uppercase;font-weight:900;opacity:.7}.next .t{font-size:46px;font-weight:900;line-height:1.05;margin:6px 0 6px;letter-spacing:-.02em}.next .m{font-size:25px;font-weight:800;display:flex;align-items:center;gap:12px}
+.next .in{position:absolute;right:24px;top:24px;background:#fff;border-radius:99px;padding:8px 18px;font-size:22px;font-weight:900}.next .btns{display:flex;gap:12px;margin-top:14px}.btn{border-radius:99px;padding:13px 26px;font-size:24px;font-weight:900;background:#fff;color:#6b3a0c;display:flex;gap:10px;align-items:center}.btn.d{background:#6b3a0c;color:#fff}
+.chores{padding:20px 26px;flex:1;min-height:0;overflow:hidden}.chores h2{font-size:30px;font-weight:900;display:flex;justify-content:space-between;align-items:center}.chores h2 span{font-size:20px;color:var(--dim);font-weight:800}
+.ch{display:flex;align-items:center;gap:18px;padding:8px 0;border-bottom:2px solid var(--bg);font-size:25px;font-weight:800}.ch:last-child{border:0}.box{width:44px;height:44px;border-radius:16px;border:4px solid #e4dccd;display:grid;place-items:center;flex:none;color:#fff}
+.ch.done .box{background:#4cc38a;border-color:#4cc38a}.ch.done .tt{text-decoration:line-through;color:#b3a898}.ch .mini{margin-left:auto;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-size:19px;font-weight:900}
+.prog{height:14px;border-radius:9px;background:var(--bg);margin-top:12px;overflow:hidden}.prog i{display:block;height:100%;background:#4cc38a;border-radius:9px}
+.dinner{display:flex;gap:20px;padding:14px 26px;align-items:center;background:#e2f2e6}.dinner .pic{width:92px;height:92px;border-radius:28px;background:#fff;display:grid;place-items:center;color:#3a8a5c}.dinner h3{font-size:19px;letter-spacing:.06em;text-transform:uppercase;color:#3a7a52;font-weight:900}.dinner .t{font-size:30px;font-weight:900;line-height:1.1;margin:4px 0;color:#1f4a33}.dinner .s{font-size:21px;color:#3a6a4e;font-weight:700}
+/* the bottom sheet (tap an event) */
+.scrim{position:fixed;inset:0;background:rgba(42,38,34,.38);display:none}.sheet{position:fixed;left:50%;bottom:0;transform:translateX(-50%);width:1040px;background:#fff;border-radius:44px 44px 0 0;padding:26px 44px 40px;display:none;box-shadow:0 -20px 60px rgba(0,0,0,.2)}
+body.sheet .scrim,body.sheet .sheet{display:block}.grab{width:90px;height:8px;background:#e4dccd;border-radius:9px;margin:0 auto 22px}.sheet .h{display:flex;gap:22px;align-items:center}.sheet .big{width:96px;height:96px;border-radius:50%;display:grid;place-items:center;font-size:44px;font-weight:900;color:#fff}.sheet h2{font-size:48px;font-weight:900;letter-spacing:-.02em}.sheet p{font-size:25px;color:var(--dim);font-weight:700;margin-top:4px}
+.acts{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:30px}.acts div{border-radius:30px;padding:26px 8px;text-align:center;font-size:24px;font-weight:900;background:var(--bg);display:flex;flex-direction:column;align-items:center;gap:10px}.acts .p{background:var(--brand);color:#fff}
+/* portrait: a day view, the rail becomes a bottom bar */
+.port{display:none}
+@media (orientation:portrait){
+ .app{grid-template-columns:1fr;grid-template-rows:1fr auto;padding:28px 26px;gap:20px}.rail{flex-direction:row;order:2;justify-content:space-between}.rail .logo{display:none}.nav{width:150px;height:100px;font-size:20px;gap:4px}.nav .ic{width:34px;height:34px}.tl .tm{font-size:20px}
+ .top{flex-wrap:wrap}.hello{font-size:64px}.chip.w{margin-left:auto}.who{display:none}.main{grid-template-rows:auto minmax(0,1fr)}.body{grid-template-columns:1fr;grid-template-rows:auto auto minmax(0,1fr) auto}.week{display:none}.port{display:flex;flex-direction:column;gap:12px;padding:24px 26px}
+ .right{display:contents}.dinner{order:3}.chores{overflow:hidden;padding-bottom:12px}.next{padding:16px 24px 18px}.tl .ev{padding:14px 22px!important;font-size:27px!important}.tl .ev .i{width:40px!important;height:40px!important}.nav,.ch{}
+ .sheet{width:100%}}
+.tl{display:flex;flex-direction:column;gap:12px}.tl .ev{font-size:30px;padding:20px 24px;gap:18px;border-radius:26px;align-items:center}.tl .ev .i{width:48px;height:48px;font-size:24px}.tl .ev small{font-size:23px}.tl .tm{font-size:22px;font-weight:900;color:var(--dim);width:96px;flex:none;text-align:right;padding-right:8px}.row{display:flex;align-items:center}
+</style></head><body>
+<div class="app" id="app"></div><div class="scrim"></div><div class="sheet" id="sheet"></div>
+<script src="/demo/visual-lab/wildcard/shared/icons.js"></script><script src="/demo/visual-lab/wildcard/shared/household.js"></script>
+<script>
+const P = { ava:["#ffe3c8","#7a3f0a","#f08c3a"], leo:["#d4efe8","#14584b","#3aa58f"], jordan:["#dcebff","#1c4f94","#4a8fe6"], sam:["#ecdcf8","#5c2f82","#a368d0"], all:["#fff0b8","#6e5400","#e0b400"] };
+const q = new URLSearchParams(location.search), S = q.get("s") || "";
+const ev = (e, big) => { const c = P[e.who]; return `<div class="ev${e.allDay ? " all" : ""}" style="background:${c[0]};color:${c[1]}"><span class="i" style="background:${c[2]}">${HH.people[e.who].init}</span><div>${e.t}${e.allDay ? "" : `<small>${HH.fmt(e.h, e.m)}</small>`}</div></div>`; };
+const nav = [["calendar-days","Calendar",1],["list-checks","Lists"],["sparkles","Chores"],["chef-hat","Meals"],["image","Photos"],["house","Home"]];
+const MEALS = ['Lemon herb chicken','Pizza night','Spinach pappardelle','Take-out (Grandma!)','Pancakes, then leftovers','Tacos','Soup and bread'];
+const week = HH.days.map((d, i) => { const es = HH.events.filter(e => e.d === i).sort((a, b) => a.h - b.h);
+  return `<div class="col${i === 0 ? " today" : ""}"><div class="dh">${d}<b>${19 + i > 30 ? 19 + i - 30 : 19 + i}</b></div>${es.filter(e => e.allDay).map(ev).join("")}${es.filter(e => !e.allDay).map(ev).join("") || (es.some(e => e.allDay) ? "" : '<div class="none">Nothing planned</div>')}<div class="meal">${ic("chef-hat", 22, 2.4)}<span>${MEALS[i]}</span></div></div>`; }).join("");
+const done = HH.chores.filter(c => c.done).length;
+const chores = HH.chores.map(c => `<div class="ch${c.done ? " done" : ""}"><div class="box">${c.done ? ic("check", 30, 4) : ""}</div><span class="tt">${c.t}</span><span class="mini" style="background:${P[c.who][0]};color:${P[c.who][1]}">${HH.people[c.who].init}</span></div>`).join("");
+const today = HH.events.filter(e => e.d === 0 && e.h >= 9);
+document.getElementById("app").innerHTML = `
+<div class="rail"><div class="logo">${ic("house", 34, 2.6)}</div>${nav.map(n => `<div class="nav${n[2] ? " on" : ""}">${ic(n[0], 44)}${n[1]}</div>`).join("")}</div>
+<div class="main"><div class="top"><div class="hello">Good morning<small>Thursday, November 19 · Thanksgiving in 7 days</small></div><div class="sp"></div>
+ <div class="chip w">${ic("cloud-sun", 40, 2.4)}49°<span>H 58° · L 34° · dry all day</span></div>
+ <div class="who">${["all","ava","leo","jordan","sam"].map((k, i) => `<div class="av${i === 0 ? " on" : ""}" style="background:${P[k][0]};color:${P[k][1]}">${k === "all" ? "All" : HH.people[k].init}</div>`).join("")}</div></div>
+ <div class="body"><div class="card week" data-shot="week"><div class="wh"><h2>This week</h2><div class="arrows"><div class="arr">${ic("chevron-left", 30, 3)}</div><div class="arr">${ic("chevron-right", 30, 3)}</div></div></div><div class="cols">${week}</div></div>
+ <div class="port card">${ev(today[0]).replace("ev","ev")}</div>
+ <div class="right"><div class="card next" data-shot="next"><h3>Up next</h3><div class="in">in 6 h 36 m</div><div class="t">Piano lesson</div><div class="m"><span style="width:44px;height:44px;border-radius:50%;background:#f08c3a;color:#fff;display:grid;place-items:center;font-weight:900">A</span>Ava · 4:00 PM · 45 min</div><div class="btns"><div class="btn d">${ic("check", 26, 3.4)} Done</div><div class="btn">${ic("bell", 26, 2.6)} Remind me</div></div></div>
+ <div class="card chores" data-shot="chores"><h2>Today's to-dos<span>${done} of ${HH.chores.length} done</span></h2><div class="prog"><i style="width:${done / HH.chores.length * 100}%"></i></div>${chores}</div>
+ <div class="card dinner"><div class="pic">${ic("chef-hat", 62, 2)}</div><div><h3>Dinner tonight</h3><div class="t">${HH.dinner.t}</div><div class="s">${HH.dinner.mins} min · thighs are on sale</div></div></div></div></div></div>`;
+// portrait: the day as a simple timeline of big pills (the week grid is hidden)
+const pt = document.querySelector(".port"); if (pt) pt.innerHTML = `<div class="wh"><h2>Today</h2></div><div class="tl">${HH.events.filter(e => e.d === 0).map(e => `<div class="row"><div class="tm">${HH.fmt(e.h, e.m, false)}</div><div style="flex:1">${ev(e)}</div></div>`).join("")}<div class="wh" style="margin-top:14px"><h2>Tomorrow</h2></div>${HH.events.filter(e => e.d === 1).slice(0, 2).map(e => `<div class="row"><div class="tm">${HH.fmt(e.h, e.m, false)}</div><div style="flex:1">${ev(e)}</div></div>`).join("")}</div>`;
+document.getElementById("sheet").innerHTML = `<div class="grab"></div><div class="h"><div class="big" style="background:#f08c3a">A</div><div><h2>Soccer practice</h2><p>Leo · Today 6:00 – 7:30 PM · Westside Fields</p></div></div><div class="acts"><div class="p">${ic("check", 44, 3)}Mark done</div><div>${ic("bell", 44, 2.4)}Remind me</div><div>${ic("users", 44, 2.4)}Who's taking Leo?</div><div>${ic("map-pin", 44, 2.4)}Directions</div></div>`;
+document.getElementById("sheet").querySelector(".big").style.background = "#3aa58f";
+if (S === "sheet") document.body.classList.add("sheet");
+</script></body></html>

@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Countertop Visual Lab · Stage 2W: Wildcard designs</title>
+<style>
+:root{--bg:#f4f5f7;--card:#fff;--ink:#16191f;--dim:#5a6371;--line:#dfe3e9;--acc:#2b6fe0;--ok:#1d8a46;--bad:#c23a3a;--warn:#b86e00;--r:14px}
+*{box-sizing:border-box}body{margin:0;font:16px/1.5 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+a{color:var(--acc)}header{background:#12151b;color:#fff;padding:28px 24px 22px}header .w,main,.nav .w{max-width:1280px;margin:0 auto}
+h1{margin:0 0 6px;font-size:28px;letter-spacing:-.01em}header p{margin:4px 0;color:#c4cad4;max-width:900px}
+.meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.chip{font-size:13px;padding:3px 10px;border-radius:99px;background:#232834;color:#d7dce5}
+.nav{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.nav .w{display:flex;gap:6px;overflow-x:auto;padding:8px 24px}.nav a{white-space:nowrap;text-decoration:none;color:var(--ink);font-size:14px;padding:6px 12px;border-radius:99px;border:1px solid var(--line);background:#fff}
+.nav a i{display:inline-block;width:9px;height:9px;border-radius:50%;background:#c6ccd6;margin-right:7px}.nav a.s-approve i{background:var(--ok)}.nav a.s-reject i{background:var(--bad)}.nav a.s-revise i{background:var(--warn)}
+main{padding:24px}section.exp{background:var(--card);border:1px solid var(--line);border-radius:var(--r);margin:0 0 28px;padding:24px;scroll-margin-top:60px}
+section.exp h2{margin:0 0 4px;font-size:24px}.num{color:var(--dim);font-weight:500}
+.badge{display:inline-block;font-size:12px;font-weight:600;letter-spacing:.03em;text-transform:uppercase;padding:3px 10px;border-radius:99px;background:#e8f0ff;color:#1f55b5;margin:4px 0 10px}
+.aff{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin:12px 0}.aff div{background:var(--bg);border-radius:10px;padding:10px 12px;font-size:14px}.aff b{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--dim);margin-bottom:2px}
+.alts{margin:10px 0 16px;padding:0;list-style:none}.alts li{padding:7px 0;border-bottom:1px solid var(--line);font-size:15px}.alts li b{display:inline-block;min-width:1.6em;color:var(--acc)}
+.viewer{border:1px solid var(--line);border-radius:12px;padding:14px;background:#fafbfc;margin:14px 0}
+.pills{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}.pills .l{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--dim);align-self:center;margin-right:4px}
+.pills button{font:inherit;font-size:14px;padding:4px 12px;border-radius:99px;border:1px solid var(--line);background:#fff;cursor:pointer}.pills button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(var(--min,420px),1fr))}.grid.port{--min:240px}
+figure{margin:0;background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden}figure.base{border-color:#9aa4b3;border-width:2px}
+figure img{display:block;width:100%;height:auto;cursor:zoom-in;background:#e9ecf1;min-height:60px}figcaption{padding:8px 10px;font-size:13px;color:var(--dim)}figcaption b{color:var(--ink);display:block;font-size:14px}
+h3{margin:18px 0 6px;font-size:16px}ul.t{margin:6px 0 0;padding-left:20px}ul.t li{margin:4px 0}
+.reco{background:#eef8f1;border:1px solid #bfe3cb;border-radius:10px;padding:12px 14px;margin:14px 0}.echo{background:#fff6e5;border:1px solid #f0d9a5;border-radius:10px;padding:10px 14px;margin:10px 0;font-size:14px}
+.dec{border:2px solid var(--line);border-radius:12px;padding:14px;margin-top:16px;background:#fff}.dec.s-approve{border-color:var(--ok)}.dec.s-reject{border-color:var(--bad)}.dec.s-revise{border-color:var(--warn)}
+.dec h3{margin-top:0}.dec .row{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.dec .row button,.btn{font:inherit;padding:8px 16px;border-radius:9px;border:1px solid var(--line);background:#fff;cursor:pointer;font-weight:600}
+.dec .row button.on.approve{background:var(--ok);color:#fff;border-color:var(--ok)}.dec .row button.on.reject{background:var(--bad);color:#fff;border-color:var(--bad)}.dec .row button.on.revise{background:var(--warn);color:#fff;border-color:var(--warn)}
+.picks label{display:inline-flex;gap:6px;align-items:center;margin:0 14px 6px 0;font-size:14px}textarea{width:100%;min-height:64px;font:inherit;padding:8px;border:1px solid var(--line);border-radius:8px}
+.saved{font-size:13px;color:var(--dim);margin-left:8px}
+.lb{position:fixed;inset:0;background:rgba(10,12,16,.92);z-index:50;display:none;align-items:center;justify-content:center;padding:20px;cursor:zoom-out}.lb.on{display:flex}.lb img{max-width:100%;max-height:100%;border-radius:8px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:22px;margin:0 0 28px}.panel h2{margin-top:0}.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}.cols div{background:var(--bg);border-radius:10px;padding:12px 14px;font-size:14px}.cols b{display:block;margin-bottom:4px}
+.out{white-space:pre-wrap;background:#12151b;color:#d7dce5;border-radius:10px;padding:12px;font:13px/1.45 ui-monospace,Menlo,monospace;max-height:320px;overflow:auto}
+
+.lv{display:inline-block;font-size:12px;font-weight:700;padding:2px 9px;border-radius:99px;margin-right:6px;letter-spacing:.03em}.lv1{background:#e1f3e7;color:#1d6b3a}.lv2{background:#fff0d1;color:#8a5600}.lv3{background:#f1e2fa;color:#6a2f8f}
+.zone{border-radius:12px;padding:14px;margin:16px 0}.zone.real{background:#eef6ff;border:2px solid #9ec0f0}.zone.proto{background:#faf5ff;border:2px dashed #c5a6e0}.zone h3{margin:0 0 4px}.zone .sub{font-size:14px;color:var(--dim);margin-bottom:10px}
+.row2{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(420px,1fr))}.row2.p{grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}.row2.c{grid-template-columns:repeat(auto-fill,minmax(360px,1fr))}
+.three{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin:10px 0}.three div{background:var(--bg);border-radius:10px;padding:10px 14px;font-size:14px}.three b{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--dim);margin-bottom:3px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:18px}.rate{display:inline-block;font-weight:700;padding:3px 12px;border-radius:99px;background:#e8f0ff;color:#1f55b5}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;margin-top:12px}
+</style></head><body>
+<header><div class="w"><h1>Countertop Visual Lab · Stage 2W: Wildcard designs</h1>
+<p>Eight top-down design directions that challenge how Countertop could look and behave. Each concept is an original design inspired by published principles, not a recreation of any product. Nothing here is approved, merged or committed to a schema; this page is for your reaction.</p>
+<div class="meta" id="meta"></div>
+<div class="legend"><span><span class="lv lv1">Level 1</span>works with Countertop's current settings</span><span><span class="lv lv2">Level 2</span>needs reasonable extensions (Stage 2 ideas)</span><span><span class="lv lv3">Level 3</span>unrestricted standalone prototype</span></div>
+<p style="margin-top:12px">Blue boxes are <b>real Countertop renders</b> (the actual app with a theme and demo data). Purple dashed boxes are <b>standalone prototypes</b> built only to explore the idea; they are not Countertop code. All use the same made-up household and a fixed moment, with no network. Related: <a style="color:#9fc2ff" href="https://claude.ai/artifact/45m5wsdRYBP5umcdVqascM">Stage 1 baseline</a> · <a style="color:#9fc2ff" href="https://claude.ai/artifact/UdA9bS65eDCdDbQ1c5KVB1">Stage 2 experiments</a>.</p></div></header>
+<div class="nav"><div class="w" id="nav"></div></div>
+<main id="main"></main><div class="lb" id="lb"><img alt=""></div>
+<script>
+const DATA = /*DATA*/null, INFO = /*INFO*/null;
+const $ = (s, r = document) => r.querySelector(s), el = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h != null) e.innerHTML = h; return e; };
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+$("#meta").innerHTML = ["Household: Thursday 19 November, 9:24 AM", INFO.baselineVersion && "Countertop v" + INFO.baselineVersion + " (" + INFO.baselineShort + ")", "No network", "Bundled fonts (OFL) and Lucide icons (ISC)"].filter(Boolean).map(x => '<span class="chip">' + esc(x) + '</span>').join("");
+const store = (() => { try { return window.localStorage; } catch (e) { return null; } })(), state = {}; let db = null;
+try { const j = store && store.getItem("labwild"); if (j) Object.assign(state, JSON.parse(j)); } catch (e) {}
+const lbx = $("#lb"); lbx.onclick = () => lbx.classList.remove("on"); const zoom = s => { $("img", lbx).src = s; lbx.classList.add("on"); };
+const fig = s => { const f = el("figure", "", '<img loading="lazy" alt="' + esc(s.title) + '" src="' + s.img + '"><figcaption><b><span class="lv lv' + s.level + '">Level ' + s.level + '</span>' + esc(s.title) + '</b>' + esc(s.cap) + '</figcaption>'); $("img", f).onclick = e => zoom(e.target.src); return f; };
+const list = a => "<ul class='t'>" + a.map(x => "<li>" + esc(x) + "</li>").join("") + "</ul>";
+function build(c, i) {
+  const S = el("section", "exp"); S.id = "x-" + c.id;
+  const real = c.shots.filter(s => s.kind === "real"), full = c.shots.filter(s => s.kind === "proto" && !s.close && !s.interaction && !s.portrait), close = c.shots.filter(s => s.close), inter = c.shots.filter(s => s.interaction), port = c.shots.filter(s => s.portrait && s.kind === "proto");
+  S.innerHTML = '<h2><span class="num">W' + (i + 1) + '.</span> ' + esc(c.title) + '</h2><span class="badge">' + esc(c.tag) + '</span>' +
+    '<h3>1. Design philosophy</h3><p>' + esc(c.philosophy) + '</p><p class="hint"><b>References and principles.</b> ' + esc(c.refs) + '</p>';
+  const Z = (cls, h, sub, shots, g) => { if (!shots.length) return; const z = el("div", "zone " + cls, "<h3>" + h + "</h3><div class='sub'>" + sub + "</div>"); const gr = el("div", "row2 " + (g || "")); shots.forEach(s => gr.append(fig(s))); z.append(gr); S.append(z); };
+  Z("proto", "2. Complete dashboard · standalone prototype", "Level 3. Same household data, 1920×1080.", full);
+  Z("proto", "2b. Portrait", "Level 3.", port, "p");
+  Z("proto", "3. Close-ups of the most distinctive tiles", "Level 3 prototypes.", close, "c");
+  Z("proto", "4. Interaction patterns", "Level 3 prototypes of states you reach by touching the display.", inter);
+  Z("real", "Actual Countertop render (the closest this concept gets today)", "The real app, real Everyday layout and tiles, theme made only from existing settings. Compare with the prototype above to see how much is missing today.", real);
+  S.append(el("h3", "", "5. What it does better than current Countertop")); S.append(el("div", "", list(c.better)));
+  S.append(el("h3", "", "6. What it does worse")); S.append(el("div", "", list(c.worse)));
+  S.append(el("h3", "", "7. Ideas worth keeping")); S.append(el("div", "", list(c.ideas)));
+  S.append(el("h3", "", "8. Achievability within the existing architecture")); S.append(el("p", "", '<span class="rate">' + esc(c.achievability.rating) + '</span> ' + esc(c.achievability.text)));
+  S.append(el("h3", "", "9. What is existing, proposed Stage 2, or new")); S.append(el("div", "three", '<div><b><span class="lv lv1">Level 1</span> Existing capabilities</b>' + esc(c.levels.existing) + '</div><div><b><span class="lv lv2">Level 2</span> Proposed Stage 2</b>' + esc(c.levels.stage2) + '</div><div><b><span class="lv lv3">Level 3</span> Entirely new</b>' + esc(c.levels.novel) + '</div>'));
+  S.append(el("h3", "", "Interaction notes")); S.append(el("div", "", list(c.interactions)));
+  S.append(decision(c)); return S;
+}
+function decision(c) {
+  const D = el("div", "dec");
+  function paint() { const st = state[c.id] || {}; D.className = "dec" + (st.status ? " s-" + st.status : "");
+    D.innerHTML = '<h3>Your decision on this concept</h3><div class="row">' + [["approve", "Approve direction"], ["revise", "Revise"], ["reject", "Reject"]].map(([k, n]) => '<button class="' + k + (st.status === k ? " on" : "") + '" data-k="' + k + '">' + n + '</button>').join("") + '<span class="saved" id="sv-' + c.id + '"></span></div>' +
+      '<div class="picks"><div class="hint" style="margin-bottom:4px">Ideas you want carried into Stage 3 (optional)</div>' + c.ideas.map((v, j) => '<label><input type="checkbox" value="' + j + '"' + ((st.picks || []).includes(String(j)) ? " checked" : "") + '> ' + esc(v) + '</label><br>').join("") + '</div><textarea placeholder="Notes: what to push further, mix with another concept, or drop">' + esc(st.notes || "") + '</textarea>';
+    D.querySelectorAll("button[data-k]").forEach(b => b.onclick = () => save({ status: (state[c.id] || {}).status === b.dataset.k ? "" : b.dataset.k }));
+    D.querySelectorAll("input[type=checkbox]").forEach(x => x.onchange = () => save({ picks: [...D.querySelectorAll("input:checked")].map(y => y.value) }, true));
+    let tm; $("textarea", D).oninput = e => { clearTimeout(tm); const v = e.target.value; tm = setTimeout(() => save({ notes: v }, true), 700); }; }
+  async function save(p, quiet) { state[c.id] = Object.assign({}, state[c.id], p, { at: new Date().toISOString() }); persist(c.id); if (!quiet) paint(); nav(); summary(); const sv = $("#sv-" + c.id); if (sv) sv.textContent = db ? "Saved" : "Saved in this browser"; }
+  D._paint = paint; paint(); return D;
+}
+async function persist(id) { try { store && store.setItem("labwild", JSON.stringify(state)); } catch (e) {} if (db) { try { await db.doc("decisions/" + id).set(Object.assign({ title: (DATA.find(x => x.id === id) || {}).title }, state[id])); } catch (e) {} } }
+function nav() { $("#nav").innerHTML = DATA.map((c, i) => '<a href="#x-' + c.id + '" class="s-' + ((state[c.id] || {}).status || "") + '"><i></i>W' + (i + 1) + " " + esc(c.title.replace(/^If |designed Countertop/g, "")) + "</a>").join("") + '<a href="#summary">My decisions</a>'; }
+function summary() { $("#sumout").textContent = DATA.map((c, i) => { const s = state[c.id] || {}; return "W" + (i + 1) + " " + c.title + ": " + ({ approve: "APPROVE", reject: "REJECT", revise: "REVISE" }[s.status] || "(no decision)") + ((s.picks || []).length ? "\n   keep: " + s.picks.map(j => c.ideas[j]).join("; ") : "") + (s.notes ? "\n   notes: " + s.notes : ""); }).join("\n"); }
+const main = $("#main"); DATA.forEach((c, i) => main.append(build(c, i)));
+main.append(el("div", "panel", '<h2 id="summary">My decisions</h2><p class="hint">Saved as you click, in this page\'s shared store so Claude can read them, and in this browser.</p><div class="out" id="sumout"></div><p><button class="btn" id="cp">Copy decisions</button></p>'));
+$("#cp").onclick = async () => { try { await navigator.clipboard.writeText($("#sumout").textContent); $("#cp").textContent = "Copied"; } catch (e) { $("#cp").textContent = "Select the text above and copy"; } };
+nav(); summary();
+(async () => { try { const c = window.claude && await window.claude.use("db"); if (!c) return; db = c;
+  c.collection("decisions").onSnapshot(snap => { snap.docs.forEach(d => { const v = d.data(); if (v && v.status !== undefined) { const m = state[d.id]; if (!m || !m.at || (v.at && v.at > m.at)) state[d.id] = { status: v.status, picks: v.picks || [], notes: v.notes || "", at: v.at }; } }); document.querySelectorAll(".dec").forEach(d => d._paint && d._paint()); nav(); summary(); }, () => {}); } catch (e) {} })();
+</script></body></html>

@@ -1,0 +1,116 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Stage 3C context simulator (prototype)</title>
+<link rel="stylesheet" href="/demo/visual-lab/wildcard/shared/base.css"><link rel="stylesheet" href="/demo/visual-lab/stage3/kit/render.css">
+<script src="/demo/visual-lab/wildcard/shared/household.js"></script><script src="/demo/visual-lab/wildcard/shared/icons.js"></script><script src="/demo/visual-lab/wildcard/shared/dots.js"></script><script src="/demo/visual-lab/wildcard/shared/art.js"></script>
+<script src="/demo/visual-lab/stage3/kit/model.js"></script><script src="/demo/visual-lab/stage3/kit/themes.js"></script><script src="/demo/visual-lab/stage3/kit/fixtures.js"></script>
+<script src="/demo/visual-lab/stage3/kit/tiles-a.js"></script><script src="/demo/visual-lab/stage3/kit/tiles-b.js"></script><script src="/demo/visual-lab/stage3/kit/tiles-c.js"></script>
+<script src="/demo/visual-lab/stage3/kit/render.js"></script><script src="/demo/visual-lab/stage3c/engine.js"></script><script src="/demo/visual-lab/stage3c/tiles-ctx.js"></script><script src="/demo/visual-lab/stage3c/world.js"></script><script src="/demo/visual-lab/stage3c/comps.js"></script>
+<style>
+html,body{background:#15171c;color:#e8eaee;font-family:'Nunito',system-ui,sans-serif;overflow:auto}
+#app{display:grid;grid-template-columns:1fr 400px;gap:14px;padding:12px;min-height:100vh}
+body.shot #app{display:block;padding:0}body.shot #side,body.shot #log{display:none}
+#stage{position:relative;overflow:hidden;border-radius:10px;background:#000;align-self:start}body.shot #stage{border-radius:0}
+#scale{transform-origin:0 0;position:absolute;left:0;top:0}
+#side{font-size:13.5px;line-height:1.35;overflow:auto;max-height:calc(100vh - 24px)}
+#side h2{font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;color:#9aa3b2;margin:13px 0 5px}
+#side label{display:block;margin:5px 0 2px;color:#b5bcc8;font-size:12.5px}
+#side select,#side button,#side input{font:inherit;background:#232731;color:#e8eaee;border:1px solid #3a404e;border-radius:6px;padding:5px 7px}
+#side select,#side input[type=range]{width:100%}
+#side .row{display:flex;gap:5px;flex-wrap:wrap}#side .row>button{flex:1;min-width:70px}
+#side button.on{background:#3b6ea5;border-color:#5b9ad8}
+#side button.sig{background:#2a2f3b}#side button.sig.on{background:#8a5a1c;border-color:#e3a04a}
+.pill{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;border-radius:9px;padding:1px 7px;margin-right:5px}
+.pill.ex{background:#1f4a35;color:#9be7b4}.pill.xp{background:#5a3f10;color:#ffd98a}
+.card{background:#1e222b;border:1px solid #333a48;border-radius:8px;padding:8px 10px;margin:6px 0}
+.card b{color:#fff}.m{font-size:12px;color:#aab2c0}
+#log{grid-column:1;background:#10131a;border-radius:8px;padding:8px 12px;font:12.5px/1.5 ui-monospace,Menlo,monospace;max-height:230px;overflow:auto;color:#c9d0dc}
+#log div{border-bottom:1px solid #1e2430;padding:1px 0}#log .t{color:#6f7a8c}
+.note{color:#8d96a6;font-size:12.5px}
+.bx .stkdots{cursor:pointer}
+</style></head><body><div id="app"><div><div id="stage"><div id="scale"><div id="d"></div></div></div><div id="log"></div></div><div id="side"></div></div>
+<script>
+const Q = new URLSearchParams(location.search), SHOT = Q.get("shot") === "1"; if (SHOT) document.body.classList.add("shot");
+const PRESETS = {
+  c1: [ { id: "calm", name: "Calm", min: 9 * 60 + 24, w: {} }, { id: "normal", name: "Normal household", min: 16 * 60 + 30, w: { fx: "busy", team: { state: "none" } } },
+        { id: "takeover", name: "Takeover", min: 10 * 60 + 5, w: { rain: { inMin: 25, kind: "Rain", pp: 80 } } }, { id: "evening", name: "Evening", min: 20 * 60 + 30, w: {} } ],
+  c2: [ { id: "calm", name: "Calm", min: 9 * 60 + 24, w: {} }, { id: "normal", name: "Normal household", min: 7 * 60 + 40, w: { fx: "busy" }, manual: { ambient: 4 } },
+        { id: "takeover", name: "Takeover", min: 10 * 60 + 8, w: { rain: { inMin: 25, kind: "Rain", pp: 80 } } }, { id: "evening", name: "Night", min: 22 * 60 + 10, w: {} } ],
+  c3: [ { id: "calm", name: "Calm", min: 11 * 60 + 50, w: {} }, { id: "normal", name: "Normal household", min: 7 * 60 + 30, w: { fx: "busy" } },
+        { id: "takeover", name: "Takeover", min: 17 * 60 + 40, w: { evIn: 20, sensor: { mins: 42, since: [16, 58] } } }, { id: "evening", name: "Evening", min: 20 * 60 + 45, w: {} } ]
+};
+const st = { comp: Q.get("c") || "c1", theme: null, family: null, vp: (Q.get("vp") || "1920x1080").split("x").map(Number), world: S3C.fresh(), engine: Q.get("engine") || "ext", features: { context: true, windows: true, hold: true, settle: true, longManual: true },
+  clock: 12 * 3600 * 1000, memo: {}, run: false, speed: 1, follow: false, showWhy: Q.get("why") === "1", emph: true, styleMode: Q.get("follow") === "1" ? "follow" : "design", icons: "", log: [], night: "auto", scen: null, last: "", play: null };
+const compOf = () => { const c = JSON.parse(JSON.stringify(S3.COMPS3C[st.comp])); if (st.styleMode === "follow") c.layout.land.concat(c.layout.port).forEach(b => { b.style = "follow"; (b.stack || []).forEach(m => m.style = "follow"); }); return c; };
+const orient = () => st.vp[1] > st.vp[0] ? "port" : "land";
+const isNight = () => { const h = Math.floor(st.world.min / 60) % 24; return st.night === "on" || (st.night === "auto" && (h >= 22 || h < 6)); };
+function applyPreset(id) { const p = PRESETS[st.comp].find(x => x.id === id); st.world = Object.assign(S3C.fresh(), p.w, { min: p.min }); st.memo = {}; st.clock += 3600e3 * 7; (st.manual = p.manual || {}); if (SHOT) st.clock = 1000 * 60 * 60 * 24; }
+function logLine(t) { st.log.unshift('<div><span class="t">' + new Date(st.clock).toISOString().substr(14, 5) + "</span> " + t + "</div>"); st.log.length = Math.min(st.log.length, 60); }
+let lastPicks = {};
+function think() {
+  const comp = compOf();
+  if (st.manual) { Object.entries(st.manual).forEach(([b, i]) => { st.memo[b] = st.memo[b] || {}; st.memo[b].pick = { id: b + ":" + i, until: st.clock + 3600e3 * 4, at: st.clock }; }); st.manual = null; }
+  const r = S3C.step(comp, orient(), st.world, st.clock, st.memo, { engine: st.engine, features: st.features });
+  comp.layout[orient()].forEach(b => { if (!b.stack) return; const key = r.pick[b.id] + ":" + r.whyKind[b.id], ex = r.info[b.id];
+    if (lastPicks[b.id] !== key) { const was = lastPicks[b.id]; lastPicks[b.id] = key; if (was !== undefined) logLine('<span class="pill ' + ((ex && ex.exp) ? "xp" : "ex") + '">' + ((ex && ex.exp) ? "experimental" : "today") + "</span><b>" + b.id + "</b>: " + r.why[b.id]); } });
+  return { comp, r };
+}
+function draw() {
+  const { comp, r } = think(), th = st.theme || comp.theme, fam = st.family || comp.family || S3.THEMES[th].family, night = isNight();
+  st.eff = { th, fam, r, comp };
+  const emph = {}; Object.keys(r.emph).forEach(k => { emph[k] = st.emph ? r.emph[k] : undefined; });
+  S3.render(document.getElementById("d"), { comp, theme: th, family: fam, vp: st.vp, fixture: r.fixture, nowOver: r.nowOver, night, bgScene: comp.bgScene ? (night ? "dusk" : comp.bgScene) : undefined, pick: r.pick, emph, why: r.why, pend: r.pend, takeover: r.takeover, showWhy: st.showWhy, userIcons: st.icons || undefined });
+  document.querySelectorAll(".stkdots").forEach(d => { const id = d.parentNode.dataset.box; d.onclick = e => { e.stopPropagation(); tapDots(id); }; });
+  const stage = document.getElementById("stage"), avail = SHOT ? st.vp[0] : stage.parentNode.clientWidth, sc = SHOT ? 1 : Math.min(1, avail / st.vp[0], (innerHeight - 270) / st.vp[1]);
+  stage.style.width = st.vp[0] * sc + "px"; stage.style.height = st.vp[1] * sc + "px"; document.getElementById("scale").style.transform = "scale(" + sc + ")";
+  if (!SHOT) { side(); document.getElementById("log").innerHTML = st.log.join("") || '<div class="note">Changes to what each stack shows appear here, tagged <span class="pill ex">today</span> (the real engine, parity-tested) or <span class="pill xp">experimental</span>.</div>'; window.__AUDIT = { ok: 1 }; } else window.__AUDIT = { ok: 1, picks: r.pick, why: r.why };
+}
+function tapDots(boxId) { const comp = compOf(), b = comp.layout[orient()].find(x => x.id === boxId); if (!b || !b.stack) return; const st2 = st.memo[boxId] = st.memo[boxId] || {}, members = S3C.members(b, st.world, S3C.fixture(st.world)), cur = b.id + ":" + (st.eff.r.pick[boxId]);
+  const slot = { id: boxId, every: b.every || 20 }; if (st.engine === "today") CTX.real.next(slot, members.map(m => m.id), cur, { now: st.clock, has: id => members.find(m => m.id === id).has() }, st2); else CTX.exp.next(slot, members, cur, { now: st.clock, has: m => m.has() }, st2);
+  logLine('<span class="pill ' + (st.engine === "today" ? "ex" : "xp") + '">' + (st.engine === "today" ? "today" : "experimental") + "</span>tap on " + boxId + " dots: next member for " + (b.mode === "context" && st.engine !== "today" ? "60 s" : (b.every || 20) + " s")); draw(); }
+const el = id => document.getElementById(id), O = (cur, labels) => Object.keys(labels).map(k => '<option value="' + k + '"' + (k === cur ? " selected" : "") + ">" + labels[k] + "</option>").join("");
+function sigBtn(id, label, on) { return '<button class="sig' + (on ? " on" : "") + '" data-sig="' + id + '">' + label + "</button>"; }
+function side() {
+  const w = st.world, comp = st.eff.comp, r = st.eff.r, h24 = Math.floor(w.min / 60) % 24, E = S3.E;
+  let h = '<h2>Which behavior</h2><div class="row"><button data-eng="today" class="' + (st.engine === "today" ? "on" : "") + '">Today\'s engine</button><button data-eng="ext" class="' + (st.engine === "ext" ? "on" : "") + '">With extensions</button></div>' +
+    '<div class="note"><span class="pill ex">today</span> = a parity-tested port of tools/dash/grid.js. <span class="pill xp">experimental</span> = context-only stacks, time windows, interaction hold, settling. Switch to compare.</div>';
+  if (st.engine === "ext") h += '<div class="row" style="margin-top:4px">' + [["context", "Context-only"], ["windows", "Time windows"], ["hold", "Interaction hold"], ["settle", "Settling"], ["longManual", "60 s manual"]].map(([k, l]) => '<button data-ft="' + k + '" class="' + (st.features[k] ? "on" : "") + '">' + l + "</button>").join("") + "</div>";
+  h += '<h2>Composition</h2><select id="cp">' + O(st.comp, { c1: "C1 Contextual Everyday", c2: "C2 Living Ambient", c3: "C3 Countertop Signature" }) + '</select><div class="row" style="margin-top:5px">' + PRESETS[st.comp].map(p => '<button data-pre="' + p.id + '">' + p.name + "</button>").join("") + "</div>" +
+    '<div class="row" style="margin-top:5px"><select id="th" style="flex:2">' + O(st.eff.th, Object.fromEntries(Object.entries(S3.THEMES).map(([k, v]) => [k, v.name]))) + '</select><select id="fam" style="flex:2">' + O(st.eff.fam, { standard: "Standard", editorial: "Editorial", instrument: "Instrument" }) + '</select></div>' +
+    '<div class="row" style="margin-top:5px"><button id="sm" class="' + (st.styleMode === "follow" ? "on" : "") + '">All tiles Follow theme</button><button id="em" class="' + (st.emph ? "on" : "") + '">In-tile emphasis</button><button id="why" class="' + (st.showWhy ? "on" : "") + '">Show reason chips</button></div>' +
+    '<div class="row" style="margin-top:5px"><select id="vp">' + O(st.vp.join("x"), { "1920x1080": "Landscape 1920×1080", "1280x800": "Small 1280×800", "1080x1920": "Portrait 1080×1920" }) + '</select><select id="nt">' + O(st.night, { auto: "Night page: automatic (22:00–06:00)", on: "Night: forced", off: "Night: off" }) + "</select></div>";
+  h += '<h2>Time</h2><label>Simulated time of day: <b>' + S3C.fmtMin(w.min) + "</b></label><input type=range id=tm min=0 max=1439 step=5 value=" + w.min + '><div class="row"><button data-adv="20">+20 s (one rotation)</button><button data-advm="30">+30 min</button><button id="run" class="' + (st.run ? "on" : "") + '">' + (st.run ? "Pause" : "Run clock") + "</button></div>";
+  h += '<h2>Context</h2><div class="row">' + sigBtn("evIn", "Event in 20 min", w.evIn != null) + sigBtn("team", "Match live", w.team.state === "live") + sigBtn("teamsoon", "Match in 90 min", w.team.state === "soon") + sigBtn("rain", "Rain in 25 min", !!w.rain) + sigBtn("sensor", "Garage door open", !!w.sensor) + sigBtn("plane", "Low aircraft", !!w.plane) + sigBtn("cd", "Countdown day", w.cdToday) + sigBtn("chores", "Routine complete", w.choresDone) + "</div>" +
+    '<div class="row" style="margin-top:4px"><button id="all">Everything at once</button><button id="clr">Clear all</button><select id="fx">' + O(w.fx, { normal: "Normal day", busy: "Busy day", sparse: "Quiet day" }) + "</select></div>";
+  h += '<h2>Interaction (protected boxes)</h2><div class="row">' + [["", "None"], ["touch", "Touch / scroll"], ["typing", "Typing"], ["confirm", "Confirm pending"]].map(([k, l]) => '<button data-hold="' + k + '" class="' + ((w.hold && w.hold.kind || "") === k ? "on" : "") + '">' + l + "</button>").join("") + '</div><div class="note">' + (st.engine === "today" ? "Today: rotation and takeovers ignore all interaction." : "Extension: a protected box keeps its tile while someone uses it, then waits a grace period.") + "</div>";
+  h += '<h2>Scenario script</h2><div class="row"><select id="sc" style="flex:3">' + '<option value="">Choose…</option>' + S3C.SCENARIOS.map(s => '<option value="' + s.id + '"' + (st.scen === s.id ? " selected" : "") + ">" + s.name + "</option>").join("") + '</select><button id="go">' + (st.play ? "Stop" : "Play") + "</button></div>" + (st.scen ? '<div class="note">' + E(S3C.SCENARIOS.find(s => s.id === st.scen).says) + (st.say ? "<br><b>" + E(st.say) + "</b>" : "") + "</div>" : "");
+  h += "<h2>Why each box shows what it shows</h2>";
+  comp.layout[orient()].filter(b => b.stack).forEach(b => { const info = r.info[b.id] || {}, mem = S3C.members(b, w, r.fixture);
+    h += '<div class="card"><b>' + b.id + '</b> · ' + (b.mode || "timed+context") + (st.engine === "today" && b.mode === "context" ? " <span class='pill ex'>runs as timed+context today</span>" : "") + '<div class="m">' + E(r.why[b.id] || "") + (r.pend[b.id] ? " · <b>alert waiting</b>" : "") + "</div>" +
+      mem.map((m, i) => '<div class="m">' + (r.pick[b.id] === i ? "▶ " : "· ") + m.label + (m.cfg.title && m.tile === "agenda" && m.cfg.opt ? " (tomorrow)" : "") + " — " + (m.has() ? "has content" : "<i>nothing to show</i>") + (m.sigUrgent ? (m.take ? ", <b>urgent</b>" : ", urgent but take-over switch off") : "") + (m.win ? ", window " + S3C.fmtMin(m.win[0]) + "–" + S3C.fmtMin(m.win[1]) + ' <span class="pill xp">experimental</span>' : "") + "</div>").join("") + "</div>"; });
+  el("side").innerHTML = h;
+  document.querySelectorAll("[data-eng]").forEach(b => b.onclick = () => { st.engine = b.dataset.eng; st.memo = {}; lastPicks = {}; draw(); });
+  document.querySelectorAll("[data-ft]").forEach(b => b.onclick = () => { st.features[b.dataset.ft] = !st.features[b.dataset.ft]; draw(); });
+  document.querySelectorAll("[data-pre]").forEach(b => b.onclick = () => { applyPreset(b.dataset.pre); lastPicks = {}; draw(); });
+  document.querySelectorAll("[data-hold]").forEach(b => b.onclick = () => { w.hold = b.dataset.hold ? { kind: b.dataset.hold } : null; draw(); });
+  document.querySelectorAll("[data-sig]").forEach(b => b.onclick = () => { toggle(b.dataset.sig); draw(); });
+  document.querySelectorAll("[data-adv]").forEach(b => b.onclick = () => { st.clock += 1000 * +b.dataset.adv; draw(); });
+  document.querySelectorAll("[data-advm]").forEach(b => b.onclick = () => { w.min = (w.min + +b.dataset.advm) % 1440; st.clock += 1000 * 60 * +b.dataset.advm; draw(); });
+  el("tm").oninput = e => { w.min = +e.target.value; draw(); };
+  el("cp").onchange = e => { st.comp = e.target.value; st.theme = null; st.family = null; st.memo = {}; lastPicks = {}; draw(); };
+  el("th").onchange = e => { st.theme = e.target.value; st.family = null; draw(); }; el("fam").onchange = e => { st.family = e.target.value; draw(); };
+  el("sm").onclick = () => { st.styleMode = st.styleMode === "follow" ? "design" : "follow"; draw(); }; el("em").onclick = () => { st.emph = !st.emph; draw(); }; el("why").onclick = () => { st.showWhy = !st.showWhy; draw(); };
+  el("vp").onchange = e => { st.vp = e.target.value.split("x").map(Number); draw(); }; el("nt").onchange = e => { st.night = e.target.value; draw(); }; el("fx").onchange = e => { w.fx = e.target.value; draw(); };
+  el("run").onclick = () => { st.run = !st.run; draw(); };
+  el("all").onclick = () => { Object.assign(w, { evIn: 20, team: { state: "live", us: 2, them: 1, min: 63 }, rain: { inMin: 25, kind: "Rain", pp: 80 }, sensor: { mins: 42, since: [9, 0] }, plane: { alt: 3400, dist: 2.1, call: "UAL 482" } }); draw(); };
+  el("clr").onclick = () => { Object.assign(w, { evIn: null, team: { state: "none" }, rain: null, sensor: null, plane: null, cdToday: false, choresDone: false }); draw(); };
+  el("sc").onchange = e => { st.scen = e.target.value || null; st.say = ""; stopPlay(); draw(); }; el("go").onclick = () => { st.play ? stopPlay() : startPlay(); draw(); };
+}
+function toggle(k) { const w = st.world; if (k === "evIn") w.evIn = w.evIn == null ? 20 : null; if (k === "team") w.team = w.team.state === "live" ? { state: "none" } : { state: "live", us: 2, them: 1, min: 63 }; if (k === "teamsoon") w.team = w.team.state === "soon" ? { state: "none" } : { state: "soon", mins: 90 };
+  if (k === "rain") w.rain = w.rain ? null : { inMin: 25, kind: "Rain", pp: 80 }; if (k === "sensor") w.sensor = w.sensor ? null : { mins: 42, since: [9, 0] }; if (k === "plane") w.plane = w.plane ? null : { alt: 3400, dist: 2.1, call: "UAL 482" }; if (k === "cd") w.cdToday = !w.cdToday; if (k === "chores") w.choresDone = !w.choresDone; }
+function startPlay() { const s = S3C.SCENARIOS.find(x => x.id === st.scen); if (!s) return; st.world = Object.assign(S3C.fresh(), s.world, { min: s.min }); st.memo = {}; lastPicks = {}; st.run = true; let t = 0; const steps = s.steps.slice(); st.log = []; logLine("Scenario: " + s.name);
+  st.play = setInterval(() => { t += 1; while (steps.length && steps[0][0] <= t) { const [, p, say] = steps.shift(); Object.assign(st.world, p); if (say) { st.say = say; logLine(say); } } if (s.tick) st.world.min = (st.world.min + 1) % 1440; if (!steps.length && t > 70) stopPlay(); }, 1000); }
+function stopPlay() { clearInterval(st.play); st.play = null; }
+let sec = 0; setInterval(() => { if (!st.run) return; st.clock += 1000; sec++; draw(); }, 1000);
+if (Q.get("preset")) applyPreset(Q.get("preset")); else if (!SHOT) applyPreset("calm");
+if (Q.get("theme")) st.theme = Q.get("theme");
+document.fonts.ready.then(() => { if (SHOT) { st.world.min = st.world.min; } draw(); }); addEventListener("resize", draw);
+</script></body></html>

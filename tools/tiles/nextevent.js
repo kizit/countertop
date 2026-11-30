@@ -49,7 +49,7 @@ Tile("nextevent", {
     el.classList.toggle("ns-banner", ban); el.classList.toggle("ns-ring", ring); el.classList.toggle("em", em);
     if (ban || ring){
       const W = el.clientWidth || 600, H = el.clientHeight || 400, iw = W - 56, ih = H - 56 - 44, row = W >= H * 1.4;
-      const nu = Math.max(16, Math.min(row ? ih / 2.6 : ih / (ring ? 6.5 : 7.2), iw / (row ? 14 : 7.5), 110));
+      const nu = Math.max(16, Math.min(row ? ih / 2.6 : ih / (ring ? 6.5 : 7.2), iw / (row ? Math.max(14, (ban ? tm.length : 0) * 2) : Math.max(7.5, (ban ? tm.length : 0) * 1.3)), 110));
       el.style.setProperty("--nu", nu.toFixed(1) + "px"); el.style.setProperty("--ev", e.color ? e.color : "var(--accent)");
       const sub = esc(when ? when + (where ? " · " : "") : "") + where, rows = row ? " row" : "";
       if (ban){

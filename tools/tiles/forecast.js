@@ -12,7 +12,7 @@ Tile("forecast", {
     .m-fc .fr .lo{color:var(--dim);text-align:right} .m-fc .bar{position:relative;height:8px;border-radius:4px;background:var(--inset)}
     .m-fc .bar i{position:absolute;top:0;bottom:0;border-radius:4px;background:linear-gradient(90deg,#7cc4ff,#ffd166,#ff8a5c)}
     .m-fc .vb{display:none}
-    .m-fc.fs-table .fr{padding:7px 0;border-bottom:1px solid var(--line)} .m-fc.fs-table .fr:last-child{border-bottom:0}
+    .m-fc.fs-table .fr{justify-content:start;column-gap:12px;padding:7px 0;border-bottom:1px solid var(--line)} .m-fc.fs-table .fr:last-child{border-bottom:0}
     .m-fc.fs-table .fr .d{font-size:.7em;letter-spacing:.12em;text-transform:uppercase}
     .m-fc.fs-table .fr .hi{font-weight:600;text-align:right} .m-fc.fs-table .fr .lo{color:var(--dim)}
     .m-fc.fs-bars .fr{padding:4px 0} .m-fc.fs-bars .bar{height:14px;background:none;border-radius:0} .m-fc.fs-bars .bar svg{display:block;width:100%;height:100%;overflow:visible}
@@ -50,7 +50,7 @@ Tile("forecast", {
     }
     el.innerHTML = h + '</div>';
     // Rows keeps its usual columns; Table has no bar column
-    const cols = bars ? (rain ? "2.8em 1.4em 2.4em 2em minmax(1em,1fr) 2.2em" : "2.8em 1.4em 2em minmax(1em,1fr) 2.2em") : table ? (rain ? "1fr 1.4em 2.4em 2.2em 2.2em" : "1fr 1.4em 2.2em 2.2em") : rain ? "" : "3.2em 1.6em 2.2em 1fr 2.2em";
+    const cols = bars ? (rain ? "2.8em 1.4em 2.4em 2em minmax(1em,1fr) 2.2em" : "2.8em 1.4em 2em minmax(1em,1fr) 2.2em") : table ? (rain ? "3.6em 1.6em 2.4em 2.2em 2.4em" : "3.6em 1.6em 2.2em 2.4em") : rain ? "" : "3.2em 1.6em 2.2em 1fr 2.2em";
     el.style.setProperty("--fcols", cols);
   }
 });

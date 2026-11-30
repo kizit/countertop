@@ -12,14 +12,15 @@ Tile("forecast", {
     .m-fc .fr .lo{color:var(--dim);text-align:right} .m-fc .bar{position:relative;height:8px;border-radius:4px;background:var(--inset)}
     .m-fc .bar i{position:absolute;top:0;bottom:0;border-radius:4px;background:linear-gradient(90deg,#7cc4ff,#ffd166,#ff8a5c)}
     .m-fc .vb{display:none}
-    .m-fc.fs-table .fr{justify-content:start;column-gap:12px;padding:7px 0;border-bottom:1px solid var(--line)} .m-fc.fs-table .fr:last-child{border-bottom:0}
-    .m-fc.fs-table .fr .d{font-size:.7em;letter-spacing:.12em;text-transform:uppercase}
-    .m-fc.fs-table .fr .hi{font-weight:600;text-align:right} .m-fc.fs-table .fr .lo{color:var(--dim)}
+    .m-fc.fs-table .fr{column-gap:8px;padding:7px 0;border-bottom:1px solid var(--line)} .m-fc.fs-table .fr:last-child{border-bottom:0}
+    .m-fc.fs-table .fr .ic,.m-fc.fs-table .fr .p,.m-fc.fs-table .fr .lo,.m-fc.fs-table .fr .hi{text-align:center} .m-fc.fs-table .fr .ic{font-size:1.15em} .m-fc.fs-table .fr .lo,.m-fc.fs-table .fr .hi{font-size:1.1em} .m-fc.fs-table .fr .p{font-size:.8em}
+    .m-fc.fs-table .fr .d{font-size:.78em;letter-spacing:.12em;text-transform:uppercase}
+    .m-fc.fs-table .fr .hi{font-weight:600} .m-fc.fs-table .fr .lo{color:var(--dim)}
     .m-fc.fs-bars .fr{padding:4px 0} .m-fc.fs-bars .bar{height:14px;background:none;border-radius:0} .m-fc.fs-bars .bar svg{display:block;width:100%;height:100%;overflow:visible}
     .m-fc.fs-bars .fr .hi{font-weight:500}
-    .m-fc.tight.fs-table .fr,.m-fc.tight.fs-bars .fr{font-size:18px;gap:6px} .m-fc.tight.fs-table .fr .p,.m-fc.tight.fs-bars .fr .p{font-size:14px}
+    .m-fc.tight.fs-table .fr,.m-fc.tight.fs-bars .fr{font-size:18px;gap:6px} .m-fc.tight.fs-bars .fr{font-size:17px;column-gap:5px;grid-template-columns:2.9em 1.3em 1.9em 2em minmax(2.4em,1fr) 2em} .m-fc.tight.fs-bars .fr.nr{grid-template-columns:2.9em 1.3em 2em minmax(2.4em,1fr) 2em} .m-fc.tight.fs-table .fr .p,.m-fc.tight.fs-bars .fr .p{font-size:14px}
     .m-fc.fs-table:not(.ad-wide),.m-fc.fs-bars:not(.ad-wide){display:flex;flex-direction:column}
-    .m-fc.fs-table:not(.ad-wide) .rows,.m-fc.fs-bars:not(.ad-wide) .rows{flex:1 1 auto;min-height:0;max-height:calc(var(--n,8) * 5em);display:grid;grid-auto-rows:minmax(0,1fr)}
+    .m-fc.fs-table:not(.ad-wide) .rows,.m-fc.fs-bars:not(.ad-wide) .rows{flex:1 1 auto;min-height:0;max-height:calc(var(--n,8) * 4em);display:grid;grid-auto-rows:minmax(0,1fr)}
     .m-fc.fs-table:not(.ad-wide) .fr,.m-fc.fs-bars:not(.ad-wide) .fr{padding-top:0;padding-bottom:0}
     .m-fc.fs-table.ad-wide .rows,.m-fc.fs-bars.ad-wide .rows{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:0 6px}
     .m-fc.fs-table.ad-wide .fr,.m-fc.fs-bars.ad-wide .fr{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:22px;padding:4px 2px;border-bottom:0;min-width:0}
@@ -48,12 +49,12 @@ Tile("forecast", {
       const cell = table ? "" : bars ? '<span class="bar">' + DRAWLIB.bar({min:lo, max:hi, from:a, to:b, now, color:"var(--accent)", width:10}) + '</span>' +
           '<span class="vb"><i style="top:' + ((hi - b) / span * 100).toFixed(1) + '%;bottom:' + ((a - lo) / span * 100).toFixed(1) + '%"></i>' + (now != null ? '<u style="top:' + ((hi - now) / span * 100).toFixed(1) + '%"></u>' : "") + '</span>' :
         '<span class="bar"><i style="left:' + ((a - lo) / span * 100).toFixed(1) + '%;right:' + ((hi - b) / span * 100).toFixed(1) + '%"></i></span>';
-      h += '<div class="fr"><span class="d">' + (i === 0 ? tr("Today") : d.toLocaleDateString([], {weekday:"short"})) + '</span><span class="ic">' + wx(D.weather_code[i]).g + '</span>' +
+      h += '<div class="fr'+ (rain ? "" : " nr") +'"><span class="d">' + (i === 0 ? tr("Today") : d.toLocaleDateString([], {weekday:"short"})) + '</span><span class="ic">' + wx(D.weather_code[i]).g + '</span>' +
         (rain ? '<span class="p">' + (p >= 20 ? p + "%" : "") + '</span>' : "") + '<span class="lo">' + Math.round(a) + '°</span>' + cell + '<span class="hi">' + Math.round(b) + '°</span></div>';
     }
     el.innerHTML = h + '</div>';
     // Rows keeps its usual columns; Table has no bar column
-    const cols = bars ? (rain ? "2.8em 1.4em 2.4em 2em minmax(1em,1fr) 2.2em" : "2.8em 1.4em 2em minmax(1em,1fr) 2.2em") : table ? (rain ? "3.6em 1.6em 2.4em 2.2em 2.4em" : "3.6em 1.6em 2.2em 2.4em") : rain ? "" : "3.2em 1.6em 2.2em 1fr 2.2em";
+    const cols = bars ? (rain ? "2.8em 1.4em 2.4em 2em minmax(1em,1fr) 2.2em" : "2.8em 1.4em 2em minmax(1em,1fr) 2.2em") : table ? (rain ? "1.5fr 1fr 1fr 1fr 1fr" : "1.5fr 1fr 1fr 1fr") : rain ? "" : "3.2em 1.6em 2.2em 1fr 2.2em";
     el.style.setProperty("--fcols", cols);
   }
 });

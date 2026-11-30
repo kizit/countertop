@@ -21,8 +21,8 @@ Tile("countdown", {
     .m-count .cr .rg svg{position:absolute;inset:0;width:100%;height:100%} .m-count .cr .rg text{font-family:inherit;font-weight:200;fill:var(--accent);text-anchor:middle}
     .m-count .cr .tx{text-align:center;min-width:0;max-width:100%;flex:0 0 auto} .m-count .cr .what{font-size:28px} .m-count .cr .sub{font-size:20px;color:var(--dim)}
     .m-count .cr .more{width:100%;text-align:left}
-    .m-count.ad-wide .cr{flex-direction:row;gap:24px;justify-content:flex-start} .m-count.ad-wide .cr .rg{flex:0 1 auto;height:100%;width:auto;min-height:0}
-    .m-count.ad-wide .cr .tx{text-align:left;flex:1 1 0}
+    .m-count .cr.row{flex-direction:row;gap:24px;justify-content:flex-start} .m-count .cr.row .rg{flex:0 1 auto;height:100%;width:auto;min-height:0}
+    .m-count .cr.row .tx{text-align:left;flex:1 1 0}
     .m-count.tight .big b{font-size:64px} .m-count.tight .big span{font-size:20px} .m-count.tight .what{font-size:24px}`,
   cls:"m-count",
   list(){
@@ -47,7 +47,7 @@ Tile("countdown", {
     if (ring){
       // the ring fills as the date comes within a year (empty when it is further away); the number sits inside it and scales with it
       const k = String(n).length, svg = this.draw.ring(1 - Math.min(n, 365) / 365, {color:"var(--accent)", width:8});
-      el.innerHTML = '<h3>' + esc(this.name) + '</h3><div class="cr"><div class="rg" data-keep>' + svg.replace("</svg>", '<text x="50" y="' + (k > 3 ? 57 : k > 2 ? 59 : 61) + '" font-size="' + (k > 3 ? 22 : k > 2 ? 28 : k > 1 ? 36 : 44) + '">' + (n === 0 ? "0" : n) + '</text></svg>') + '</div>' +
+      el.innerHTML = '<h3>' + esc(this.name) + '</h3><div class="cr' + (el.clientWidth >= el.clientHeight * 1.7 ? " row" : "") + '"><div class="rg" data-keep>' + svg.replace("</svg>", '<text x="50" y="' + (k > 3 ? 57 : k > 2 ? 59 : 61) + '" font-size="' + (k > 3 ? 22 : k > 2 ? 28 : k > 1 ? 36 : 44) + '">' + (n === 0 ? "0" : n) + '</text></svg>') + '</div>' +
         '<div class="tx"><div class="what">' + esc(a.name) + '</div><div class="sub">' + (n === 0 ? tr("Today!") : tr(n === 1 ? "day to go" : "days to go")) + '</div><div class="more">' + li + '</div></div></div>';
       return;
     }

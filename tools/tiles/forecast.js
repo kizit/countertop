@@ -18,6 +18,9 @@ Tile("forecast", {
     .m-fc.fs-bars .fr{padding:4px 0} .m-fc.fs-bars .bar{height:14px;background:none;border-radius:0} .m-fc.fs-bars .bar svg{display:block;width:100%;height:100%;overflow:visible}
     .m-fc.fs-bars .fr .hi{font-weight:500}
     .m-fc.tight.fs-table .fr,.m-fc.tight.fs-bars .fr{font-size:18px;gap:6px} .m-fc.tight.fs-table .fr .p,.m-fc.tight.fs-bars .fr .p{font-size:14px}
+    .m-fc.fs-table:not(.ad-wide),.m-fc.fs-bars:not(.ad-wide){display:flex;flex-direction:column}
+    .m-fc.fs-table:not(.ad-wide) .rows,.m-fc.fs-bars:not(.ad-wide) .rows{flex:1 1 auto;min-height:0;max-height:calc(var(--n,8) * 5em);display:grid;grid-auto-rows:minmax(0,1fr)}
+    .m-fc.fs-table:not(.ad-wide) .fr,.m-fc.fs-bars:not(.ad-wide) .fr{padding-top:0;padding-bottom:0}
     .m-fc.fs-table.ad-wide .rows,.m-fc.fs-bars.ad-wide .rows{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:0 6px}
     .m-fc.fs-table.ad-wide .fr,.m-fc.fs-bars.ad-wide .fr{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:22px;padding:4px 2px;border-bottom:0;min-width:0}
     .m-fc.fs-table.ad-wide .fr{border-left:1px solid var(--line)} .m-fc.fs-table.ad-wide .fr:first-child{border-left:0}
@@ -38,7 +41,7 @@ Tile("forecast", {
     const rain = this.s.rain !== false, dflt = !this.name || this.name === this.title || this.name === tr(this.title);      // a name you chose is kept as it is
     const st = slug(styleOf(this)), bars = st === "range-bars", table = st === "table", cur = j.current && j.current.temperature_2m;
     el.classList.toggle("fs-table", table); el.classList.toggle("fs-bars", bars);      // Rows (the usual look) has neither
-    let h = '<h3>' + esc(dflt ? tr("{n}-day forecast", {n}) : this.name) + '</h3><div class="rows" data-keep>';
+    let h = '<h3>' + esc(dflt ? tr("{n}-day forecast", {n}) : this.name) + '</h3><div class="rows" data-keep style="--n:' + n + '">';
     for (let i = 0; i < n; i++){
       const d = new Date(D.time[i] + "T12:00"), a = D.temperature_2m_min[i], b = D.temperature_2m_max[i], p = (D.precipitation_probability_max || [])[i];
       const now = i === 0 && cur != null && cur >= a && cur <= b ? cur : null;

@@ -106,7 +106,7 @@ Tile("clock", {
   // Returns false when the box is too small for dots to read; the tile then draws the plain Classic look.
   dots(el, d){
     const s = this.s, x = this.extras(d), P = this.timeParts(d), col = s.color && s.color.toLowerCase() !== "#ffffff" && !THEMEV.themeWins ? s.color : "var(--big,var(--fg))";
-    const TR = this.draw.TRACK, ap = P.ap ? P.ap.replace(/\./g, "").toUpperCase() : "";
+    const ap = P.ap ? P.ap.replace(/\./g, "").toUpperCase() : "";
     const key = ["dm", col, s.size, x.date, x.more, x.count, P.h, P.m, P.s, ap, LOOK.h24].join("|");
     el._k = null;
     return this.sized(el, "dm", key, null, (W, H) => {
@@ -119,9 +119,9 @@ Tile("clock", {
         const L = lines.map(l => this.dotLine(l)), cols = Math.max(...L.map(l => l.w));
         let y = 0, on = "", off = "";
         L.forEach(l => { const dy = y, sh = (cols - l.w) / 2, mv = pth => pth.replace(/M([\d.]+) ([\d.]+)/g, (_, a, b) => "M" + (+a + sh) + " " + (+b + dy)); on += mv(l.on); off += mv(l.off); y += 8; });
-        const rows = y - 1, w = cols * p, h = rows * p, dia = .72;
+        const rows = y - 1, w = cols * p, h = rows * p, dia = .8;
         const svg = '<svg class="mx" role="img" aria-label="' + esc(label) + '" width="' + w.toFixed(1) + '" height="' + h.toFixed(1) + '" viewBox="0 0 ' + cols + " " + rows + '">' +
-          '<path d="' + off + '" fill="none" stroke="' + TR + '" stroke-width="' + dia + '" stroke-linecap="round"/>' +
+          '<path d="' + off + '" fill="none" stroke="' + col + '" stroke-opacity=".08" stroke-width="' + (dia - .2) + '" stroke-linecap="round"/>' +
           '<path d="' + on + '" fill="none" stroke="' + col + '" stroke-width="' + dia + '" stroke-linecap="round"/></svg>';
         return {svg, cols, rows};
       };

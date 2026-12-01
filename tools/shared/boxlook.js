@@ -6,7 +6,7 @@
    no object (every box saved before this existed) looks exactly as it did. The box owns it: every tile in a stack shares it,
    and it does not change when a different tile takes its turn.
 
-     surface   solid | see-through | clear | tint | scrim
+     surface   solid | see-through | clear | tint | scrim | accent   (accent: filled with the box's accent, or else the theme's; always a choice, never set by a theme)
      opacity   a number, 0 to 100, for see-through, tint and scrim only (the range of each is in OPACITY)
      edge      none | hairline | outline | soft | rule-top | rule-bottom | rule-left | rule-thick
      title     show | hide              (the tile's title line)
@@ -25,7 +25,7 @@
 const BOXLOOK = (function(){
   const HEX = /^#[0-9a-f]{6}$/i;
   const CHOICES = {
-    surface:["solid", "see-through", "clear", "tint", "scrim"],
+    surface:["solid", "see-through", "clear", "tint", "scrim", "accent"],
     edge:["none", "hairline", "outline", "soft", "rule-top", "rule-bottom", "rule-left", "rule-thick"],
     title:["show", "hide"], titleAlign:["left", "center", "right"], pad:["compact", "roomy", "none"], align:["top", "middle", "bottom"]};
   // what a surface that takes a strength accepts, and the strength a tint or a scrim starts at (see-through starts at the theme's)
@@ -40,7 +40,7 @@ const BOXLOOK = (function(){
     for (const k in CHOICES){ const v = typeof raw[k] === "string" ? raw[k].toLowerCase() : ""; if (CHOICES[k].includes(v)) o[k] = v; }
     for (const k of ["tint", "accent"]) if (hex(raw[k])) o[k] = hex(raw[k]);
     // a strength only means something for a surface that has one; Follow theme keeps it too (the theme's surface may be see-through)
-    if (raw.opacity !== undefined && raw.opacity !== null && raw.opacity !== "" && isFinite(+raw.opacity) && !(o.surface === "solid" || o.surface === "clear")){
+    if (raw.opacity !== undefined && raw.opacity !== null && raw.opacity !== "" && isFinite(+raw.opacity) && !(o.surface === "solid" || o.surface === "clear" || o.surface === "accent")){
       const r = OPACITY[o.surface] || OPACITY["see-through"];
       o.opacity = Math.max(r.lo, Math.min(r.hi, Math.round(+raw.opacity)));
     }
@@ -99,6 +99,15 @@ const BOXLOOK = (function(){
         const set = (k, c) => { vars[k] = c; };
         set("--fg", text.fg); set("--fg2", text.fg2); set("--fg3", text.fg3); set("--dim", info.ink === "light" ? text.fg3 : text.fg2); set("--faint", text.faint);
         set("--text", text.fg); set("--text-dim", vars["--dim"]); set("--text-faint", text.faint); set("--big", text.fg);
+      } else if (surface === "accent"){
+        // the box is the accent color itself; the ink is whichever of light or dark reads better on it, and the accent inside the box
+        // becomes that ink (an accent mark on an accent fill would vanish)
+        const ac = rgbOf(acc), better = [dkInk, ltInk].map(A => A.text).sort((a, b) => contrast(rgbOf(b.fg), ac) - contrast(rgbOf(a.fg), ac))[0];
+        card = acc; info.ink = better === dkInk.text ? "light" : "dark"; attrs["data-ap-surface"] = "accent";
+        const dim = contrast(rgbOf(better.fg2), ac) >= 4.5 ? better.fg2 : better.fg;
+        vars["--fg"] = better.fg; vars["--fg2"] = dim; vars["--fg3"] = dim; vars["--dim"] = dim; vars["--faint"] = dim;
+        vars["--text"] = better.fg; vars["--text-dim"] = dim; vars["--text-faint"] = dim; vars["--big"] = better.fg;
+        vars["--accent"] = better.fg; vars["--on-accent"] = acc; info.ac = acc;
       } else { card = solid.card; attrs["data-ap-surface"] = "solid"; }
       vars["--card"] = card; vars["--surface"] = card;
     }
@@ -112,7 +121,7 @@ const BOXLOOK = (function(){
       else if (app.edge === "soft"){ vars["--border-w"] = "0px"; vars["--shadow"] = S.Soft.shadow[light ? 1 : 0]; }
       else {      // a rule: one line (top, bottom or left), thicker and in the accent for "thick"; square corners so the line is straight
         vars["--border-w"] = "0px"; vars["--shadow"] = "none";
-        vars["--box-rule"] = app.edge === "rule-thick" ? acc : r.fg;
+        vars["--box-rule"] = surface === "accent" ? vars["--fg"] : app.edge === "rule-thick" ? acc : r.fg;
         vars["--box-rule-w"] = app.edge === "rule-thick" ? "4px" : "2px";
       }
     }

@@ -24,6 +24,10 @@ A box can override the theme for its own frame: `surface`, `opacity`, `edge`, `t
 
 Accent, for anything colored with it: **1.** the box's own accent, inside that box; **2.** the theme's accent when "Theme colors win" is on; **3.** a color the tile or its Tile Designer design chose for itself; **4.** the theme's accent. A box accent only replaces the theme's accent: a color a tile chose for itself stays, and so do the meaning colors (ok, warning, alert, rain, live).
 
+Accent fill (`surface: accent`) fills the box with its accent (else the theme's). It is only ever an explicit choice in the box's editor, never set by a theme. The text on it is whichever of light or dark reads better (4.5:1), and the accent inside the box becomes that text color so nothing vanishes into the fill.
+
+In the editor (select a box → **Look of this box**), Surface, Edge and Title are up front; Strength (only for See-through, Tint and Scrim), Padding, Content position, Tint color and Accent color are under **More**. Every control starts at *Theme* (nothing saved), and **Reset appearance** removes the box's appearance without touching its tiles' own styles.
+
 Contrast: a tint is eased back until text keeps 4.5:1 on it; a scrim is never lighter than 70%, and its text color is chosen to suit it (light on a dark scrim, dark on a light one) rather than taken from the theme.
 
 ## Track and scrim

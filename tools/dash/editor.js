@@ -374,12 +374,57 @@ function panelBox(s){
   h += '<div class="sh">Box</div>';
   if (L.length) h += '<div class="kv0">Text size</div><div class="seg2">' + TSZ.map(([n, v]) => '<button data-act="ts" data-v="' + v + '"' + (((+s.ts || 1) === v) ? ' class="on"' : "") + '>' + n + '</button>').join("") + '</div>' +
     '<p class="pd">Text also shrinks a little on its own when the box is too small for it.</p>';
+  if (L.length) h += panelLook(s, L);
   h += '<div class="grp"><div class="kv"><span>Size' + (EDIT.ori === "p" ? " in portrait" : "") + '</span><b>' + (RG(s) ? RG(s).w + ' × ' + RG(s).h + ' squares' : "Not on this screen") + '</b></div>' + (L.length ? '<div class="kv"><span>Smallest it can be</span><b>' + mw + ' × ' + mh + '</b></div>' : "") + '</div>';
   h += '<div class="btns">' + (L.length ? '<button data-act="fit">Usual size</button>' : "") + '<button data-act="grow">Fill free space</button>' + (L.length ? '<button data-act="dup">Duplicate</button>' : "") + '</div>' +
     (L.length && copyTargets().length ? '<div class="btns"><button data-act="copyto">Copy to another page…</button></div>' : "");
   h += '<button class="wide red" data-act="del">Remove this box</button>';
   h += '<p class="pd">Drag the box to move it; drop it on another box to swap or stack them. Drag an edge or corner to resize. Keys: arrows move, Shift+arrows resize, Delete removes, Esc goes back.</p>';
   return h;
+}
+/* The look of the box itself (shared/boxlook.js): surface, edge and title up front, the rest under More. Every choice starts at "Follow theme"
+   (nothing saved); "Reset appearance" clears them all and leaves each tile's own style alone. A stack's tiles share one look. */
+const AP_NAMES = {surface:{solid:"Solid", "see-through":"See-through", clear:"Clear", tint:"Tint", scrim:"Scrim", accent:"Accent fill"},
+  edge:{none:"None", hairline:"Hairline", outline:"Outline", soft:"Soft shadow", "rule-top":"Rule above", "rule-bottom":"Rule below", "rule-left":"Rule at left", "rule-thick":"Thick accent rule"},
+  pad:{compact:"Compact", roomy:"Roomy", none:"None"}, align:{top:"Top", middle:"Middle", bottom:"Bottom"}, title:{show:"Show", hide:"Hide"}, titleAlign:{left:"Left", center:"Center", right:"Right"}};
+function panelLook(s, L){
+  const ap = BOXLOOK.norm(s.appearance) || {}, hasInput = L.some(id => ["list", "daily"].includes((MODULES[id] || {}).type));
+  const themeSurface = THEMEV.tiles === "Clear" ? "clear" : THEMEV.tiles === "See-through" ? "see-through" : "solid", surf = ap.surface || themeSurface;
+  const themeEdge = THEMEV.surface === "Flat" ? "none" : THEMEV.surface === "Soft" ? "soft" : THEMEV.surface === "Outline" ? "outline" : "hairline";
+  const seg = (k, vals, follow, wrap) => '<div class="seg2 ap' + (wrap ? " wrap stl" : "") + '" role="group"><button data-act="ap" data-k="' + k + '" data-v=""' + (ap[k] === undefined ? ' class="on"' : "") + '>' + esc(follow) + '</button>' +
+    vals.map(v => '<button data-act="ap" data-k="' + k + '" data-v="' + v + '"' + (ap[k] === v ? ' class="on"' : "") + '>' + esc(AP_NAMES[k][v]) + '</button>').join("") + '</div>';
+  let h = '<div class="sh">Look of this box</div><p class="pd ap-hint">Each choice starts at Theme, which follows your theme.</p>';
+  h += '<div class="kv0">Surface</div>' + seg("surface", BOXLOOK.CHOICES.surface, "Theme", true);
+  h += '<label class="kv ap-row"><span>Edge</span><select data-ap="edge"><option value=""' + (ap.edge ? "" : " selected") + '>Follow theme (' + esc(AP_NAMES.edge[themeEdge]) + ')</option>' +
+    BOXLOOK.CHOICES.edge.map(v => '<option value="' + v + '"' + (ap.edge === v ? " selected" : "") + '>' + esc(AP_NAMES.edge[v]) + '</option>').join("") + '</select></label>';
+  h += '<div class="kv0">Title</div>' + seg("title", BOXLOOK.CHOICES.title, "Theme");
+  if (ap.title !== "hide") h += '<div class="kv0">Title position</div>' + seg("titleAlign", BOXLOOK.CHOICES.titleAlign, "Theme");
+  const more = !!EDIT.apMore, takes = BOXLOOK.OPACITY[surf];
+  h += '<button class="lnk ap-more" data-act="apmore" aria-expanded="' + more + '">' + (more ? "Fewer options ▴" : "More ▾") + '</button>';
+  if (more){
+    if (takes){
+      const lo = takes.lo, hi = takes.hi, cur = ap.opacity !== undefined ? ap.opacity : takes.def || (THEMEV.tiles === "See-through" ? THEMEV.opacity || 60 : 60);
+      h += '<div class="kv ap-row"><span>Strength<small>' + (ap.opacity === undefined ? "Following the theme" : "Set for this box") + '</small></span><span class="apr"><input type="range" data-ap="opacity" min="' + lo + '" max="' + hi + '" step="5" value="' + cur + '"><output>' + cur + '%</output>' +
+        (ap.opacity !== undefined ? '<button type="button" class="themeclr" data-act="ap" data-k="opacity" data-v="">Theme</button>' : "") + '</span></div>';
+    }
+    h += '<div class="kv0">Padding</div>' + seg("pad", BOXLOOK.CHOICES.pad.filter(v => v !== "none" || !hasInput), "Theme");
+    h += '<div class="kv0">Content sits</div>' + seg("align", BOXLOOK.CHOICES.align, "Auto");
+    if (surf === "tint") h += '<div class="kv ap-row"><span>Tint color<small>' + (ap.tint ? "" : "Following the accent") + '</small></span><span class="clrs"><button type="button" class="themeclr' + (ap.tint ? "" : " on") + '" data-act="ap" data-k="tint" data-v="">Accent</button><input type="color" data-ap="tint" value="' + esc(ap.tint || ap.accent || THEMEV.accent || "#7cb7ff") + '"></span></div>';
+    h += '<div class="kv ap-row"><span>Accent color<small>' + (ap.accent ? "Only inside this box" : "Following the theme") + '</small></span><span class="clrs"><button type="button" class="themeclr' + (ap.accent ? "" : " on") + '" data-act="ap" data-k="accent" data-v="">Theme</button><input type="color" data-ap="accent" value="' + esc(ap.accent || THEMEV.accent || "#7cb7ff") + '"></span></div>';
+  }
+  const bits = [AP_NAMES.surface[surf] + " surface", AP_NAMES.edge[ap.edge || themeEdge].toLowerCase() + " edge"];
+  h += '<p class="pd">' + esc(bits.join(", ")) + (L.length > 1 ? ". Every tile in this box shares this look." : ".") + (surf === "tint" && ap.opacity !== undefined ? " The tint is lightened where needed so text stays readable." : "") + '</p>';
+  if (BOXLOOK.norm(s.appearance)) h += '<button class="wide" data-act="apreset">Reset appearance</button>';
+  return h;
+}
+function apSet(s, k, v){
+  remember();
+  const a = Object.assign({}, BOXLOOK.norm(s.appearance));
+  if (v === "" || v == null) delete a[k]; else a[k] = k === "opacity" ? +v : v;
+  if (k === "surface") delete a.opacity;                // a strength belongs to the surface it was set for
+  const o = BOXLOOK.norm(a);
+  if (o) s.appearance = o; else delete s.appearance;
+  relayout();
 }
 // a tile's settings: its name, its type's own settings, and "take over" if its type can
 function tileDefs(m){
@@ -522,6 +567,10 @@ function edPanelInput(e){
     const box = edPan().querySelector('[data-entres="' + k + '"]');
     if (box) box.innerHTML = entResults(m, k, d, sel, entList(m.s[d.src || "src"] || ""), t.value.toLowerCase());
     return;
+  }
+  if (t.dataset.ap){                          // a box look control: the strength slider shows its value as it moves, the rest act once final
+    if (e.type === "input"){ const o = t.parentNode.querySelector("output"); if (o) o.textContent = t.value + "%"; return; }
+    const s2 = selSlot(); if (s2) apSet(s2, t.dataset.ap, t.value); return;
   }
   if (e.type === "input") return;            // act once the value is final (change)
   if (t.dataset.dz) return designInput(t);
@@ -751,6 +800,9 @@ function boxAct(a, el){
   const s = selSlot(), id = el && el.dataset.id;
   if (a === "up" || a === "dn") return stackAct(a, id);
   if (a === "ts" && s){ remember(); const v = +el.dataset.v; if (v === 1) delete s.ts; else s.ts = v; live(s).forEach(x => render(x)); edPaint(true); return; }
+  if (a === "ap" && s){ apSet(s, el.dataset.k, el.dataset.v); return; }
+  if (a === "apmore"){ EDIT.apMore = !EDIT.apMore; edPaint(true); return; }
+  if (a === "apreset" && s){ remember(); delete s.appearance; relayout(); return; }
   if (a === "del" && s) removeBox(s);
   else if (a === "rmtile" && EDIT.tile) removeTile(EDIT.tile);
   else if (a === "desel"){ EDIT.sel = null; EDIT.tile = null; edPaint(true); }

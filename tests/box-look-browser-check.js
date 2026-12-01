@@ -108,8 +108,12 @@ async function main() {
     // 6. stacks: one look for every member, nothing changes when a tile takes its turn
     await set("S", { surface:"tint", tint:"#3366ff", edge:"outline", pad:"roomy", accent:"#22cc88" });
     const first = await look("S");
-    await page.evaluate(() => { window.__skew += 5000; stackTick(); });   // exactly one turn (every: 5): 6000 could step two windows and land back on the first tile
-    await until(() => page.evaluate(() => [...document.querySelectorAll('.slot[data-slot="S"] > [data-mod]')].find(e => !e.classList.contains("stk-off")).dataset.mod === "bl_s2"), "the second tile's turn");
+    // the turn is by the wall clock (every: 5), so which tile shows first depends on when the check runs: move one whole window on (a second into it, so the real clock can't cross another) and expect the other tile
+    const shown = () => page.evaluate(() => [...document.querySelectorAll('.slot[data-slot="S"] > [data-mod]')].find(e => !e.classList.contains("stk-off")).dataset.mod);
+    const was = await shown();
+    await page.evaluate(() => { window.__skew += 5000 - (Date.now() % 5000) + 1000; stackTick(); });
+    const next = was === "bl_s1" ? "bl_s2" : "bl_s1";
+    await until(async () => (await shown()) === next, "the next tile's turn");
     const second = await look("S");
     assert.deepEqual(second, first, "the same look after a tile takes its turn");
     assert.equal(first.padT, "20px");

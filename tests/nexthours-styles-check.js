@@ -14,7 +14,7 @@ async function main() {
     const srv = await startServer(data); onCleanup(() => srv.stop());
     const ctx = await openContext({ base: srv.base, viewport: { width: 1920, height: 1080 }, useFixtures: true, label: "nexthours" });
     const page = await ctx.newPage(); const errors = []; watchErrors(page, errors, { prefix: "nexthours" });
-    const shapes = [["small", "&w=8&h=10"], ["usual", ""], ["large", "&w=24&h=20"], ["wide", "&w=24&h=8"], ["tall", "&w=8&h=24"]];
+    const shapes = [["small", "&w=8&h=10"], ["usual", ""], ["large", "&w=24&h=20"], ["wide", "&w=24&h=8"], ["tall", "&w=8&h=24"], ["short", "&w=24&h=5"]];
     for (const theme of ["", "&theme=builtin-light", "&theme=builtin-newspaper", "&theme=builtin-japandi", "&theme=builtin-nordic", "&theme=builtin-mid-century"]) {
       for (const [shape, size] of shapes) {
         await page.goto(srv.base + "/dash/content?preview=1&solo=nexthours" + size + theme + "&still=1", { waitUntil: "load" });
@@ -69,7 +69,7 @@ async function main() {
               assert.ok(k.rect.x >= 0 && k.rect.x + k.rect.w <= h.W && k.rect.y >= 0 && k.rect.y + k.rect.h <= h.H, tag + " " + f + " " + sc + ": a chip stays inside the box");
               h.chips.slice(i + 1).forEach(o => assert.ok(!hit(k.rect, o.rect), tag + " " + f + " " + sc + ": two chips overlap"));
             });
-            if (sc !== "none" && h.skipped) assert.ok(h.more, tag + " " + f + " " + sc + ": events left out are counted in +N more");
+            if (sc !== "none" && h.skipped && !h.more) assert.match(x.sum, /\d+ events? coming/, tag + " " + f + " " + sc + ": events without a chip are counted (+N more, or N events coming in the summary)");
             assert.ok(x.sum && !/…/.test(x.sum), tag + " " + f + ": the summary is whole facts, never cut");
           }
         }

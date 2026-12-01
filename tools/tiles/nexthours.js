@@ -153,10 +153,15 @@ viewTile("nexthours", {
       hi:tr("High {temp} {time}", {temp:Math.round(temps[iHi]) + "°", time:hr(iHi)}),
       lo:tr("Low {temp} {time}", {temp:Math.round(temps[iLo]) + "°", time:hr(iLo)}),
       rain:wet < 0 ? tr("Dry") : SNOWY(rows[wet].code) ? tr(wet === 0 ? "Snow likely now" : "Snow likely from {time}", {time:hr(wet)}) : tr(wet === 0 ? "Rain likely now" : "Rain likely from {time}", {time:hr(wet)})};
+    // a box too short for any event chip says how many events are coming instead, so none is silently dropped
+    const evCount = this.s.events === false ? 0 : calEvents(this.s.cals).filter(e => !e.allDay).map(e => evDate(e).getTime()).filter(ms => ms >= rows[0].t && ms <= rows[n - 1].t).length;
+    const estLanes = Math.floor((H - 16 - (this.ovhT || 48) - 8 - 10 - 28 - (H < 350 ? 84 : 150) - (H < 350 ? 34 : 66)) / 32);
+    const keys0 = ["hi", "lo", "rain"];
+    if (evCount && estLanes < 1){ facts.ev = tr(evCount === 1 ? "1 event coming" : "{n} events coming", {n:evCount}); keys0.push("ev"); }
     const availW = W - 2 * 20, maxLines = H < 230 ? 1 : 2;
     c.font = "17px " + FONT;
     const pack = keys => { const out = []; let cur = []; for (const k of keys){ const t = (cur.concat(facts[k])).join(" · "); if (cur.length && c.measureText(t).width > availW){ out.push(cur.join(" · ")); cur = [facts[k]]; } else cur.push(facts[k]); } if (cur.length) out.push(cur.join(" · ")); return out; };
-    let keys = ["hi", "lo", "rain"], lines = pack(keys);
+    let keys = keys0, lines = pack(keys);
     for (const drop of ["lo", "hi"]){ if (lines.length <= maxLines) break; keys = keys.filter(k => k !== drop); lines = pack(keys); }
     gs.innerHTML = lines.map(esc).join("<br>");
     const ovh = box.querySelector(".ovl").offsetHeight;

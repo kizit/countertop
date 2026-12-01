@@ -1,0 +1,1 @@
+- **Solar arc.** Sun & moon can draw the day as an open arc with the sun's place and the daylight left; it follows themes that use Instrument tiles.

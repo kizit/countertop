@@ -1,0 +1,1 @@
+- **Weather and Night clock styles.** Weather now adds Report (Editorial) and Gauge (Instrument) styles that can follow the theme's tile style family, and Night clock adds an opt-in Red StandBy style for dark rooms.

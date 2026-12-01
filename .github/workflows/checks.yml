@@ -109,6 +109,8 @@ jobs:
               node tests/icons-check.js
               node tests/families-browser-check.js
               node tests/nextevent-styles-check.js
+              node tests/weather-night-styles-check.js
+              node tests/sunmoon-styles-check.js
               node tests/box-look-browser-check.js
               node tests/box-editor-check.js
               node tests/stack-editor-check.js
@@ -116,6 +118,7 @@ jobs:
               node tests/stack-interaction-check.js
               node tests/stack-context-page-check.js
               node tests/stack-nav-check.js
+              node tests/residual-coverage-check.js
           - id: stress-matrix
             label: stress matrix and themed tile fit
             checks: |

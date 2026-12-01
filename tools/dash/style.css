@@ -363,31 +363,54 @@
   .slot > .stk-off{display:none!important}
   .slot.stack > [data-mod]{animation:stkin .6s ease}
   @keyframes stkin{from{opacity:0}to{opacity:1}}
-  .stkdots{position:absolute;right:2px;top:2px;display:flex;align-items:center;z-index:3;cursor:pointer;border-radius:14px}
+  /* box navigation: dots (or one compact button) at rest, a pill and a menu on touch. The pill and menu keep one surface of fixed
+     contrast (light or dark with the theme) in the theme's own font and corners, so they read over any box appearance */
+  .stknav{--nb:rgba(14,17,22,.96);--nf:#eef1f5;--nl:rgba(255,255,255,.28);--nh:rgba(255,255,255,.14);position:absolute;right:2px;top:2px;z-index:3;display:flex;flex-direction:row-reverse;align-items:center;gap:4px;max-width:calc(100% - 4px)}
+  html.light .stknav,html.light .stklist{--nb:rgba(251,252,253,.97);--nf:#1a1f26;--nl:rgba(0,0,0,.3);--nh:rgba(0,0,0,.09)}
+  .slot > .stklist{--nb:rgba(14,17,22,.96);--nf:#eef1f5;--nl:rgba(255,255,255,.28);--nh:rgba(255,255,255,.14)}
+  html.light .slot > .stklist{--nb:rgba(251,252,253,.97);--nf:#1a1f26;--nl:rgba(0,0,0,.3);--nh:rgba(0,0,0,.09)}
+  .stkdots{display:flex;align-items:center;cursor:pointer;border-radius:14px}
   .stkd{font:inherit;width:44px;height:44px;padding:0;border:0;background:none;display:flex;align-items:center;justify-content:center;cursor:pointer;color:inherit;border-radius:14px}
   .stkd:active{background:rgba(255,255,255,.08)}
-  .stkd:focus-visible,.stkchip button:focus-visible,.stklist button:focus-visible{outline:2px solid var(--accent,#ffb84d);outline-offset:-2px}
+  .stkd:focus-visible,.stkmore:focus-visible,.stkpill button:focus-visible,.stklist button:focus-visible{outline:2px solid var(--nf);outline-offset:-3px}
   .stkd i{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.3)}
   .stkd i.on{background:rgba(255,255,255,.85)}
-  .slot > .stkchip{position:absolute;top:2px;right:calc(2px + var(--sn,2) * 44px + 4px);height:44px;z-index:3;display:flex;align-items:center;gap:8px;max-width:calc(100% - var(--sn,2) * 44px - 16px);padding:0 6px 0 12px;border-radius:22px;background:rgba(0,0,0,.62);color:#fff;font-size:15px;line-height:1.1;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .35s}
-  .slot > .stkchip.on{opacity:1;pointer-events:auto}
-  .stkchip > span{overflow:hidden;text-overflow:ellipsis;min-width:0}
-  .stkchip .stkname{font-weight:600;flex:0 1 auto}
-  .stkchip .stkwhy,.stkchip .stkauto{flex:none}
-  .stkchip .stkwhy{flex:0 100 auto}
-  .stkchip .stkwhy,.stkchip .stkauto{opacity:.78;font-size:13px}
-  .stkchip .stkwhy:empty,.stkchip .stkauto:empty{display:none}
-  .stkchip.alert .stkwhy{color:var(--accent,#ffb84d);opacity:1}
-  .stkchip button{min-height:36px;padding:0 12px;border:1px solid rgba(255,255,255,.35);border-radius:18px;background:rgba(255,255,255,.1);color:#fff;font:inherit;font-size:13px;cursor:pointer}
-  .stkchip button[hidden]{display:none}
-  .slot > .stklist{position:absolute;top:50px;right:4px;z-index:4;min-width:200px;max-width:calc(100% - 8px);max-height:calc(100% - 56px);overflow:auto;padding:6px;border-radius:14px;background:rgba(10,10,12,.92);color:#fff;box-shadow:0 6px 24px rgba(0,0,0,.5)}
+  .stkmore{display:none;position:relative;font:inherit;min-width:44px;height:44px;padding:0;border:0;background:none;cursor:pointer;color:var(--nf);align-items:center;justify-content:center}
+  .stkcnt{display:block;min-width:30px;line-height:24px;padding:0 6px;border-radius:12px;background:var(--nb);border:1px solid var(--nl);font-size:12px;text-align:center;font-variant-numeric:tabular-nums;opacity:.82}
+  .stkmore.on .stkcnt{opacity:1}
+  .slot.stk-compact .stkdots{display:none}
+  .slot.stk-compact .stkmore{display:flex}
+  .slot.stk-alert .stkmore::after{content:"";position:absolute;top:7px;right:5px;width:10px;height:10px;border-radius:50%;background:var(--accent,#ffb84d);box-shadow:0 0 0 2px var(--nb),0 0 0 3px var(--nf);animation:stkalert 1.6s ease-in-out infinite}
+  .stkpill{display:flex;align-items:center;gap:2px;height:48px;max-width:100%;min-width:0;padding:0 4px 0 2px;border-radius:min(22px,var(--radius,22px));background:var(--nb);color:var(--nf);border:1px solid var(--nl);font:15px/1.1 var(--font,system-ui);white-space:nowrap;opacity:0;visibility:hidden;transition:opacity .3s,visibility 0s .3s}
+  .stkpill.on{opacity:1;visibility:visible;transition:opacity .2s}
+  .slot.stk-narrow .stkpill{display:none}
+  .stkpill button{font:inherit;color:inherit;background:none;border:0;border-radius:18px;min-height:44px;padding:0 10px;cursor:pointer;display:flex;align-items:center;gap:6px;min-width:0}
+  .stkpill button:active,.stklist button:active{background:var(--nh)}
+  .stkname-b{flex:0 1 auto;font-weight:600}
+  .stknm{overflow:hidden;text-overflow:ellipsis;min-width:0}
+  .stkcar{font-size:11px;opacity:.75}
+  .stkal{flex:none;width:10px;height:10px;border-radius:50%;background:var(--accent,#ffb84d);box-shadow:0 0 0 1px var(--nb),0 0 0 2px var(--nf)}
+  .stkal[hidden]{display:none}
+  .stkwhy{display:none;font-size:13px;opacity:.85;overflow:hidden;text-overflow:ellipsis;min-width:0;padding:0 6px}
+  .slot.stk-wide .stkwhy{display:block}
+  .stkwhy:empty{display:none!important}
+  .stkauto-b{flex:none;font-size:14px;border:1px solid var(--nl)!important;margin-left:2px;padding:0 12px!important}
+  .stkauto-b[hidden]{display:none}
+  .stkt{font-variant-numeric:tabular-nums;opacity:.8}
+  .slot > .stklist{position:absolute;top:50px;right:4px;z-index:4;width:min(270px,calc(100% - 8px));max-height:min(60vh,calc(100vh - 80px));overflow:auto;padding:6px;border-radius:min(16px,var(--radius,16px));background:var(--nb);color:var(--nf);border:1px solid var(--nl);font:15px/1.2 var(--font,system-ui);box-shadow:0 6px 24px rgba(0,0,0,.4)}
   .slot > .stklist[hidden]{display:none}
-  .stklist button{display:flex;width:100%;min-height:44px;align-items:center;justify-content:space-between;gap:12px;padding:0 12px;border:0;border-radius:10px;background:none;color:inherit;font:inherit;font-size:15px;text-align:left;cursor:pointer}
-  .stklist button[aria-current]{background:rgba(255,255,255,.14);font-weight:600}
-  .stklist button.quiet{opacity:.7}
-  .stklist small{font-size:12px;opacity:.75}
+  .slot.stk-listopen{z-index:20}
+  .stkmh{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 6px 6px 10px;font-size:13px;opacity:.9;min-height:44px}
+  .stkmh:has(.stkmt:empty):not(:has(button)){display:none}
+  .stkmenu-auto{font:inherit;color:inherit;min-height:44px;padding:0 14px;border:1px solid var(--nl);border-radius:18px;background:none;cursor:pointer}
+  .stklist > button{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;width:100%;min-height:44px;padding:4px 12px;border:0;border-radius:10px;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;gap:1px}
+  .stklist > button[aria-current]{background:var(--nh);font-weight:600;box-shadow:inset 3px 0 0 var(--nf)}
+  .stklist > button.quiet .stkrn{opacity:.72}
+  .stkrn{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .stklist small{font-size:12px;font-weight:400;opacity:.85;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .stk-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-  html.still .stkchip{transition:none}
+  html.still .stkpill{transition:none}
+  html.still .slot.stk-alert .stkmore::after{animation:none}
   .slot.stk-alert .stkdots::after{content:"";align-self:center;width:8px;height:8px;border-radius:50%;background:var(--accent,#ffb84d);box-shadow:0 0 0 1px rgba(0,0,0,.4);animation:stkalert 1.6s ease-in-out infinite}   /* something is waiting to take over this box */
   @keyframes stkalert{50%{opacity:.35}}
   html.still .slot.stk-alert .stkdots::after{animation:none}

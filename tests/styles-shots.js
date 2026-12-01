@@ -1,4 +1,4 @@
-// Renders Forecast, Countdown and Next event in each tile style family at several box shapes and saves screenshots (run by hand, not part of CI).
+// Renders Forecast, Countdown, Next event and Agenda in each tile style family at several box shapes and saves screenshots (run by hand, not part of CI).
 // Usage: SHOTS_OUT=/some/dir node tests/styles-shots.js
 const fs = require("node:fs");
 const path = require("node:path");
@@ -10,8 +10,17 @@ const NE = {
   soon: () => [{ summary: "Soccer practice", start: new Date(Date.now() + 12 * 60e3).toISOString(), location: "Riverside Park", color: "#ffd166" }],
   long: () => [{ summary: "Parent-teacher conference with Ms. Alvarez about the spring reading program", start: new Date(Date.now() + 26 * 3600e3).toISOString(), location: "Lincoln Elementary School, Room 214" }],
 };
-const SCEN = process.env.SCEN ? process.env.SCEN.split(",") : Object.keys(NE);
-const TYPES = process.env.TYPES ? process.env.TYPES.split(",") : ["forecast", "countdown", "nextevent"];
+// Agenda: an ordinary couple of days (with an all-day event and a repeating one), a very busy one that can't all fit, and long titles
+const at = (h, m) => { const d = new Date(); d.setHours(0, 0, 0, 0); return new Date(d.getTime() + (h * 60 + (m || 0)) * 60e3).toISOString(); };
+const AG = {
+  "ag-day": () => [{ summary: "Picture day", start: new Date().toISOString().slice(0, 10), allDay: true, color: "#ffd166" }, { summary: "School drop-off", start: at(8, 15), color: "#7cb7ff" }, { summary: "Piano lesson", start: at(10, 30), color: "#c792ea" }, { summary: "Dentist", start: at(13), color: "#7cb7ff" },
+    { summary: "Soccer practice", start: at(16, 30), color: "#3ba55d", location: "Riverside Park" }, { summary: "Dinner with the Parks", start: at(18, 30), color: "#ff8a5c" }, { summary: "Book club", start: at(20), color: "#c792ea" },
+    { summary: "Trash day", start: at(31), allDay: false, color: "#3ba55d" }, { summary: "Team meeting", start: at(33, 30), color: "#7cb7ff" }, { summary: "Pick up cake", start: at(40), color: "#ff8a5c" }, { summary: "Swim class", start: at(42, 15), color: "#3ba55d" }],
+  "ag-busy": () => Array.from({ length: 30 }, (_, i) => ({ summary: ["Standup", "Lunch with Sam", "Parent call", "Gym", "Groceries", "Homework help"][i % 6] + " " + (i + 1), start: at(7 + i * 0.9 + (i > 12 ? 20 : 0)), color: ["#7cb7ff", "#3ba55d", "#ffd166", "#ff8a5c"][i % 4] })),
+  "ag-long": () => [{ summary: "Parent-teacher conference with Ms. Alvarez about the spring reading program", start: at(9), color: "#7cb7ff" }, { summary: "Dentist", start: at(12), color: "#3ba55d" }, { summary: "Lincoln Elementary spring concert and potluck supper in the gym", start: at(19), color: "#ff8a5c", rep: "every Tue" }, { summary: "Call the plumber about the upstairs bathroom", start: at(27), color: "#c792ea" }],
+};
+const SCEN = process.env.SCEN ? process.env.SCEN.split(",") : Object.keys(NE).concat(Object.keys(AG));
+const TYPES = process.env.TYPES ? process.env.TYPES.split(",") : ["forecast", "countdown", "nextevent", "agenda"];
 const SHAPES = { small: [8, 10], usual: null, large: [24, 20], wide: [24, 8], tall: [8, 24] };
 fs.mkdirSync(OUT, { recursive: true });
 (async () => {
@@ -20,22 +29,24 @@ fs.mkdirSync(OUT, { recursive: true });
     const srv = await startServer(data); onCleanup(() => srv.stop());
     const ctx = await openContext({ base: srv.base, viewport: { width: 1920, height: 1080 }, useFixtures: true, label: "shots" });
     const page = await ctx.newPage(); const errors = []; watchErrors(page, errors, { prefix: "shots" });
+    if (process.env.SHOTS_AT) await page.clock.setFixedTime(new Date(new Date().setHours(...process.env.SHOTS_AT.split(":").map(Number), 0, 0)));      // pretend it is this time today (HH:MM), so Agenda scenes look the same on any run
     const report = [];
     const jobs = [];
-    for (const type of TYPES) for (const [shape, sz0] of Object.entries(SHAPES)) for (const fam of ["Standard", "Editorial", "Instrument"]) for (const sc of type === "nextevent" ? SCEN : [""]) jobs.push([type, shape, sz0, fam, sc]);
+    for (const type of TYPES) for (const [shape, sz0] of Object.entries(SHAPES)) for (const fam of type === "agenda" ? ["Standard", "Editorial", "Instrument", "Periods"] : ["Standard", "Editorial", "Instrument"]) for (const sc of type === "nextevent" ? SCEN.filter(x => NE[x]) : type === "agenda" ? SCEN.filter(x => AG[x]) : [""]) jobs.push([type, shape, sz0, fam, sc]);
     for (const [type, shape, sz0, fam, sc] of jobs) {
       await page.goto(srv.base + "/dash/content?preview=1&solo=" + type + (sz0 ? "&w=" + sz0[0] + "&h=" + sz0[1] : "") + "&still=1", { waitUntil: "load" });
       await until(() => page.evaluate(() => typeof MODULES === "object" && Object.keys(MODULES).length && document.querySelector("[data-type]:not(.tc)")?.clientWidth), type, 10000);
       await page.waitForTimeout(300);
       const info = await page.evaluate(async ([fam, type, evs]) => {
         if (evs) STATE.events = JSON.parse(evs).map(e => Object.assign(e, { cal: "x" })).filter(e => !isNaN(evDate(e)));
+        const dp = fam === "Periods"; if (dp) fam = "Standard";      // "Periods" is Standard with Agenda set to Day periods (that style is picked, never followed)
         THEMEV.tileStyle = fam; document.documentElement.dataset.family = fam.toLowerCase();
-        const m = Object.values(MODULES).find(x => x.type === type); render(m.id); await new Promise(r => setTimeout(r, 250));
+        const m = Object.values(MODULES).find(x => x.type === type); m.s.style = dp ? "Day periods" : "Follow theme"; render(m.id); await new Promise(r => setTimeout(r, 250));
         const c = document.querySelector("[data-type=" + type + "]:not(.tc)"), r = c.getBoundingClientRect();
-        const rows = c.querySelectorAll(".fr").length, over = c.scrollHeight > c.clientHeight + 1 || c.scrollWidth > c.clientWidth + 1;
-        const vis = [...c.querySelectorAll(".fr")].filter(e => { const b = e.getBoundingClientRect(); return b.width > 0 && b.height > 0 && b.bottom <= r.bottom + 1 && b.right <= r.right + 1; }).length;
+        const rows = c.querySelectorAll(".fr, .ev, .li").length, over = c.scrollHeight > c.clientHeight + 1 || c.scrollWidth > c.clientWidth + 1;
+        const vis = [...c.querySelectorAll(".fr, .ev, .li")].filter(e => { const b = e.getBoundingClientRect(); return b.width > 0 && b.height > 0 && b.bottom <= r.bottom + 1 && b.right <= r.right + 1; }).length;
         return { style: styleOf(m), box: Math.round(r.width) + "x" + Math.round(r.height), rows, vis, over, cls: c.className };
-      }, [fam, type, sc ? JSON.stringify(NE[sc]()) : ""]);
+      }, [fam, type, sc ? JSON.stringify((NE[sc] || AG[sc])()) : ""]);
       const el = await page.$("[data-type=" + type + "]:not(.tc)");
       await el.screenshot({ path: path.join(OUT, type + (sc ? "-" + sc : "") + "-" + shape + "-" + fam.toLowerCase() + ".png") });
       report.push([type, sc, shape, fam, JSON.stringify(info)].join(" | "));

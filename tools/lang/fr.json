@@ -228,5 +228,8 @@
   "{done} / {total} done": "{done} / {total} fait",
   "{done} / {total} done · resets at 00:00": "{done} / {total} fait · réinitialisé à 00:00",
   "{n} to go": "encore {n}",
-  "min": "min"
+  "min": "min",
+  "Morning": "Matin",
+  "Afternoon": "Après-midi",
+  "Evening": "Soir"
 }

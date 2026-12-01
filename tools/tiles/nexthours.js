@@ -171,25 +171,37 @@ viewTile("nexthours", {
     const stack = icons ? 66 : 34, minPlot = compact ? 84 : 150;
     const maxLanes = Math.max(0, Math.min(3, Math.floor((H - top - bottom - tickRow - minPlot - stack) / laneH)));
     c.font = "600 16px " + FONT;
-    const lanes = [], chips = []; let skipped = 0;
-    evs.forEach(p => {
-      const ec = /^#[0-9a-f]{6}$/i.test(p.e.color || "") ? p.e.color : null, tm = shortTime(new Date(p.ms)), name = p.e.summary || "", lead = quiet ? 18 : 16;
-      const room = Math.max(90, Math.min(W * .46, 300));
-      const cands = [tm + " " + name, (tm + " " + fitWords(name, room - c.measureText(tm + " ").width)).trim()];      // the whole title, else its first whole words; a time on its own says too little to show
-      for (const label of cands){
-        if (label === tm || !name) continue;      // a time with no title says too little
-        if (label === cands[0] && c.measureText(label).width + lead + 12 > W * .6) continue;
-        const w = c.measureText(label).width + lead + 12;
-        let x = Math.max(8, Math.min(W - 8 - w, p.x - w / 2));
-        let li = -1;
-        for (let k = 0; k < maxLanes; k++){ if (!(lanes[k] || []).some(b => x < b.x + b.w + 8 && x + w > b.x - 8)){ li = k; break; } }
-        if (li < 0) continue;
-        (lanes[li] = lanes[li] || []).push({x, w}); chips.push({p, ec, label, x, w, li}); return;
-      }
-      skipped++;
-    });
-    const usedLanes = chips.length ? Math.max(...chips.map(k => k.li)) + 1 : 0;
-    const more = skipped && usedLanes ? tr("+{n} more", {n:skipped}) : "";
+    // each event gets a chip: its whole title on one line, else wrapped onto two (when there is room), else it is counted in "+N more"; titles are never cut
+    const place = reserve => {
+      const lanes = [], chips = []; let skipped = 0;
+      c.font = "600 16px " + FONT;
+      if (reserve && maxLanes) lanes[0] = [{x:W - 8 - reserve, w:reserve}];
+      evs.forEach(p => {
+        const ec = /^#[0-9a-f]{6}$/i.test(p.e.color || "") ? p.e.color : null, tm = shortTime(new Date(p.ms)), name = p.e.summary || "", lead = quiet ? 18 : 16;
+        if (!name) { skipped++; return; }
+        const full = tm + " " + name, fullW = c.measureText(full).width, textMax = Math.max(90, Math.min(W * .46, 300) - lead - 12), cands = [];
+        if (fullW + lead + 12 <= W * .6) cands.push({lines:[full], w:fullW + lead + 12});
+        if (maxLanes >= 2){
+          const l1 = fitWords(full, textMax), rest = full.slice(l1.length).trim();
+          if (l1 && rest && c.measureText(rest).width <= textMax) cands.push({lines:[l1, rest], w:Math.max(c.measureText(l1).width, c.measureText(rest).width) + lead + 12});
+        }
+        for (const cd of cands){
+          const span = cd.lines.length, x = Math.max(8, Math.min(W - 8 - cd.w, p.x - cd.w / 2));
+          let li = -1;
+          for (let k = 0; k + span <= maxLanes && li < 0; k++){ let free = true; for (let q = k; q < k + span; q++) if ((lanes[q] || []).some(b => x < b.x + b.w + 8 && x + cd.w > b.x - 8)) free = false; if (free) li = k; }
+          if (li < 0) continue;
+          for (let q = li; q < li + span; q++) (lanes[q] = lanes[q] || []).push({x, w:cd.w});
+          chips.push({p, ec, lines:cd.lines, x, w:cd.w, li, span}); return;
+        }
+        skipped++;
+      });
+      return {lanes, chips, skipped};
+    };
+    let pl = place(0);
+    if (pl.skipped){ c.font = "600 15px " + FONT; pl = place(c.measureText(tr("+{n} more", {n:pl.skipped})).width + 12); }      // keep room for the count
+    const {lanes, chips, skipped} = pl;
+    const usedLanes = Math.max(chips.length ? Math.max(...chips.map(k => k.li + k.span)) : 0, skipped && maxLanes ? 1 : 0);
+    const more = skipped && maxLanes ? tr("+{n} more", {n:skipped}) : "";
     // vertical layout, bottom up: lanes, hours, rain, then the curve
     const rainMax = Math.max(...rows.map(r => r.pp || 0)), hasRain = rainMax >= 10;
     const laneTop = H - bottom - usedLanes * laneH + (usedLanes ? 2 : 0);
@@ -227,19 +239,30 @@ viewTile("nexthours", {
     const hourLabel = i => i === 0 ? tr("Now") : new Date(rows[i].t).toLocaleTimeString([], {hour:"numeric"}).replace(" ", "").toLowerCase();
     c.textAlign = "center";
     const tickXs = [];
+    const tempAt = ms => { const f = (ms - rows[0].t) / 3600e3, i = Math.max(0, Math.min(n - 2, Math.floor(f))), u = Math.max(0, Math.min(1, f - i)); return temps[i] + (temps[i + 1] - temps[i]) * u; };
+    const markers = evs.map(p => { const r = (quiet ? 6 : 7.5) + 2; return {x:p.x - r, y:Y(tempAt(p.ms)) - r, w:2 * r, h:2 * r}; }), labels = [];
+    const hit = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+    const free = rc => !markers.some(m => hit(rc, m)) && !labels.some(m => hit(rc, m));
     rows.forEach((r, i) => {
       if (i % STR) return;
-      const x = Math.max(20, Math.min(W - 20, X(i)));
-      c.fillStyle = TX; c.font = (compact ? "600 18px " : "600 20px ") + FONT; c.fillText(Math.round(r.temp) + "°", x, Y(r.temp) - (quiet ? 12 : 14));
-      if (icons && LOOK.mode !== "none"){      // Hybrid's weather: line icons (a pale color emoji would vanish on a light tile), colored by the Icons setting
-        const m = ICONLIB.find(wx(r.code, !r.day).g);
-        if (m){
-          c.save(); c.translate(x - 12, Y(r.temp) - 66); c.scale(1, 1);
-          c.strokeStyle = LOOK.mode === "accent" ? ACC : LOOK.mode === "color" && ICONLIB.color(m, !darkCard) || TX; c.lineWidth = ICONLIB.stroke; c.lineCap = "round"; c.lineJoin = "round";
-          ICONLIB.PATHS[m[0]].forEach(d => c.stroke(new Path2D(d))); c.restore();
+      const x = Math.max(20, Math.min(W - 20, X(i))), yy = Y(r.temp);
+      c.font = (compact ? "600 18px " : "600 20px ") + FONT; const tw = c.measureText(Math.round(r.temp) + "°").width + 4, fh = compact ? 20 : 22;
+      // the temperature sits above its point; if an event marker is there it goes below, and if that is taken too it is left out (the event matters more)
+      const above = {x:x - tw / 2, y:yy - (quiet ? 12 : 14) - fh + 4, w:tw, h:fh}, below = {x:x - tw / 2, y:yy + 9, w:tw, h:fh};
+      let rc = null, up = true;
+      if (free(above)) rc = above; else if (yy + 9 + fh <= plotB + 6 && free(below)){ rc = below; up = false; }
+      if (rc){
+        labels.push(rc); c.fillStyle = TX; c.fillText(Math.round(r.temp) + "°", x, rc.y + fh - 4);
+        if (icons && LOOK.mode !== "none"){      // Hybrid's weather: line icons (a pale color emoji would vanish on a light tile), colored by the Icons setting
+          const m = ICONLIB.find(wx(r.code, !r.day).g), ir = {x:x - 12, y:up ? rc.y - 28 : yy - 38, w:24, h:24};
+          if (m && free(ir)){
+            labels.push(ir); c.save(); c.translate(ir.x, ir.y);
+            c.strokeStyle = LOOK.mode === "accent" ? ACC : LOOK.mode === "color" && ICONLIB.color(m, !darkCard) || TX; c.lineWidth = ICONLIB.stroke; c.lineCap = "round"; c.lineJoin = "round";
+            ICONLIB.PATHS[m[0]].forEach(d => c.stroke(new Path2D(d))); c.restore();
+          }
         }
       }
-      c.fillStyle = quiet ? ACC : TX; c.beginPath(); c.arc(X(i), Y(r.temp), quiet ? 4 : 5.5, 0, 7); c.fill();
+      c.fillStyle = quiet ? ACC : TX; c.beginPath(); c.arc(X(i), yy, quiet ? 4 : 5.5, 0, 7); c.fill();
       tickXs.push([x, hourLabel(i)]);
     });
     // sunrise and sunset: a dashed line and the time in the hours row (the hour label it would sit on gives way)
@@ -263,7 +286,6 @@ viewTile("nexthours", {
     suns.forEach(s => { c.fillStyle = TX; c.font = "600 15px " + FONT;      // the line carries the sun's color; its time is in the text color so it reads on any tile
      c.fillText(s.txt, Math.max(s.w / 2 + 4, Math.min(W - s.w / 2 - 4, s.x)), axisY + 20); });
     // events
-    const tempAt = ms => { const f = (ms - rows[0].t) / 3600e3, i = Math.max(0, Math.min(n - 2, Math.floor(f))), u = Math.max(0, Math.min(1, f - i)); return temps[i] + (temps[i + 1] - temps[i]) * u; };
     evs.forEach(p => {
       const ec = /^#[0-9a-f]{6}$/i.test(p.e.color || "") ? p.e.color : ACC, cy = Y(tempAt(p.ms)), chip = chips.find(k => k.p === p);
       if (chip){
@@ -272,16 +294,18 @@ viewTile("nexthours", {
       c.fillStyle = ec; c.strokeStyle = TX; c.lineWidth = 2.5; c.beginPath(); c.arc(p.x, cy, quiet ? 6 : 7.5, 0, 7); c.fill(); c.stroke();
     });
     chips.forEach(k => {
-      const y = laneTop + k.li * laneH, ec = k.ec || ACC, h = 27;
+      const y = laneTop + k.li * laneH, ec = k.ec || ACC, h = k.span === 2 ? laneH + 14 : 27;
       if (!quiet){
         c.fillStyle = rgba(TX, .10); c.beginPath(); c.roundRect ? c.roundRect(k.x, y, k.w, h, 9) : c.rect(k.x, y, k.w, h); c.fill();
         c.fillStyle = ec; c.beginPath(); c.roundRect ? c.roundRect(k.x, y, 6, h, [9, 0, 0, 9]) : c.rect(k.x, y, 6, h); c.fill();
-      } else { c.fillStyle = ec; c.strokeStyle = rgba(TX, .6); c.lineWidth = 1.5; c.beginPath(); c.arc(k.x + 7, y + h / 2, 5, 0, 7); c.fill(); c.stroke(); }
-      c.fillStyle = TX; c.font = "600 16px " + FONT; c.textAlign = "left"; c.fillText(k.label, k.x + (quiet ? 18 : 14), y + 19);
+      } else { c.fillStyle = ec; c.strokeStyle = rgba(TX, .6); c.lineWidth = 1.5; c.beginPath(); c.arc(k.x + 7, y + 14, 5, 0, 7); c.fill(); c.stroke(); }
+      c.fillStyle = TX; c.font = "600 16px " + FONT; c.textAlign = "left";
+      k.lines.forEach((t, q) => c.fillText(t, k.x + (quiet ? 18 : 14), y + 19 + q * 18));
+      k.rect = {x:k.x, y, w:k.w, h};
     });
+    this.hits = {W, H, labels, markers, chips:chips.map(k => ({rect:k.rect, text:k.lines.join(" "), full:shortTime(new Date(k.p.ms)) + " " + k.p.e.summary})), skipped, more:!!more};
     if (more){
-      const li = 0; c.font = "600 15px " + FONT; const w = c.measureText(more).width, x = W - 8 - w;
-      if (!(lanes[li] || []).some(b => x < b.x + b.w + 8)){ c.fillStyle = DIM; c.textAlign = "left"; c.fillText(more, x, laneTop + 19); }
+      c.font = "600 15px " + FONT; c.fillStyle = DIM; c.textAlign = "right"; c.fillText(more, W - 8, laneTop + 19);      // lane 1 keeps room for the count
     }
     if (ovh !== this.ovhT){ this.ovhT = ovh; this.drawThemed(quiet); }      // the summary's height decides where the chart starts
   },

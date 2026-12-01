@@ -27,6 +27,7 @@ const inH = (h, m) => new Date(Date.now() + (h * 60 + (m || 0)) * 60e3).toISOStr
 const NH = {
   "nh-busy": () => [{ summary: "Pick up the kids", start: inH(1, 10), color: "#ffd166" }, { summary: "Soccer practice", start: inH(2, 0), color: "#3ba55d" }, { summary: "Parent-teacher conference with Ms. Alvarez about the spring reading program", start: inH(3, 30), color: "#7cb7ff" },
     { summary: "Dinner with the Parks", start: inH(5, 0), color: "#ff8a5c" }, { summary: "Book club", start: inH(5, 40) }, { summary: "Call Mom", start: inH(9, 0), color: "#c792ea" }, { summary: "Trash out", start: inH(11, 30), color: "#3ba55d" }],
+  "nh-aligned": () => [2, 4, 6, 8, 10, 13].map((h, i) => ({ summary: ["Dentist", "Piano lesson with Mr. Okafor at the community music school", "Swim", "Dinner with the Parks", "Parent-teacher conference with Ms. Alvarez about the spring reading program", "Trash"][i], start: inH(h, i % 2 ? 0 : 3), color: i % 2 ? "#3ba55d" : "#ffd166" })),
   "nh-none": () => [],
 };
 const SCEN = process.env.SCEN ? process.env.SCEN.split(",") : Object.keys(NE).concat(Object.keys(AG), Object.keys(NH));

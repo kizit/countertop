@@ -24,6 +24,7 @@ async function main() {
           const inH = (h, mm) => new Date(Date.now() + (h * 60 + (mm || 0)) * 60e3).toISOString();
           const sets = {
             none: [],
+            aligned: [2, 4, 6, 8, 10, 13].map((h, i) => ({ summary: ["Dentist", "Piano lesson with Mr. Okafor at the community music school", "Swim", "Dinner with the Parks", "Parent-teacher conference with Ms. Alvarez about the spring reading program", "Trash"][i], start: inH(h, i % 2 ? 0 : 3), color: i % 2 ? "#3ba55d" : "#ffd166" })),
             busy: [{ summary: "Pick up the kids", start: inH(1, 10), color: "#ffd166" }, { summary: "Soccer practice", start: inH(2), color: "#3ba55d" }, { summary: "Parent-teacher conference with Ms. Alvarez about the spring reading program", start: inH(3, 30), color: "#7cb7ff" }, { summary: "Dinner", start: inH(5) }, { summary: "Book club", start: inH(5, 40), color: "#c792ea" }],
           };
           const ratio = (a, b) => { const l = c => { const v = c.map(x => { x /= 255; return x <= .03928 ? x / 12.92 : Math.pow((x + .055) / 1.055, 2.4); }); return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]; }; const x = l(a), y = l(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
@@ -42,6 +43,7 @@ async function main() {
             out[fam + "/" + sn] = { style: styleOf(m), themed: c.classList.contains("nh-th"), over: c.scrollHeight > c.clientHeight + 1 || c.scrollWidth > c.clientWidth + 1,
               text: worst(getComputedStyle(c).getPropertyValue("--text") || "#fff"), dim: worst(getComputedStyle(c).getPropertyValue("--text-dim") || "#fff"),
               info: worst(getComputedStyle(c).getPropertyValue("--info")),
+              hits: c._v && c._v.hits ? JSON.parse(JSON.stringify(c._v.hits)) : null,
               sum: c.querySelector(".gs").textContent };
           }
           m.s.style = "Quiet"; THEMEV.tileStyle = "Standard"; render(m.id); out.explicit = styleOf(m);
@@ -49,7 +51,7 @@ async function main() {
         }, theme.replace("&theme=", ""));
         const tag = (theme || "dark") + " " + shape;
         assert.equal(r.explicit, "Quiet", tag + ": an explicit style wins");
-        for (const sc of ["none", "busy"]) {
+        for (const sc of ["none", "busy", "aligned"]) {
           assert.equal(r["Standard/" + sc].style, "Classic", tag); assert.equal(r["Standard/" + sc].themed, false, tag + ": Classic keeps its dark stage");
           assert.equal(r["Editorial/" + sc].style, "Quiet", tag); assert.equal(r["Instrument/" + sc].style, "Hybrid", tag);
           for (const f of ["Editorial", "Instrument"]) {
@@ -59,6 +61,15 @@ async function main() {
             assert.ok(x.text >= 4.5, tag + " " + f + ": text contrast " + x.text.toFixed(2));
             assert.ok(x.dim >= 4.5, tag + " " + f + ": dim text contrast " + x.dim.toFixed(2));
             for (const k of ["info"]) assert.ok(x[k] >= 4.5, tag + " " + f + ": " + k + " label contrast " + x[k].toFixed(2));
+            const h = x.hits; assert.ok(h, tag + " " + f + ": drew");
+            const hit = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+            for (const l of h.labels) for (const m of h.markers) assert.ok(!hit(l, m), tag + " " + f + " " + sc + ": a temperature or icon sits under an event marker");
+            h.chips.forEach((k, i) => {
+              assert.equal(k.text, k.full, tag + " " + f + " " + sc + ": an event title is shown whole (possibly on two lines), never cut");
+              assert.ok(k.rect.x >= 0 && k.rect.x + k.rect.w <= h.W && k.rect.y >= 0 && k.rect.y + k.rect.h <= h.H, tag + " " + f + " " + sc + ": a chip stays inside the box");
+              h.chips.slice(i + 1).forEach(o => assert.ok(!hit(k.rect, o.rect), tag + " " + f + " " + sc + ": two chips overlap"));
+            });
+            if (sc !== "none" && h.skipped) assert.ok(h.more, tag + " " + f + " " + sc + ": events left out are counted in +N more");
             assert.ok(x.sum && !/…/.test(x.sum), tag + " " + f + ": the summary is whole facts, never cut");
           }
         }

@@ -110,6 +110,8 @@ jobs:
               node tests/families-browser-check.js
               node tests/nextevent-styles-check.js
               node tests/clock-styles-check.js
+              node tests/weather-night-styles-check.js
+              node tests/sunmoon-styles-check.js
               node tests/box-look-browser-check.js
               node tests/box-editor-check.js
               node tests/stack-editor-check.js

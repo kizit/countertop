@@ -157,7 +157,7 @@ async function main() {
     // 7. the dots still switch at once, even while the box is held
     await page.mouse.move(box.x + 30, box.y + 30); await page.mouse.down(); await page.mouse.up();
     const before = (await state("s1")).cur;
-    await slot("s1").locator(".stkdots").click();
+    await slot("s1").locator(".stkstrip").click();
     assert.notEqual((await state("s1")).cur, before, "a tap on the dots switches now");
     console.log("✓ the dots switch right away");
 

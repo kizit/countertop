@@ -16,7 +16,7 @@ const SHAPES = { small: [8, 10], usual: null, large: [24, 20], wide: [24, 8], ta
 fs.mkdirSync(OUT, { recursive: true });
 (async () => {
   await runSuite("styles-shots", async ({ openContext, watchErrors, onCleanup }) => {
-    const data = makeDataDir("shots"); onCleanup(() => fs.rmSync(data, { recursive: true, force: true }));
+    const data = makeDataDir("shots", process.env.MODE === "Light" ? { setup(dir, cfg) { const L = cfg.modules.look.settings; L.use = ""; L.rules = []; L.bg = "Gradient"; L.gradient = "Mist"; L.mode = "Light"; L.fx = "Off"; } } : {}); onCleanup(() => fs.rmSync(data, { recursive: true, force: true }));
     const srv = await startServer(data); onCleanup(() => srv.stop());
     const ctx = await openContext({ base: srv.base, viewport: { width: 1920, height: 1080 }, useFixtures: true, label: "shots" });
     const page = await ctx.newPage(); const errors = []; watchErrors(page, errors, { prefix: "shots" });
@@ -27,16 +27,15 @@ fs.mkdirSync(OUT, { recursive: true });
       await page.goto(srv.base + "/dash/content?preview=1&solo=" + type + (sz0 ? "&w=" + sz0[0] + "&h=" + sz0[1] : "") + "&still=1", { waitUntil: "load" });
       await until(() => page.evaluate(() => typeof MODULES === "object" && Object.keys(MODULES).length && document.querySelector("[data-type]:not(.tc)")?.clientWidth), type, 10000);
       await page.waitForTimeout(300);
-      const info = await page.evaluate(async ([fam, type, evs, mode]) => {
+      const info = await page.evaluate(async ([fam, type, evs]) => {
         if (evs) STATE.events = JSON.parse(evs).map(e => Object.assign(e, { cal: "x" })).filter(e => !isNaN(evDate(e)));
-        if (mode) { S("look").mode = mode; themeApply(); document.querySelectorAll("#skyB, .sky, canvas").forEach(e => e.style.display = "none"); document.body.style.background = "linear-gradient(160deg,#e6ecf3,#b9c6d6)"; }
         THEMEV.tileStyle = fam; document.documentElement.dataset.family = fam.toLowerCase();
-        const m = Object.values(MODULES).find(x => x.type === type); render(m.id); await new Promise(r => setTimeout(r, 250));
+        const m = Object.values(MODULES).find(x => x.type === type); render(m.id); await new Promise(r => setTimeout(r, 150)); render(m.id); await new Promise(r => setTimeout(r, 150));      // drawn twice: the second is the next tick
         const c = document.querySelector("[data-type=" + type + "]:not(.tc)"), r = c.getBoundingClientRect();
         const rows = c.querySelectorAll(".fr").length, over = c.scrollHeight > c.clientHeight + 1 || c.scrollWidth > c.clientWidth + 1;
         const vis = [...c.querySelectorAll(".fr")].filter(e => { const b = e.getBoundingClientRect(); return b.width > 0 && b.height > 0 && b.bottom <= r.bottom + 1 && b.right <= r.right + 1; }).length;
         return { style: styleOf(m), box: Math.round(r.width) + "x" + Math.round(r.height), rows, vis, over, cls: c.className };
-      }, [fam, type, sc ? JSON.stringify(NE[sc]()) : "", process.env.MODE || ""]);
+      }, [fam, type, sc ? JSON.stringify(NE[sc]()) : ""]);
       const el = await page.$("[data-type=" + type + "]:not(.tc)");
       await el.screenshot({ path: path.join(OUT, type + (sc ? "-" + sc : "") + "-" + shape + "-" + fam.toLowerCase() + ".png") });
       report.push([type, sc, shape, fam, JSON.stringify(info)].join(" | "));

@@ -19,7 +19,7 @@ Tile("clock", {
   css:`.dz .ap{font-size:.4em;margin-left:.15em;opacity:.85}
     .dz .ss{font-size:.45em;opacity:.75}
     .m-clock.cs-edition,.m-clock.cs-dots{zoom:1;height:100%;width:100%;overflow:hidden}
-    .ed{height:100%;display:flex;flex-direction:column;justify-content:space-between;gap:calc(var(--S,16px) * .5);min-height:0;min-width:0}
+    .ed{height:100%;box-sizing:border-box;padding:0 6px;display:flex;flex-direction:column;justify-content:space-between;gap:calc(var(--S,16px) * .5);min-height:0;min-width:0}
     .ed .rl{flex:0 0 auto;border-top:3px double var(--fg2);opacity:.75}
     .ed .t{font-size:var(--T,100px);font-weight:300;letter-spacing:-.01em;line-height:.95;flex:0 0 auto;text-align:center;white-space:nowrap}
     .ed .t .ap{font-size:.3em;font-style:italic;margin-left:.2em;letter-spacing:0;opacity:.9}
@@ -39,7 +39,7 @@ Tile("clock", {
     .ed.tall .t .sep{display:none}
     .ed.tall .t .mm{border-top:3px double var(--fg2);padding-top:.04em;margin-top:.04em}
     .ed.tall .t .ap,.ed.tall .t .ss{font-size:.22em;margin:.3em 0 0}
-    .cs-dots .dm{height:100%;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:calc(var(--S,16px) * .6);min-height:0}
+    .cs-dots .dm{height:100%;box-sizing:border-box;padding:0 6px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:calc(var(--S,16px) * .6);min-height:0}
     .cs-dots .dm .mx{flex:0 0 auto;display:block}
     .cs-dots .dm .dt{font-size:var(--S,16px);letter-spacing:.14em;text-transform:uppercase;color:var(--fg2);text-align:center;line-height:1.25;font-family:var(--mono,"JetBrains Mono",ui-monospace,monospace)}
     .cs-dots .dm .gr{font-size:calc(var(--S,16px) * .95);color:var(--fg2);text-align:center;line-height:1.25}
@@ -132,7 +132,7 @@ Tile("clock", {
           '<div class="dt" data-part="date">' + esc(x.date) + '</div><div class="gr">' + x.more + '</div><div class="c" data-part="count">' + esc(x.count) + '</div></div></div>';
         el.firstChild.style.cssText = "width:" + W + "px;height:" + H + "px";
         const dm = el.querySelector(".dm");
-        return dm.scrollHeight <= dm.clientHeight + 1 && dm.scrollWidth <= dm.clientWidth + 1;
+        return !this.sticksOut(dm);
       };
       const Sof = p => Math.max(12, Math.min(p * 1.5, 36));
       const best = [], tallish = W < H * 1.05;      // a box taller than wide stacks hours over minutes; otherwise one line of dots
@@ -160,12 +160,27 @@ Tile("clock", {
   },
   // Edition and Dot matrix build their own markup and size themselves to the box (the box's shape picks the arrangement).
   // They redraw only when their text or the box changed. `fits(x)` is true when the layout at size x fits the box without cutting anything.
+  // true when something drawn in `root` sticks out of it, or the time sticks out of the space it was given (overflow that scrolling can't see, like text pushed past the top)
+  sticksOut(root){
+    const R = root.getBoundingClientRect();
+    const out = (e, B) => { const r = e.getBoundingClientRect(); return r.width > 0 && (r.top < B.top - 1 || r.bottom > B.bottom + 1 || r.left < B.left - 1 || r.right > B.right + 1); };
+    const t = root.querySelector(".t"), mid = root.querySelector(".mid");
+    return root.scrollHeight > root.clientHeight + 1 || root.scrollWidth > root.clientWidth + 1 || [...root.querySelectorAll(".t, .mx, .dt, .gr, .c")].some(e => getComputedStyle(e).display !== "none" && out(e, R)) || !!(t && mid && out(t, mid.getBoundingClientRect()));
+  },
   sized(el, cls, key, build, fit){
     if (el.style.zoom){ el.style.zoom = ""; el._fit = null; }      // these styles fit the box themselves; a zoom left from another style would size them wrongly
     const W = el.clientWidth, H = el.clientHeight, sig = key + "|" + W + "x" + H + "|" + FITGEN;      // FITGEN: a theme's font arrived, so the text is wider or taller now
-    if (el._sig === sig && el.querySelector("." + cls)) return true;
+    if (document.fonts && document.fonts.status === "loading" && el._fw !== sig){      // a font still on its way changes the text's width: draw again once it is here (once for each size and text)
+      el._fw = sig; document.fonts.ready.then(() => setTimeout(() => { el._sig = null; render(this.id); }, 50));
+    }
+    const root = el.querySelector("." + cls);
+    if (el._sig === sig && root && !this.sticksOut(root)) return true;      // looked at again each tick: a font or emoji arriving late can change how tall the text is
     const ok = fit(W, H, build);
-    if (ok) el._sig = sig;
+    if (ok){
+      el._sig = sig;
+      clearTimeout(el._re);      // an emoji or font that arrives just after the first draw: look again shortly, and draw again only if something sticks out
+      el._re = setTimeout(() => { const r = el.querySelector("." + cls); if (r && this.sticksOut(r)){ el._sig = null; render(this.id); } }, 400);
+    }
     return ok;
   },
   edition(el, d){
@@ -184,7 +199,7 @@ Tile("clock", {
       el.innerHTML = html(mode);
       el.firstChild.style.cssText = "width:" + W + "px;height:" + H + "px";
       const ed = el.querySelector(".ed"), t = ed.querySelector(".t"), set = (T, S) => { ed.style.setProperty("--T", T.toFixed(1) + "px"); ed.style.setProperty("--S", S.toFixed(1) + "px"); };
-      const over = () => ed.scrollHeight > ed.clientHeight + 1 || ed.scrollWidth > ed.clientWidth + 1 || t.scrollWidth > ed.clientWidth + 1;
+      const over = () => this.sticksOut(ed);
       const Sof = T => mode === "wide" ? Math.max(12, Math.min(H * .125, T * .24, 28)) : Math.max(12, Math.min(T * .18, 28));
       set(100, 16); const tw = t.offsetWidth / 100 || 3.5;
       const hi = Math.min((mode === "wide" ? W * .55 : W) / tw, H * 2, 520);

@@ -22,7 +22,7 @@ async function main() {
       out[shape] = await page.evaluate(async () => {
         const m = Object.values(MODULES).find(x => x.type === "clock"), r = {};
         const draw = async fam => {
-          THEMEV.tileStyle = fam; document.documentElement.dataset.family = fam.toLowerCase(); render(m.id); await new Promise(res => setTimeout(res, 200));
+          THEMEV.tileStyle = fam; document.documentElement.dataset.family = fam.toLowerCase(); render(m.id); await new Promise(res => setTimeout(res, 150)); render(m.id); await new Promise(res => setTimeout(res, 100));      // the second draw is the next tick: it settles anything that arrived late (an emoji font)
           const c = document.querySelector("[data-type=clock]:not(.tc)"), root = c.querySelector(".ed, .dm");
           const over = e => e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1;
           return { style: styleOf(m), html: c.innerHTML, text: c.textContent, over: root ? over(root) : over(c), cls: (c.querySelector(".m-clock") || {}).className || "", svg: !!c.querySelector("svg.mx"), label: (c.querySelector("svg.mx") || { getAttribute: () => "" }).getAttribute("aria-label"), box: c.clientWidth + "x" + c.clientHeight };

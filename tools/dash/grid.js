@@ -396,15 +396,19 @@ function stackNav(d, sl, L){
   d.insertAdjacentHTML("beforeend", '<div class="stkhold" aria-hidden="true"></div>' +
     '<div class="stkstrip" role="button" tabindex="0" aria-haspopup="dialog"><div class="stkdots" aria-hidden="true">' + L.map(() => "<i></i>").join("") + '</div></div>' +
     '<button type="button" class="stkchoose">' + esc(tr("Choose tile")) + '</button><div class="stk-sr" aria-live="polite" role="status"></div>');
-  const st = d.querySelector(".stkstrip"); let timer, down = false, fired = false, sx = 0, sy = 0;
+  const st = d.querySelector(".stkstrip"); let timer, down = false, fired = false, sx = 0, sy = 0, t0 = 0;
   st.addEventListener("pointerdown", e => {
     if (EDIT.on || e.button) return;
-    down = true; fired = false; sx = e.clientX; sy = e.clientY; try{ st.setPointerCapture(e.pointerId); }catch(_){}
+    t0 = performance.now(); down = true; fired = false; sx = e.clientX; sy = e.clientY; try{ st.setPointerCapture(e.pointerId); }catch(_){}
     timer = setTimeout(() => { if (down){ fired = true; stackSheet(d, true); } }, 500);
   });
   // sliding away from the strip cancels both the tap and the hold
   st.addEventListener("pointermove", e => { if (down && Math.hypot(e.clientX - sx, e.clientY - sy) > 30){ down = false; fired = true; clearTimeout(timer); } });
-  st.addEventListener("pointerup", () => { const was = down; down = false; clearTimeout(timer); if (was && !fired) stackStep(d, 1); });
+  st.addEventListener("pointerup", () => {
+    const was = down; down = false; clearTimeout(timer);
+    // a press that lasted half a second is a hold even if a busy screen ran the timer late
+    if (was && !fired){ if (performance.now() - t0 >= 500) stackSheet(d, true); else stackStep(d, 1); }
+  });
   st.addEventListener("pointercancel", () => { down = false; clearTimeout(timer); });
   st.addEventListener("contextmenu", e => { e.preventDefault(); if (!fired && !EDIT.on) stackSheet(d, true); });
   // a click that no pointer made (a script, an assistive tool) is a tap

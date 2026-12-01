@@ -399,10 +399,11 @@ function stackNav(d, sl, L){
   const dots = document.createElement("div"); dots.className = "stkdots"; dots.setAttribute("role", "group"); dots.setAttribute("aria-label", tr("Tiles in this box"));
   dots.innerHTML = L.map(id => '<button type="button" class="stkd" data-id="' + esc(id) + '" aria-label="' + esc(stkName(id)) + '" tabindex="-1"><i></i></button>').join("");
   const more = document.createElement("button"); more.type = "button"; more.className = "stkmore"; more.setAttribute("aria-haspopup", "true"); more.setAttribute("aria-expanded", "false"); more.innerHTML = '<span class="stkcnt"></span>';
+  const hold = document.createElement("button"); hold.type = "button"; hold.className = "stkhold"; hold.hidden = true; hold.innerHTML = '<span class="stkt"></span>';
   const pill = document.createElement("div"); pill.className = "stkpill";
   pill.innerHTML = '<button type="button" class="stkname-b" aria-haspopup="true" aria-expanded="false"><b class="stkal" hidden></b><span class="stknm"></span><span class="stkcar" aria-hidden="true">▾</span></button>' +
     '<span class="stkwhy"></span><button type="button" class="stkauto-b" hidden><span>' + esc(tr("Auto")) + '</span> <span class="stkt"></span></button>';
-  nav.append(dots, more, pill);
+  nav.append(dots, more, hold, pill);
   const list = document.createElement("div"); list.className = "stklist"; list.setAttribute("role", "group"); list.setAttribute("aria-label", tr("Tiles in this box")); list.hidden = true;
   const sr = document.createElement("div"); sr.className = "stk-sr"; sr.setAttribute("aria-live", "polite"); sr.setAttribute("role", "status");
   d.append(nav, list, sr);
@@ -429,6 +430,7 @@ function stackNav(d, sl, L){
     e.stopPropagation();
     if (e.target.closest(".stkauto-b")){ stackAuto(d); idle(); }
     else if (e.target.closest(".stkname-b, .stkmore")) stackList(d, list.hidden);
+    else if (e.target.closest(".stkhold")) idle();      // the small countdown of a held pick opens the controls again
   });
   list.addEventListener("click", e => {
     e.stopPropagation();
@@ -467,9 +469,22 @@ function stackMenu(d, s, ids, r){
     list.innerHTML = (manual || head ? '<div class="stkmh"><span class="stkmt"></span>' + (manual ? '<button type="button" class="stkmenu-auto">' + esc(tr("Auto")) + '</button>' : "") + '</div>' : "") +
       ids.map(id => { const tg = stkTags(s, ids, id, r.id); return '<button type="button" data-id="' + esc(id) + '"' + (id === r.id ? ' aria-current="true"' : "") + (tileHas(id) ? "" : ' class="quiet"') + '>' +
         '<span class="stkrn">' + esc(stkName(id)) + '</span>' + (tg.length ? '<small>' + esc(tg.join(" · ")) + '</small>' : "") + '</button>'; }).join("");
+    stackPlace(d);
     if (fid){ const b = list.querySelector('[data-id="' + fid + '"]'); if (b) b.focus(); }
   }
   const mt = list.querySelector(".stkmt"); if (mt && mt.textContent !== head) mt.textContent = head;
+}
+// the menu opens below the control, or above it near the bottom of the screen, and is wider than a narrow box when the screen has room
+function stackPlace(d){
+  const list = d.querySelector(".stklist"); if (!list || list.hidden) return;
+  const R = d.getBoundingClientRect(), vw = window.innerWidth, vh = window.innerHeight, M = 8, W = Math.min(vw - 2 * M, R.width >= 380 ? 320 : 280);
+  list.style.width = W + "px"; list.style.maxHeight = "none"; list.style.top = "50px"; list.style.bottom = "auto"; list.style.right = "4px";
+  const H = list.scrollHeight + 2, edge = R.right - 4, left = edge - W;
+  const shift = left < M ? M - left : edge > vw - M ? vw - M - edge : 0;
+  list.style.right = (4 - shift) + "px";
+  const below = vh - (R.top + 50) - M, above = R.top - 4 - M;
+  if (H <= below || below >= above){ list.style.maxHeight = Math.max(120, below) + "px"; }
+  else { list.style.top = "auto"; list.style.bottom = (R.height + 4) + "px"; list.style.maxHeight = Math.max(120, above) + "px"; }
 }
 function stackList(d, open){
   const list = d.querySelector(".stklist"); if (!list) return;
@@ -506,8 +521,14 @@ function stackChip(d, s, ids, r){
   if (open && d._listUntil && now > d._listUntil) stackList(d, false);
   // a takeover (or the end of one, or an alert starting to wait) is announced politely and reveals the pill by itself
   const key = r.id + "|" + r.why + "|" + (r.alert ? 1 : 0);
-  if (d._said === undefined) d._said = key;
-  else if (d._said !== key){
+  const fresh = d._said === undefined;
+  if (fresh) d._said = key;
+  // a takeover or waiting alert that is already there when the page loads is explained the same way as one that arrives later
+  if (fresh && (r.why === "urgent" || r.why === "window" || r.alert)){
+    d._chipAt = now + 5000;
+    const sr = d.querySelector(".stk-sr");
+    if (sr) sr.textContent = r.alert && r.why !== "urgent" && r.why !== "window" ? waiting.map(stkName).join(", ") + ": " + tr("Alert waiting") : name + (why ? ": " + why : "");
+  } else if (!fresh && d._said !== key){
     const was = d._said.split("|"); d._said = key;
     const takeover = r.why === "urgent" || r.why === "window", ended = was[1] === "urgent" || was[1] === "window", newAlert = r.alert && was[2] !== "1";
     if (takeover || ended || newAlert){
@@ -516,18 +537,24 @@ function stackChip(d, s, ids, r){
       if (sr) sr.textContent = newAlert && !takeover ? waiting.map(stkName).join(", ") + ": " + tr("Alert waiting") : name + (why ? ": " + why : "");
     }
   }
-  const show = manual || open || kb || (d._chipAt || 0) > now;
+  // the pill is there while someone is using it; a held pick then shrinks to a small countdown so it does not sit over the tile's title
+  const show = open || kb || (d._chipAt || 0) > now;
   pill.classList.toggle("on", show && !compact); pill.inert = !(show && !compact);
-  more.classList.toggle("on", show); d.classList.toggle("stk-chipon", show);
+  more.classList.toggle("on", show || manual); d.classList.toggle("stk-chipon", show);
+  const hb = nav.querySelector(".stkhold"); hb.hidden = !(manual && !show && !compact);
   const set = (el, t) => { if (el && el.textContent !== t) el.textContent = t; };
   set(pill.querySelector(".stknm"), name); set(pill.querySelector(".stkwhy"), why);
   const al = pill.querySelector(".stkal"); al.hidden = !r.alert;
   const tb = pill.querySelector(".stkname-b"); tb.setAttribute("aria-label", tr("{name}. Choose a tile", {name}) + (r.alert ? ". " + why : ""));
   const ab = pill.querySelector(".stkauto-b"); ab.hidden = !manual; set(ab.querySelector(".stkt"), manual ? stkClock(left) : "");
   ab.setAttribute("aria-label", manual ? tr("Back to Auto, in {t}", {t:stkClock(left)}) : tr("Auto"));
-  const i = ids.indexOf(r.id);
-  set(more.querySelector(".stkcnt"), (i + 1) + "/" + ids.length);
-  more.setAttribute("aria-label", tr("{name}, tile {i} of {n}. Choose a tile", {name, i:i + 1, n:ids.length}) + (r.alert ? ". " + why : ""));
+  set(hb.querySelector(".stkt"), manual ? stkClock(left) : "");
+  hb.setAttribute("aria-label", manual ? tr("Auto in {t}. Show controls", {t:stkClock(left)}) : "");
+  // the compact button says more than the position: the countdown of a held pick, a takeover, or that the box is empty
+  const i = ids.indexOf(r.id), take = r.why === "urgent" || r.why === "window", tx = manual ? stkClock(left) : !r.id ? tr("{n} tiles", {n:ids.length}) : (take ? "! " : "") + (i + 1) + "/" + ids.length;
+  more.classList.toggle("hold", manual); more.classList.toggle("take", take && !manual); more.classList.toggle("empty", !r.id);
+  set(more.querySelector(".stkcnt"), tx);
+  more.setAttribute("aria-label", (manual ? tr("Auto in {t}", {t:stkClock(left)}) + ". " : "") + (r.id ? tr("{name}, tile {i} of {n}. Choose a tile", {name, i:i + 1, n:ids.length}) : tr("Nothing showing, {n} tiles. Choose a tile", {n:ids.length})) + (take && !manual && why ? ". " + why : "") + (r.alert ? ". " + why : ""));
   pill.classList.toggle("alert", !!r.alert);
   stackMenu(d, s, ids, r);
 }

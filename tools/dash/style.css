@@ -364,11 +364,11 @@
   .slot.stack > [data-mod]{animation:stkin .6s ease}
   @keyframes stkin{from{opacity:0}to{opacity:1}}
   .stkdots{position:absolute;right:2px;top:2px;display:flex;align-items:center;z-index:3;cursor:pointer;border-radius:14px}
-  .stkd{width:44px;height:44px;padding:0;border:0;background:none;display:flex;align-items:center;justify-content:center;cursor:pointer;color:inherit;border-radius:14px}
+  .stkd{font:inherit;width:44px;height:44px;padding:0;border:0;background:none;display:flex;align-items:center;justify-content:center;cursor:pointer;color:inherit;border-radius:14px}
   .stkd:active{background:rgba(255,255,255,.08)}
   .stkd:focus-visible,.stkchip button:focus-visible,.stklist button:focus-visible{outline:2px solid var(--accent,#ffb84d);outline-offset:-2px}
   .stkd i{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.3)}
-  .stkd.on i{background:rgba(255,255,255,.85)}
+  .stkd i.on{background:rgba(255,255,255,.85)}
   .slot > .stkchip{position:absolute;top:2px;right:calc(2px + var(--sn,2) * 44px + 4px);height:44px;z-index:3;display:flex;align-items:center;gap:8px;max-width:calc(100% - var(--sn,2) * 44px - 16px);padding:0 6px 0 12px;border-radius:22px;background:rgba(0,0,0,.62);color:#fff;font-size:15px;line-height:1.1;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .35s}
   .slot > .stkchip.on{opacity:1;pointer-events:auto}
   .stkchip > span{overflow:hidden;text-overflow:ellipsis;min-width:0}
@@ -643,7 +643,7 @@
   /* page dots, the gear and the stack dots were white: they vanished on a light page or tile */
   html.light #dots i{background:rgba(0,0,0,.6)} html.light #dots i.on{background:var(--fg)}
   html.light #gear{color:var(--fg)}
-  html.light .stkd i{background:rgba(255,255,255,.6);box-shadow:0 0 0 1px rgba(0,0,0,.4)} html.light .stkd.on i{background:#fff}
+  html.light .stkd i{background:rgba(255,255,255,.6);box-shadow:0 0 0 1px rgba(0,0,0,.4)} html.light .stkd i.on{background:#fff}
   /* a mouse (Mac preview or desktop browser) keeps its pointer; the Echo's touch screen hides it */
   @media (pointer:fine){ html,body{cursor:default} }
   html.preview,html.preview body{cursor:default}

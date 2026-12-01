@@ -379,7 +379,7 @@ function stackTick(){
       portraitFlow(d.closest(".cgrid"));
     }
     const dots = d.querySelector(".stkdots");
-    if (dots) [...dots.children].forEach(x => { const on = x.dataset.id === cur; x.classList.toggle("on", on); if (on) x.setAttribute("aria-current", "true"); else x.removeAttribute("aria-current"); x.tabIndex = on || (!cur && x === dots.firstChild) ? 0 : -1; });
+    if (dots) [...dots.children].forEach(x => { const on = x.dataset.id === cur; x.classList.toggle("on", on); x.firstChild.classList.toggle("on", on); if (on) x.setAttribute("aria-current", "true"); else x.removeAttribute("aria-current"); x.tabIndex = on || (!cur && x === dots.firstChild) ? 0 : -1; });
     stackChip(d, s, ids, r);
   });
 }

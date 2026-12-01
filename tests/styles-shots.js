@@ -1,4 +1,4 @@
-// Renders Forecast, Countdown, Next event and Clock in each tile style family at several box shapes and saves screenshots (run by hand, not part of CI).
+// Renders Forecast, Countdown, Next event, Agenda, Month, Week ahead and Clock in each tile style family at several box shapes and saves screenshots (run by hand, not part of CI).
 // Usage: SHOTS_OUT=/some/dir node tests/styles-shots.js   (TYPES=clock,... picks tiles; MODE=Light draws on a light background)
 const fs = require("node:fs");
 const path = require("node:path");
@@ -22,12 +22,17 @@ const AG = {
   "ag-two": () => [{ summary: "Dentist", start: at(14), color: "#3ba55d" }, { summary: "Dinner with the Parks at the new Italian place downtown", start: at(18, 30), color: "#ff8a5c", rep: "every Fri" }],
   "ag-tmrw": () => [{ summary: "Trash day", start: at(31), color: "#3ba55d", rep: "every Thu" }, { summary: "Team meeting", start: at(33, 30), color: "#7cb7ff" }, { summary: "Pick up birthday cake from the bakery", start: at(40), color: "#ff8a5c" }, { summary: "Swim class", start: at(42, 15), color: "#c792ea" }],
 };
-const SCEN = process.env.SCEN ? process.env.SCEN.split(",") : Object.keys(NE).concat(Object.keys(AG));
+// Month and Week ahead: the demo calendars as they are, and a very busy stretch with long titles (today and the next days, plus a few more in the month)
+const day = (n, h, m) => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + n); return new Date(d.getTime() + (h * 60 + (m || 0)) * 60e3).toISOString(); };
+const CAL = {
+  "cal-busy": () => [].concat(...[0, 1, 2, 3, 4, 5, 6, 9, 12, 15, 18, 21].map((n, k) => ["School drop-off", "Parent-teacher conference with Ms. Alvarez", "Piano lesson", "Soccer practice at Riverside Park", "Dinner with the Parks", "Book club"].slice(0, 2 + (k % 5)).map((t, i) => ({ summary: t, start: day(n, 8 + i * 2, 15), color: ["#7cb7ff", "#ff8a5c", "#c792ea", "#3ba55d", "#ffd166", "#ff6b81"][(i + k) % 6] })))).concat([{ summary: "Picture day", start: day(0, 0).slice(0, 10), allDay: true, color: "#ffd166" }]),
+};
+const SCEN = process.env.SCEN ? process.env.SCEN.split(",") : Object.keys(NE).concat(Object.keys(AG), Object.keys(CAL));
 const SM = {
   day: () => { const n = Date.now(); return { current: { is_day: 1 }, daily: { sunrise: [new Date(n - 5 * 3600e3).toISOString(), new Date(n + 19 * 3600e3).toISOString()], sunset: [new Date(n + 4.4 * 3600e3).toISOString(), new Date(n + 28.4 * 3600e3).toISOString()] } }; },
   night: () => { const n = Date.now(); return { current: { is_day: 0 }, daily: { sunrise: [new Date(n - 14 * 3600e3).toISOString(), new Date(n + 6.25 * 3600e3).toISOString()], sunset: [new Date(n - 3 * 3600e3).toISOString(), new Date(n + 21 * 3600e3).toISOString()] } }; },
 };
-const TYPES = process.env.TYPES ? process.env.TYPES.split(",") : ["forecast", "countdown", "nextevent", "agenda", "sunmoon", "weather", "nightclock", "clock"];
+const TYPES = process.env.TYPES ? process.env.TYPES.split(",") : ["forecast", "countdown", "nextevent", "agenda", "sunmoon", "weather", "nightclock", "clock", "month", "week"];
 const SHAPES = { small: [8, 10], usual: null, large: [24, 20], wide: [24, 8], tall: [8, 24] };
 const THEME = process.env.THEME || "";
 fs.mkdirSync(OUT, { recursive: true });
@@ -41,9 +46,9 @@ fs.mkdirSync(OUT, { recursive: true });
     const report = [];
     const jobs = [];
     for (const type of TYPES) for (const [shape, sz0] of Object.entries(SHAPES)) {
-      const fams = type === "nightclock" ? ["Soft gray", "Red StandBy"] : type === "agenda" ? ["Standard", "Editorial", "Instrument", "Periods"] : ["Standard", "Editorial", "Instrument"];
+      const fams = type === "nightclock" ? ["Soft gray", "Red StandBy"] : type === "agenda" ? ["Standard", "Editorial", "Instrument", "Periods"] : type === "month" || type === "week" ? ["Standard", "Standard+new", "Editorial+new", "Instrument+new"] : ["Standard", "Editorial", "Instrument"];
       for (const fam of fams) {
-        const scs = type === "nextevent" ? SCEN.filter(x => NE[x]) : type === "agenda" ? SCEN.filter(x => AG[x]) : type === "sunmoon" ? Object.keys(SM) : [""];
+        const scs = type === "nextevent" ? SCEN.filter(x => NE[x]) : type === "agenda" ? SCEN.filter(x => AG[x]) : type === "month" || type === "week" ? [""].concat(SCEN.filter(x => CAL[x])) : type === "sunmoon" ? Object.keys(SM) : [""];
         for (const sc of scs) jobs.push([type, shape, sz0, fam, sc]);
       }
     }
@@ -56,13 +61,13 @@ fs.mkdirSync(OUT, { recursive: true });
         if (wx) STATE.wx = JSON.parse(wx);
         const m = Object.values(MODULES).find(x => x.type === type);
         if (type === "nightclock") { document.body.classList.add("night"); m.s.style = fam; }
-        else { const dp = fam === "Periods"; if (dp) fam = "Standard"; THEMEV.tileStyle = fam; document.documentElement.dataset.family = fam.toLowerCase(); if (m.s.style !== undefined || type === "agenda") m.s.style = dp ? "Day periods" : "Follow theme"; }      // "Periods" is Standard with Agenda set to Day periods (that style is picked, never followed)
+        else { const nw = fam.endsWith("+new"); if (nw) fam = fam.slice(0, -4); const dp = fam === "Periods"; if (dp) fam = "Standard"; THEMEV.tileStyle = fam; document.documentElement.dataset.family = fam.toLowerCase(); if (m.s.style !== undefined || type === "agenda") m.s.style = dp ? "Day periods" : nw ? (type === "month" ? "Clean grid" : "Today wash") : type === "month" || type === "week" ? "Classic" : "Follow theme"; }      // "Periods" is Standard with Agenda set to Day periods (that style is picked, never followed)
         render(m.id); await new Promise(r => setTimeout(r, 150)); render(m.id); await new Promise(r => setTimeout(r, 150));      // drawn twice: the second is the next tick
         const c = document.querySelector("[data-type=" + type + "]:not(.tc)"), r = c.getBoundingClientRect();
         const rows = c.querySelectorAll(".fr").length, over = c.scrollHeight > c.clientHeight + 1 || c.scrollWidth > c.clientWidth + 1;
         const vis = [...c.querySelectorAll(".fr")].filter(e => { const b = e.getBoundingClientRect(); return b.width > 0 && b.height > 0 && b.bottom <= r.bottom + 1 && b.right <= r.right + 1; }).length;
         return { style: styleOf(m), box: Math.round(r.width) + "x" + Math.round(r.height), rows, vis, over, cls: c.className };
-      }, [fam, type, sc && (type === "nextevent" || type === "agenda") ? JSON.stringify((NE[sc] || AG[sc])()) : "", type === "sunmoon" && sc ? JSON.stringify(SM[sc]()) : ""]);
+      }, [fam, type, sc && (type === "nextevent" || type === "agenda" || CAL[sc]) ? JSON.stringify((NE[sc] || AG[sc] || CAL[sc])()) : "", type === "sunmoon" && sc ? JSON.stringify(SM[sc]()) : ""]);
       const el = await page.$("[data-type=" + type + "]:not(.tc)");
       await el.screenshot({ path: path.join(OUT, type + (sc ? "-" + sc : "") + "-" + shape + "-" + fam.toLowerCase().replace(/\s+/g, "-") + ".png") });
       report.push([type, sc, shape, fam, JSON.stringify(info)].join(" | "));

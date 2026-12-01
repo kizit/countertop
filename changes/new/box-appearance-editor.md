@@ -1,0 +1,1 @@
+- **Edit a box's own look.** Select a box in the editor to choose its surface (including the new Accent fill), edge, title and title position, with strength, padding, content position, tint and accent color under More. Every choice starts at Theme, and Reset appearance puts the box back without changing its tiles' styles.

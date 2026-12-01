@@ -27,3 +27,15 @@ These three numbers are internal, and may change after testing on the device.
 ## Tiles that take turns
 
 Unchanged, except one optional setting: a tile flagged *only show when active or scheduled* is left out of the turns, and still shown by a takeover or a pick.
+
+## Moving around a box by hand
+
+A box with several tiles shows only its position dots along the bottom edge. The dots are one touch target, about 132 by 44 px, and have nothing to do with the tiles themselves, so a tile keeps all its own touches.
+
+- **Tap** the dots to show the next tile. After the last one it wraps to the first.
+- **Press and hold** the dots for about half a second to open the tile selector, a sheet in the middle of the screen. Letting go of a long press does not also change tile.
+- **Keyboard:** Tab to the dots, then Enter or Space for the next tile, the arrow keys for the previous and next, and Shift+Enter or the Menu key for the selector. A **Choose tile** button appears while the dots have focus, for opening the selector without a long press.
+
+A tile you pick is held (60 seconds in a context box, one turn in a box that takes turns) and a thin line along the bottom edge of the box runs out as the hold does. A dot turns to the theme's accent colour while an alert waits behind the pick. A takeover adds nothing to the box: the tile that takes over shows its own reason. Screen readers are told about a takeover or a waiting alert, also when it is already there as the page loads.
+
+The selector lists every tile in the box, with the full text wrapped: which one is showing now, which is the resting tile, which have an alert waiting and what it says, and which have nothing to show right now. **Auto** sits at the top of it while a pick is held. Picking a tile holds it and closes the sheet; Escape, Done or a tap outside closes it, and focus goes back to the dots.

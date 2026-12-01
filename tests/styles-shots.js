@@ -37,6 +37,7 @@ fs.mkdirSync(OUT, { recursive: true });
     const srv = await startServer(data); onCleanup(() => srv.stop());
     const ctx = await openContext({ base: srv.base, viewport: { width: 1920, height: 1080 }, useFixtures: true, label: "shots" });
     const page = await ctx.newPage(); const errors = []; watchErrors(page, errors, { prefix: "shots" });
+    if (process.env.SHOTS_AT) await page.clock.setFixedTime(new Date(new Date().setHours(...process.env.SHOTS_AT.split(":").map(Number), 0, 0)));      // pretend it is this time today (HH:MM), so Agenda scenes look the same on any run
     const report = [];
     const jobs = [];
     for (const type of TYPES) for (const [shape, sz0] of Object.entries(SHAPES)) {

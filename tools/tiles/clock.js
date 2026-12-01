@@ -3,8 +3,7 @@ Tile("clock", {
   title:"Clock", cat:"Time", card:false, every:1, size:[18, 6, 10, 4], feeds:["events"],
   desc:"The time and date. Pick a style, then change its font, size and color. Can add a greeting and countdowns to holidays.",
   settings:{
-    style:{look:true, type:"choice", label:"Style", choices:["Follow theme", "Classic", "Bold", "Serif", "Digital", "Rounded", "Stacked", "Minimal", "Edition", "Dot matrix"], default:"Follow theme", fam:{standard:"Classic", editorial:"Edition", instrument:"Dot matrix"}, preview:true,
-      help:"Edition: a newspaper masthead (the date between rules, the time in a serif). Dot matrix: the time in an LED dot grid. Both fill the box and follow the theme by default."},
+    style:{look:true, type:"choice", label:"Style", choices:["Follow theme", "Classic", "Bold", "Serif", "Digital", "Rounded", "Stacked", "Minimal", "Edition", "Dot matrix"], default:"Follow theme", fam:{standard:"Classic", editorial:"Edition", instrument:"Dot matrix"}, preview:true, help:"Edition: a newspaper masthead (the date between rules, the time in a serif). Dot matrix: the time in an LED dot grid. Both fill the box and follow the theme by default."},
     font:{look:true, type:"choice", label:"Font", choices:["Style default", "System", "Outfit", "Bebas Neue", "DM Serif Display", "Fraunces", "JetBrains Mono", "Nunito", "Space Grotesk"], default:"Style default"},
     size:{look:true, type:"int", label:"Text size (%)", min:60, max:160, default:100},
     align:{look:true, type:"choice", label:"Align", choices:["Left", "Center", "Right"], default:"Left"},

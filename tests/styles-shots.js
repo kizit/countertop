@@ -22,12 +22,21 @@ const AG = {
   "ag-two": () => [{ summary: "Dentist", start: at(14), color: "#3ba55d" }, { summary: "Dinner with the Parks at the new Italian place downtown", start: at(18, 30), color: "#ff8a5c", rep: "every Fri" }],
   "ag-tmrw": () => [{ summary: "Trash day", start: at(31), color: "#3ba55d", rep: "every Thu" }, { summary: "Team meeting", start: at(33, 30), color: "#7cb7ff" }, { summary: "Pick up birthday cake from the bakery", start: at(40), color: "#ff8a5c" }, { summary: "Swim class", start: at(42, 15), color: "#c792ea" }],
 };
-const SCEN = process.env.SCEN ? process.env.SCEN.split(",") : Object.keys(NE).concat(Object.keys(AG));
+// List: a short grocery list, a longer chore list with long items and sale tags, a busy list that cannot all fit, a daily checklist and an almost empty one
+const lst = (daily, texts, done) => ({ id: "groc", list: daily ? "Morning routine" : "Grocery", source: "local", daily, readonly: false, note: "", items: texts.map((t, i) => ({ id: "i" + i, text: t, done: (done || []).includes(i) })) });
+const LS = {
+  "ls-groc": () => lst(false, ["Milk", "Eggs", "Bread", "Coffee", "Bananas", "Pasta", "Olive oil"], [1, 4]),
+  "ls-long": () => lst(false, ["Whole wheat sandwich bread from the bakery on Main Street", "Light bulbs, 60 watt, soft white (pack of 4)", "Birthday card for Grandma", "Dish soap", "Printer paper and a new black ink cartridge for the office printer", "Batteries"], [2]),
+  "ls-busy": () => lst(false, Array.from({ length: 34 }, (_, i) => ["Apples", "Rice", "Yogurt", "Soap", "Paper towels", "Carrots", "Cereal", "Tea"][i % 8] + " " + (i + 1)), [0, 3, 9]),
+  "ls-daily": () => lst(true, ["Take vitamins", "Water the plants", "Walk the dog", "Pack lunches", "Empty the dishwasher", "Check the mail"], [0, 3]),
+  "ls-one": () => lst(false, ["Milk"], []),
+};
+const SCEN = process.env.SCEN ? process.env.SCEN.split(",") : Object.keys(NE).concat(Object.keys(AG), Object.keys(LS));
 const SM = {
   day: () => { const n = Date.now(); return { current: { is_day: 1 }, daily: { sunrise: [new Date(n - 5 * 3600e3).toISOString(), new Date(n + 19 * 3600e3).toISOString()], sunset: [new Date(n + 4.4 * 3600e3).toISOString(), new Date(n + 28.4 * 3600e3).toISOString()] } }; },
   night: () => { const n = Date.now(); return { current: { is_day: 0 }, daily: { sunrise: [new Date(n - 14 * 3600e3).toISOString(), new Date(n + 6.25 * 3600e3).toISOString()], sunset: [new Date(n - 3 * 3600e3).toISOString(), new Date(n + 21 * 3600e3).toISOString()] } }; },
 };
-const TYPES = process.env.TYPES ? process.env.TYPES.split(",") : ["forecast", "countdown", "nextevent", "agenda", "sunmoon", "weather", "nightclock", "clock"];
+const TYPES = process.env.TYPES ? process.env.TYPES.split(",") : ["forecast", "countdown", "nextevent", "agenda", "list", "sunmoon", "weather", "nightclock", "clock"];
 const SHAPES = { small: [8, 10], usual: null, large: [24, 20], wide: [24, 8], tall: [8, 24] };
 const THEME = process.env.THEME || "";
 fs.mkdirSync(OUT, { recursive: true });
@@ -43,7 +52,7 @@ fs.mkdirSync(OUT, { recursive: true });
     for (const type of TYPES) for (const [shape, sz0] of Object.entries(SHAPES)) {
       const fams = type === "nightclock" ? ["Soft gray", "Red StandBy"] : type === "agenda" ? ["Standard", "Editorial", "Instrument", "Periods"] : ["Standard", "Editorial", "Instrument"];
       for (const fam of fams) {
-        const scs = type === "nextevent" ? SCEN.filter(x => NE[x]) : type === "agenda" ? SCEN.filter(x => AG[x]) : type === "sunmoon" ? Object.keys(SM) : [""];
+        const scs = type === "nextevent" ? SCEN.filter(x => NE[x]) : type === "agenda" ? SCEN.filter(x => AG[x]) : type === "list" ? SCEN.filter(x => LS[x]) : type === "sunmoon" ? Object.keys(SM) : [""];
         for (const sc of scs) jobs.push([type, shape, sz0, fam, sc]);
       }
     }
@@ -52,8 +61,9 @@ fs.mkdirSync(OUT, { recursive: true });
       await until(() => page.evaluate(() => typeof MODULES === "object" && Object.keys(MODULES).length && document.querySelector("[data-type]:not(.tc)")?.clientWidth), type, 10000);
       await page.waitForTimeout(300);
       const info = await page.evaluate(async ([fam, type, evs, wx]) => {
-        if (evs) STATE.events = JSON.parse(evs).map(e => Object.assign(e, { cal: "x" })).filter(e => !isNaN(evDate(e)));
+        if (evs && type !== "list") STATE.events = JSON.parse(evs).map(e => Object.assign(e, { cal: "x" })).filter(e => !isNaN(evDate(e)));
         if (wx) STATE.wx = JSON.parse(wx);
+        if (type === "list" && evs) STATE.notes = JSON.parse(evs);
         const m = Object.values(MODULES).find(x => x.type === type);
         if (type === "nightclock") { document.body.classList.add("night"); m.s.style = fam; }
         else { const dp = fam === "Periods"; if (dp) fam = "Standard"; THEMEV.tileStyle = fam; document.documentElement.dataset.family = fam.toLowerCase(); if (m.s.style !== undefined || type === "agenda") m.s.style = dp ? "Day periods" : "Follow theme"; }      // "Periods" is Standard with Agenda set to Day periods (that style is picked, never followed)
@@ -62,7 +72,7 @@ fs.mkdirSync(OUT, { recursive: true });
         const rows = c.querySelectorAll(".fr").length, over = c.scrollHeight > c.clientHeight + 1 || c.scrollWidth > c.clientWidth + 1;
         const vis = [...c.querySelectorAll(".fr")].filter(e => { const b = e.getBoundingClientRect(); return b.width > 0 && b.height > 0 && b.bottom <= r.bottom + 1 && b.right <= r.right + 1; }).length;
         return { style: styleOf(m), box: Math.round(r.width) + "x" + Math.round(r.height), rows, vis, over, cls: c.className };
-      }, [fam, type, sc && (type === "nextevent" || type === "agenda") ? JSON.stringify((NE[sc] || AG[sc])()) : "", type === "sunmoon" && sc ? JSON.stringify(SM[sc]()) : ""]);
+      }, [fam, type, sc && (type === "nextevent" || type === "agenda" || type === "list") ? JSON.stringify((NE[sc] || AG[sc] || LS[sc])()) : "", type === "sunmoon" && sc ? JSON.stringify(SM[sc]()) : ""]);
       const el = await page.$("[data-type=" + type + "]:not(.tc)");
       await el.screenshot({ path: path.join(OUT, type + (sc ? "-" + sc : "") + "-" + shape + "-" + fam.toLowerCase().replace(/\s+/g, "-") + ".png") });
       report.push([type, sc, shape, fam, JSON.stringify(info)].join(" | "));

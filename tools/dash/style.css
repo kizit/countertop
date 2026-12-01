@@ -645,6 +645,22 @@
   #edpanel .apr{display:flex;align-items:center;gap:8px}
   #edpanel .apr input[type=range]{width:120px;min-height:44px}
   #edpanel .apr output{min-width:40px;text-align:right;font-size:14px;color:#e9ecf1}
+  #edpanel .stkmode.ap button{padding:9px 6px}
+  #edpanel .stkmode.ap.wrap{grid-template-columns:1fr 2fr}
+  #edpanel .stklist{background:#191d24;border-radius:12px;margin-bottom:8px;overflow:hidden}
+  #edpanel .stkm{border-bottom:1px solid #252b33}
+  #edpanel .stkm:last-child{border-bottom:0}
+  #edpanel .stkm.drag{opacity:.55}
+  #edpanel .stkm.dropat{box-shadow:inset 0 3px 0 #7cb7ff}
+  #edpanel .stkm .kv{border-bottom:0;min-height:44px;box-sizing:border-box}
+  #edpanel .stkm .kv.stk{padding-left:6px}
+  #edpanel .stkm .kv.sub2{padding-left:30px;color:#a9b2bd}
+  #edpanel .stkm .kv.sub2 input.sw{min-height:28px}
+  #edpanel .stkm.on .kv.stk span[data-pick]{color:#7cb7ff;font-weight:600}
+  #edpanel .stkm span[data-pick]{display:flex;flex-direction:column;align-items:flex-start;text-align:left;justify-content:center;min-height:44px;flex:1}
+  #edpanel .grip{flex:none;width:30px;min-height:44px;display:flex;align-items:center;justify-content:center;color:#7b8591;font-size:18px;cursor:grab;touch-action:none;user-select:none}
+  #edpanel .stkm .ord button{width:44px;height:44px;font-size:17px;border-radius:9px}
+  #edpanel .stknow{color:#c3cad3}
   #edpanel .ap-more{display:block;width:100%;min-height:44px;margin:0 0 6px;text-align:left}
   #edpanel .themeclr{padding:5px 11px;border-radius:999px;background:#212832;color:#c3cad3;border:2px solid transparent;font-size:13px}
   #edpanel .themeclr.on{border-color:#7cb7ff;color:#fff}

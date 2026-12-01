@@ -95,6 +95,11 @@ function editUI(){
   d.addEventListener("pointerdown", edDown);
   $("edpanel").addEventListener("input", edPanelInput);
   $("edpanel").addEventListener("change", edPanelInput);
+  $("edpanel").addEventListener("keydown", e => {         // a tile row in a box's list: Enter or Space picks it, Alt+arrows move it
+    const pk = e.target.closest && e.target.closest("[data-pick]"); if (!pk) return;
+    if (e.key === "Enter" || e.key === " "){ e.preventDefault(); EDIT.tile = pk.dataset.pick; stackTick(); edPaint(true); }
+    else if (e.altKey && (e.key === "ArrowUp" || e.key === "ArrowDown")){ e.preventDefault(); stackAct(e.key === "ArrowUp" ? "up" : "dn", pk.dataset.pick); }
+  });
 }
 function undo(dir){
   const from = dir > 0 ? EDIT.hist : EDIT.fut, to = dir > 0 ? EDIT.fut : EDIT.hist;
@@ -361,13 +366,7 @@ function panelBox(s){
   const id = EDIT.tile, m = MODULES[id], [mw, mh] = bmin(s);
   let h = '<div class="ph"><button data-act="desel">‹ ' + esc(pageName(curPg())) + '</button><b>' + (L.length > 1 ? "Box with " + L.length + " tiles" : m ? esc(m.name) : "Empty box") + '</b></div>';
   if (!L.length) h += '<p class="pd">This box is empty. Add a tile to it, or remove the box.</p>';
-  if (L.length > 1){
-    h += '<div class="sh">Taking turns</div><div class="grp">' + L.map((t, i) => '<div class="kv stk' + (t === id ? " on" : "") + '"><span data-pick="' + t + '">' + esc(titleOf(t)) +
-      (!tileHas(t) ? '<small>Nothing to show right now, skipping</small>' : tileUrgent(t) ? '<small>Taking over the box now</small>' : "") + '</span><span class="ord">' +
-      '<button data-act="up" data-id="' + t + '"' + (i ? "" : " disabled") + ' title="Earlier">↑</button><button data-act="dn" data-id="' + t + '"' + (i < L.length - 1 ? "" : " disabled") + ' title="Later">↓</button></span></div>').join("") +
-      '<label class="kv"><span>Each turn lasts</span><span><input type="number" data-pf="every" min="5" max="600" value="' + (+s.every || 20) + '"> s</span></label></div>';
-    h += '<p class="pd">These tiles take turns in this box. One with nothing to show right now (say, no match this week) skips its turn. One set to take over keeps the box while it matters, like the rain radar when rain is close. Tap a tile above to change its settings.</p>';
-  }
+  if (L.length > 1) h += panelStack(s, L, id);
   h += '<button class="wide" data-act="add">＋ ' + (L.length ? "Add another tile to this box" : "Add a tile to this box") + '</button>';
   if (L.length === 1) h += '<p class="pd">Tiles in the same box take turns, so one box can show several things.</p>';
   if (m) h += tileForm(m, L.length > 1);
@@ -380,6 +379,44 @@ function panelBox(s){
     (L.length && copyTargets().length ? '<div class="btns"><button data-act="copyto">Copy to another page…</button></div>' : "");
   h += '<button class="wide red" data-act="del">Remove this box</button>';
   h += '<p class="pd">Drag the box to move it; drop it on another box to swap or stack them. Drag an edge or corner to resize. Keys: arrows move, Shift+arrows resize, Delete removes, Esc goes back.</p>';
+  return h;
+}
+/* A box with several tiles (stack.js): how it chooses, which tile it rests on, the order, and what each tile may do.
+   Mode, primary and the two per-tile switches are kept when the mode is switched, so nothing is lost by trying the other one. */
+const stkWhy = (r, name) => r.why === "urgent" ? name + " is taking over" + (r.reason ? ": " + r.reason : " because it matters right now") :
+  r.why === "window" ? name + " is scheduled for now" : r.why === "rest" ? name + " is the resting tile" : r.why === "turns" ? "it is " + name + "'s turn" :
+  r.why === "manual" ? name + " was picked by hand" : r.why === "hold" ? "someone is using the box, so it stays on " + name : "";
+function stackNow(s, L){
+  const d = document.querySelector('.slot[data-slot="' + s.id + '"]'); if (!d) return "";
+  const copy = o => o ? JSON.parse(JSON.stringify(o)) : o;     // read-only look: the box's own memory is left alone
+  let r; try{ r = stackSelect(Object.assign({ids:L, every:s.every, now:Date.now(), editing:false, editTile:null, manual:STKPICK[s.id], has:tileHas, urgent:tileUrgent, current:d._cur, busy:() => false},
+    stackBox(s, null), s.mode === "ctx" ? {state:copy(d._stk) || {}} : {turn:copy(d._turn) || {}})); }catch(e){ return ""; }
+  if (!r.id) return "Right now this box would be empty: " + (s.mode === "ctx" ? "nothing matters at the moment and it has no resting tile to show." : "nothing in it has anything to show.");
+  return "Right now it would show " + titleOf(r.id) + ": " + stkWhy(r, titleOf(r.id)) + ".";
+}
+function panelStack(s, L, id){
+  const ctx = s.mode === "ctx", rest = Array.isArray(s.rest) ? s.rest : [];
+  const prim = s.primary === null ? "" : L.includes(s.primary) ? s.primary : L[0];
+  const ms = (v, t) => '<button data-act="stkmode" data-v="' + v + '"' + ((v === "ctx") === ctx ? ' class="on"' : "") + '>' + t + '</button>';
+  let h = '<div class="sh">Tiles in this box</div>';
+  h += '<div class="seg2 ap wrap stkmode" role="group" aria-label="How this box chooses">' + ms("rotate", "Take turns") + ms("ctx", "Stay on one tile, switch when something matters") + '</div>';
+  h += '<p class="pd">' + (ctx ? "The box stays on its resting tile. A tile that is set to take over, or is scheduled, shows only while it matters, then the box goes back." :
+    "The tiles take turns. One with nothing to show right now skips its turn, and one set to take over keeps the box while it matters.") + '</p>';
+  if (ctx) h += '<label class="kv ap-row"><span>Resting tile<small>' + (prim ? "Shown when nothing else matters" : "The box stays empty until something matters") + '</small></span>' +
+    '<select data-stk="primary">' + L.map(t => '<option value="' + t + '"' + (t === prim ? " selected" : "") + '>' + esc(titleOf(t)) + '</option>').join("") +
+    '<option value=""' + (prim ? "" : " selected") + '>None (empty at rest)</option></select></label>';
+  else h += '<label class="kv ap-row"><span>Each turn lasts</span><span><input type="number" data-pf="every" min="5" max="600" value="' + (+s.every || 20) + '"> s</span></label>';
+  h += '<div class="stklist" role="list">' + L.map((t, i) => {
+    const m = MODULES[t], fl = rest.includes(t);
+    return '<div class="stkm' + (t === id ? " on" : "") + '" role="listitem" data-m="' + t + '"><div class="kv stk"><span class="grip" data-grip="' + t + '" title="Drag to reorder" aria-hidden="true">⠿</span><span data-pick="' + t + '" tabindex="0" role="button">' + esc(titleOf(t)) +
+      (!tileHas(t) ? '<small>Nothing to show right now</small>' : tileUrgent(t) ? '<small>Taking over the box now</small>' : "") + '</span><span class="ord">' +
+      '<button data-act="up" data-id="' + t + '"' + (i ? "" : " disabled") + ' title="Move earlier" aria-label="Move ' + esc(titleOf(t)) + ' earlier">↑</button>' +
+      '<button data-act="dn" data-id="' + t + '"' + (i < L.length - 1 ? "" : " disabled") + ' title="Move later" aria-label="Move ' + esc(titleOf(t)) + ' later">↓</button></span></div>' +
+      (m && m.takeover ? '<label class="kv sub2"><span>' + esc(m.takeover) + '<small>Keeps the box while it matters</small></span><input type="checkbox" class="sw" data-stk="take" data-id="' + t + '"' + (m.s.takeover ? " checked" : "") + '></label>' : "") +
+      '<label class="kv sub2"><span>Only show when active or scheduled<small>' + (ctx ? "Never the resting tile; appears only when it matters" : "Left out of the turns until it matters") + '</small></span><input type="checkbox" class="sw" data-stk="rest" data-id="' + t + '"' + (fl ? " checked" : "") + '></label></div>';
+  }).join("") + '</div>';
+  h += '<p class="pd">First in the list wins when two things matter at once.</p>';
+  const now = stackNow(s, L); if (now) h += '<p class="pd stknow" aria-live="polite">' + esc(now) + '</p>';
   return h;
 }
 /* The look of the box itself (shared/boxlook.js): surface, edge and title up front, the rest under More. Every choice starts at "Follow theme"
@@ -572,6 +609,7 @@ function edPanelInput(e){
     if (e.type === "input"){ const o = t.parentNode.querySelector("output"); if (o) o.textContent = t.value + "%"; return; }
     const s2 = selSlot(); if (s2) apSet(s2, t.dataset.ap, t.value); return;
   }
+  if (t.dataset.stk){ if (e.type === "change") stackSet(t.dataset.stk, t.dataset.id, t.dataset.stk === "primary" || t.dataset.stk === "mode" ? t.value : t.checked); return; }
   if (e.type === "input") return;            // act once the value is final (change)
   if (t.dataset.dz) return designInput(t);
   if (t.dataset.ts || t.dataset.tn) return tileInput(t);
@@ -763,11 +801,40 @@ function stackAct(a, id){
   if (a === "up" && i > 0) [L[i - 1], L[i]] = [L[i], L[i - 1]];
   else if (a === "dn" && i < L.length - 1) [L[i + 1], L[i]] = [L[i], L[i + 1]];
   setSmods(s, L); relayout();
+  const f = edPan().querySelector('button[data-act="' + a + '"][data-id="' + id + '"]:not([disabled])') || edPan().querySelector('button[data-act="' + (a === "up" ? "dn" : "up") + '"][data-id="' + id + '"]:not([disabled])'); if (f) f.focus();
+}
+function stackSet(k, id, v){
+  const s = selSlot(); if (!s) return;
+  remember();
+  if (k === "mode"){ if (v === "ctx") s.mode = "ctx"; else delete s.mode; }
+  else if (k === "primary"){ if (v) s.primary = v; else s.primary = null; }
+  else if (k === "take"){ const m = MODULES[id]; if (m) m.s.takeover = !!v; }
+  else if (k === "rest"){ const r = (Array.isArray(s.rest) ? s.rest : []).filter(x => x !== id); if (v) r.push(id); if (r.length) s.rest = r; else delete s.rest; }
+  relayout();
+  const f = edPan().querySelector('[data-stk="' + k + '"]' + (id ? '[data-id="' + id + '"]' : "")); if (f) f.focus();
+}
+// drag a tile by its grip to a new place in the list; the buttons and Enter/Space on a row do the same without a pointer
+function stackGrip(e, id){
+  const s = selSlot(), P = edPan(); if (!s) return;
+  const rows = () => [...P.querySelectorAll(".stkm")], row = rows().find(r => r.dataset.m === id); if (!row) return;
+  row.classList.add("drag");
+  const idx = y => { const R = rows(); let k = R.length - 1; for (let i = 0; i < R.length; i++){ const b = R[i].getBoundingClientRect(); if (y < b.top + b.height / 2){ k = i; break; } } return k; };
+  let to = rows().indexOf(row);
+  const move = ev => { to = idx(ev.clientY); rows().forEach((r, i) => r.classList.toggle("dropat", i === to && r !== row)); };
+  const done = ev => {
+    document.removeEventListener("pointermove", move); document.removeEventListener("pointerup", done); document.removeEventListener("pointercancel", done);
+    row.classList.remove("drag"); rows().forEach(r => r.classList.remove("dropat"));
+    const L = smods(s), from = L.indexOf(id);
+    if (ev.type === "pointerup" && to !== from && from >= 0){ remember(); L.splice(to, 0, L.splice(from, 1)[0]); setSmods(s, L); relayout(); }
+  };
+  document.addEventListener("pointermove", move); document.addEventListener("pointerup", done); document.addEventListener("pointercancel", done);
 }
 function removeTile(id){
   const s = selSlot(); if (!s) return;
   remember();
   setSmods(s, smods(s).filter(x => x !== id)); dropTileItem(id);
+  if (s.primary === id) delete s.primary;
+  if (Array.isArray(s.rest)){ s.rest = s.rest.filter(x => x !== id); if (!s.rest.length) delete s.rest; }
   EDIT.tile = null; relayout();
 }
 
@@ -801,6 +868,7 @@ function boxAct(a, el){
   if (a === "up" || a === "dn") return stackAct(a, id);
   if (a === "ts" && s){ remember(); const v = +el.dataset.v; if (v === 1) delete s.ts; else s.ts = v; live(s).forEach(x => render(x)); edPaint(true); return; }
   if (a === "ap" && s){ apSet(s, el.dataset.k, el.dataset.v); return; }
+  if (a === "stkmode"){ stackSet("mode", null, el.dataset.v); return; }
   if (a === "apmore"){ EDIT.apMore = !EDIT.apMore; edPaint(true); return; }
   if (a === "apreset" && s){ remember(); delete s.appearance; relayout(); return; }
   if (a === "del" && s) removeBox(s);
@@ -835,6 +903,8 @@ function panelDown(e){
   const t = e.target, act = t.closest("[data-act]");
   if (t.closest("input,select,textarea") && !t.matches("button")) return;     // a switch or field inside a tappable row works on its own
   if (act){ e.preventDefault(); boxAct(act.dataset.act, act); return; }
+  const gr = t.closest("[data-grip]");
+  if (gr){ e.preventDefault(); return stackGrip(e, gr.dataset.grip); }
   const pk = t.closest("[data-pick]");
   if (pk){ e.preventDefault(); EDIT.tile = pk.dataset.pick; stackTick(); edPaint(true); return; }
   const tp = t.closest("[data-tpl]");

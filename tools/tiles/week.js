@@ -20,7 +20,7 @@ Tile("week", {
     .m-week.cs-wash .day.today::before{content:"";position:absolute;inset:0;background:var(--accent);opacity:.17;pointer-events:none}
     .m-week.cs-wash .day .dn{color:var(--fg2)}
     .m-week.cs-wash .day.today .dn b{font-weight:700}
-    .m-week.cs-wash .day .ev{background:none;border-radius:0;border-left-width:4px;padding:2px 4px 2px 9px;font-size:max(15px,18px);line-height:1.22;white-space:normal;overflow:hidden;overflow-wrap:break-word;text-overflow:clip;color:var(--fg)}
+    .m-week.cs-wash .day .ev{background:none;border-radius:0;border-left-width:4px;padding:2px 4px 2px 9px;font-size:max(15px,18px);line-height:1.22;white-space:normal;overflow:hidden;overflow-wrap:normal;text-overflow:clip;color:var(--fg)}
     .m-week.cs-wash .day.today .ev{font-size:max(15px,21px);padding:3px 4px 3px 11px}
     .m-week.cs-wash .day .ev em{color:var(--fg2)}
     .m-week.cs-wash .day.today .ev em{color:var(--fg2);font-weight:600}
@@ -113,7 +113,8 @@ function weekFit(el, wash){
     let hid = 0;
     const pp = d.querySelector(".pp");
     if (pp && d.scrollHeight > d.clientHeight + 1 && !pp.textContent.trim()) pp.remove();     // no rain line: give its room to an event
-    while (d.scrollHeight > d.clientHeight + 1){
+    const over = () => d.scrollHeight > d.clientHeight + 1 || (wash && [...d.querySelectorAll(".ev")].some(e => e.scrollWidth > e.clientWidth + 1));      // too tall, or (Today wash) a word wider than the day
+    while (over()){
       const last = [...d.querySelectorAll(".ev:not(.hol):not(.team)")].pop() || [...d.querySelectorAll(".ev")].pop();
       if (!last) break;
       last.remove(); hid++;

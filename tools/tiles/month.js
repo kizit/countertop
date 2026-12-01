@@ -16,7 +16,7 @@ Tile("month", {
     .m-month.cs-clean .cell.today{box-shadow:inset 0 0 0 2px var(--accent)}
     .m-month.cs-clean .cell.today::before{content:"";position:absolute;inset:0;background:var(--accent);opacity:.17;pointer-events:none}
     .m-month.cs-clean .cell.today .n{color:var(--fg);font-weight:700}
-    .m-month.cs-clean .cell .e{background:none;border-radius:0;box-shadow:inset 3px 0 0 var(--ec,var(--accent));padding:1px 4px 1px 9px;font-size:max(15px,16px);line-height:1.22;white-space:normal;overflow:hidden;overflow-wrap:anywhere;text-overflow:clip;color:var(--fg)}
+    .m-month.cs-clean .cell .e{background:none;border-radius:0;box-shadow:inset 3px 0 0 var(--ec,var(--accent));padding:1px 4px 1px 9px;font-size:max(15px,16px);line-height:1.22;white-space:normal;overflow:hidden;overflow-wrap:normal;text-overflow:clip;color:var(--fg)}
     .m-month.cs-clean .cell .e .tm{color:var(--fg2);font-variant-numeric:tabular-nums}
     .m-month.cs-clean .cell .e.team{--ec:var(--team)}
     .m-month.cs-clean .cell .e.hol{--ec:#2f9e63;font-style:italic}

@@ -111,6 +111,7 @@ jobs:
               node tests/nextevent-styles-check.js
               node tests/box-look-browser-check.js
               node tests/box-editor-check.js
+              node tests/stack-editor-check.js
               node tests/radar-forecast-check.js
               node tests/stack-interaction-check.js
               node tests/stack-context-page-check.js

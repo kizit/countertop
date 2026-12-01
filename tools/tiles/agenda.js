@@ -22,11 +22,11 @@ Tile("agenda", {
     .m-today .ag.stacked .tt{flex-direction:column;align-items:flex-start;gap:.18em}
     .m-today .ag .tt-txt{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     .m-today .ag.stacked .tt-txt{width:100%}
+    .m-today .ag .tt-txt .rep{display:inline-block;margin-left:.45em;vertical-align:baseline;white-space:nowrap}
     .m-today .ag.wrap .tt-txt{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:var(--ag-wl,2);overflow:hidden;word-break:break-word}
     .m-today .ag .rep{flex:0 0 auto;white-space:nowrap;font-size:max(15px,.72em);color:var(--dim);border:1px solid var(--line);border-radius:1em;padding:.05em .55em}
     .m-today .ag .gh{font-size:max(15px,.76em);letter-spacing:.13em;text-transform:uppercase;color:var(--dim);padding:calc(var(--ag-py,.28em) * 1.9) 0 calc(var(--ag-py,.28em) * .7);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     .m-today .ag .ag-col>.gh:first-child{padding-top:0}
-    .m-today .ag .gh.cont{opacity:.78}
     .m-today .ag .more{font-size:max(15px,.82em);color:var(--dim);padding:calc(var(--ag-py,.28em) * 1.1) 0 0}
     .m-today.as-per .ag .ev{border-left:.18em solid var(--ec,transparent);padding-left:.5em}
     .m-today.as-per .ag .gh{letter-spacing:.1em}
@@ -80,6 +80,8 @@ Tile("agenda", {
         (e.rep ? '<span class="rep">' + esc(e.rep) + '</span>' : "") + '</div></div>';
     }).join("") : '<div class="empty">' + tr(none ? "Connect a calendar in Setup → Calendars" : "Nothing coming up") + '</div>');
   },
+  // NOTE: this layout pass measures the real box and text (document, getComputedStyle, ResizeObserver, canvas). That is fine for a built-in tile but is not
+  // something the api:1 sandbox offers; follow-up: a tile API text-measure helper for the api:1 migration (see docs/content-aware-layout.md).
   // the three newer styles: content-aware layout over the full filtered event list, packed into explicit columns
   styled(el){
     const s = this.s, esc = x => this.esc(x), tr = (x, v) => this.t(x, v), st = this.styleName, per = st === "Day periods", tl = st === "Timeline";
@@ -93,7 +95,8 @@ Tile("agenda", {
     const now = Date.now(), today = new Date(now).toDateString(), tmr = new Date(now + 86400e3).toDateString();
     const tmOf = e => e.allDay ? tr("All day") : e.date.toLocaleTimeString([], {hour:"numeric", minute:"2-digit"});
     const dayOf = d => { const ds = d.toDateString(); return ds === today ? tr("Today") : ds === tmr ? tr("Tomorrow") : d.toLocaleDateString([], d - now > 6 * 86400e3 ? {month:"short", day:"numeric"} : {weekday:"long"}); };
-    const items = all.map(e => {
+    const grand = all.length;      // every coming event, however many; only the first 60 are laid out (more than that never fits), the rest are counted in "+N more"
+    const items = all.slice(0, 60).map(e => {
       const d = e.date, ds = d.toDateString(), isT = ds === today;
       const gk = per && isT ? (e.allDay ? "all" : d.getHours() < 12 ? "am" : d.getHours() < 17 ? "pm" : "eve") : ds;
       const gl = per && isT ? (gk === "all" ? tr("All day") : gk === "am" ? tr("Morning") : gk === "pm" ? tr("Afternoon") : tr("Evening")) : dayOf(d);
@@ -101,7 +104,7 @@ Tile("agenda", {
     });
     if (el._agRaf && typeof cancelAnimationFrame === "function"){ cancelAnimationFrame(el._agRaf); el._agRaf = 0; }
     el.innerHTML = '<h3>' + esc(this.name) + '</h3><div class="ag" data-keep></div>';
-    el._agData = {items, st, per, tl, now, self:this};
+    el._agData = {items, grand, st, per, tl, now, self:this};
     el._agKey = "";
     const run = () => {
       el._agRaf = 0;
@@ -145,17 +148,17 @@ Tile("agenda", {
     if (el._agKey === key) return;
     el._agKey = key;
 
-    const {items, st, per, tl, now} = D, total = items.length;
+    const {items, st, per, tl, now} = D, total = items.length, grand = D.grand || total;
     const esc = x => this.esc(x), tr = (x, v) => this.t(x, v);
     const mw = (t, px, w) => this.measureText(t, px, font, w);
     const sample = items.slice(0, Math.min(total, 18));
-    const hasLong = sample.some(it => it.sum.length > 26);
+    const hasLong = sample.some(it => it.sum.length > 18);
 
     // base comfortable font size from usable area and textScale; floor keeps all text >= 15px even when textScale < 1
     const baseAu = Math.max(17, Math.max(19, Math.min(26, aw / 22, ah / 11)) * ts);
     const sparseAu = Math.min(Math.max(24, 31 * ts), Math.max(baseAu, Math.min(aw / 17, ah / (Math.max(2, total) * 2.8))));
     const auList = total <= 5 && sparseAu > baseAu + 1.5 ? [baseAu, sparseAu] : [baseAu];
-    const wrapList = hasLong ? (total <= 2 ? [4, 2, 1] : [2, 1]) : [1];
+    const wrapList = hasLong ? (total <= 8 ? [4, 3, 2, 1] : [2, 1]) : [1];      // a longer line limit is tried first so a title is only cut when no layout can show it
 
     // simulate packing for a candidate to score readability, completeness, column balance and chronology
     const simulate = (cols, stacked, wrap, au) => {
@@ -188,13 +191,13 @@ Tile("agenda", {
             addH += ghH - py * 1.9;
           }
           // in stacked narrow mode, repeat badges sit beneath the title so titles get the full column width
-          const repW = !stacked && it.rep ? mw(it.rep, Math.max(15, au * .72), 400) + au * 1.6 : 0;
+          const repPx = it.rep ? mw(it.rep, Math.max(15, au * .72), 400) + au * 1.6 : 0, repIn = stacked && wrap > 1 && !!it.rep, repW = !stacked ? repPx : 0;      // wrapping, stacked: the pill follows the title's last line
           const avail = Math.max(24, titleW - repW);
-          const sumW = mw(it.sum, au, st === "Timetable" ? 500 : 400);
+          const sumW = mw(it.sum, au, st === "Timetable" ? 500 : 400) + (repIn ? repPx : 0);
           const lines = wrap > 1 && sumW > avail ? Math.min(wrap, Math.ceil(sumW / (avail * .84))) : 1;
-          const evH = (stacked && !it.ad ? tmLh + au * .08 : 0) + lines * lh + (stacked && it.rep ? repLh : 0) + rowPad;
+          const evH = (stacked && !it.ad ? tmLh + au * .08 : 0) + lines * lh + (stacked && it.rep && !repIn ? repLh : 0) + rowPad;
           addH += evH;
-          const reserve = lastCol && idx + 1 < total ? moreH : 0;
+          const reserve = lastCol && idx + 1 < grand ? moreH : 0;
           if (y + addH + reserve > ah + 1 && (colEvents > 0 || c > 0)) break;
           y += addH;
           if (needNow) marked = true;
@@ -206,13 +209,13 @@ Tile("agenda", {
         }
         if (colEvents > 0){ usedCols++; maxColFill = Math.max(maxColFill, y / ah); }
       }
-      const shown = idx, fitsAll = shown === total, avgVis = shown ? visFracSum / shown : 0;
+      const shown = idx, fitsAll = shown === grand, avgVis = shown ? visFracSum / shown : 0;
       const emptyCols = cols - usedCols, truncRatio = shown ? truncCount / shown : 0;
       // readability first, then completeness, then clean column usage and chronological clarity
       let score = 0;
       score += avgVis * 140;
-      score -= truncRatio * 75;
-      score += (shown / total) * 110;
+      score -= truncRatio * 400;
+      score += (shown / grand) * 110;
       if (fitsAll) score += 45;
       if (fitsAll && truncCount === 0) score += 28;      // never upscale or stay side-by-side if it causes avoidable truncation
       score -= emptyCols * 260;      // never choose a multi-column layout that leaves an empty column
@@ -273,21 +276,22 @@ Tile("agenda", {
       const d = document.createElement("div");
       d.className = it.ad ? "ev ad" : "ev";
       if (it.col) d.style.setProperty("--ec", it.col);
+      const pill = it.rep ? '<span class="rep">' + esc(it.rep) + '</span>' : "", inl = best.stacked && best.wrap > 1;      // wrapping, stacked: the pill sits after the last line of the title
       d.innerHTML = (it.ad ? "" : '<span class="tm">' + esc(it.tm) + '</span>') + (tl ? '<i class="dt"></i>' : "") +
-        '<span class="tt"><span class="tt-txt">' + esc(it.sum) + '</span>' + (it.rep ? '<span class="rep">' + esc(it.rep) + '</span>' : "") + '</span>';
+        '<span class="tt"><span class="tt-txt"><span class="ttx">' + esc(it.sum) + '</span>' + (inl ? pill : "") + '</span>' + (inl ? "" : pill) + '</span>';
       return d;
     };
     // if a wrapped title still exceeds its line limit, trim cleanly with "…" so scrollHeight never exceeds clientHeight (keeps dashboard cardFit from zooming the tile or hiding its header)
     const trimWrap = eEl => {
       if (best.wrap <= 1) return;
-      const t = eEl.querySelector(".tt-txt");
-      if (!t || t.scrollHeight <= t.clientHeight + 1) return;
+      const box = eEl.querySelector(".tt-txt"), t = eEl.querySelector(".ttx");
+      if (!box || !t || box.scrollHeight <= box.clientHeight + 1) return;
       const full = t.textContent || "";
       let lo = 1, hi = full.length;
       while (lo < hi){
         const mid = (lo + hi + 1) >> 1;
         t.textContent = full.slice(0, mid).trimEnd() + "…";
-        if (t.scrollHeight <= t.clientHeight + 1) lo = mid; else hi = mid - 1;
+        if (box.scrollHeight <= box.clientHeight + 1) lo = mid; else hi = mid - 1;
       }
       t.textContent = full.slice(0, lo).trimEnd() + "…";
     };
@@ -305,7 +309,7 @@ Tile("agenda", {
 
     // measure exact height of "+N more" in this box once
     const probeCol = document.createElement("div"); probeCol.className = "ag-col";
-    const probeMore = mkMore(total); probeCol.appendChild(probeMore); ag.appendChild(probeCol);
+    const probeMore = mkMore(grand); probeCol.appendChild(probeMore); ag.appendChild(probeCol);
     const moreH = probeMore.offsetHeight || 22;
     probeCol.remove();
 
@@ -325,7 +329,7 @@ Tile("agenda", {
         }
         const eEl = mkEv(it); col.appendChild(eEl); added.push(eEl);
         trimWrap(eEl);
-        const needMore = lastCol && idx + 1 < total;
+        const needMore = lastCol && idx + 1 < grand;
         const fits = col.scrollHeight + (needMore ? moreH : 0) <= ah + 1;
         if (!fits && (colEvents > 0 || c > 0)){
           for (const n of added) n.remove();
@@ -339,14 +343,14 @@ Tile("agenda", {
     if (tl && !marked && colsEls.length){
       const last = colsEls[colsEls.length - 1], nEl = mkNow();
       last.appendChild(nEl);
-      if (last.scrollHeight + (shown < total ? moreH : 0) > ah + 1) nEl.remove();
+      if (last.scrollHeight + (shown < grand ? moreH : 0) > ah + 1) nEl.remove();
     }
     // collapse unused columns if fewer than planned were needed
     const used = colsEls.filter(c => c.children.length > 0);
     for (const c of colsEls) if (!c.children.length) c.remove();
     if (used.length && used.length < best.cols) ag.style.setProperty("--ac", used.length);
 
-    const hidden = total - shown;
+    const hidden = grand - shown;
     if (hidden > 0 && used.length){
       const last = used[used.length - 1];
       last.appendChild(mkMore(hidden));
@@ -359,7 +363,7 @@ Tile("agenda", {
         const evs = [...last.querySelectorAll(".ev:not(.now)")];
         if (evs.length > 1){
           evs[evs.length - 1].remove(); shown--;
-          const m = last.querySelector(".more"); if (m) m.textContent = tr("+{n} more", {n:total - shown});
+          const m = last.querySelector(".more"); if (m) m.textContent = tr("+{n} more", {n:grand - shown});
         }
       }
     }

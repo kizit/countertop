@@ -5,6 +5,7 @@
 //   - "+N more" appears whenever events were left out, is exact even above 40 events, and is never silently dropped
 //   - Long titles stay readable in spacious boxes, repeat badges are never clipped by truncation, and narrow boxes stack time above title
 //   - Group context continues across column breaks (continuation heading when a group spans columns), and Day periods does not duplicate "All day"
+//   - A (cont.) heading is as readable as any heading (no opacity), and a title is not cut with an ellipsis when its box has room
 //   - Every text element in all new styles stays >= 15px, and live resize / density / font / family changes recalculate cleanly without dropping events
 // Needs Node, Python 3 and Playwright with Chromium. Run with: node tests/agenda-styles-check.js
 const fs = require("node:fs");
@@ -47,7 +48,11 @@ async function main() {
           const rep = ag && ag.querySelector(".rep"), repTt = rep && rep.closest(".tt");
           const repVisible = rep && repTt ? rep.getBoundingClientRect().right <= repTt.getBoundingClientRect().right + 1.5 && rep.getBoundingClientRect().width > 10 : null;
           const col2First = cols[1] && cols[1].firstElementChild ? cols[1].firstElementChild.className : "";
+          // a "(cont.)" heading keeps the heading's own readable color: no opacity on it or on its label
+          const heads = ag ? [...ag.querySelectorAll(".gh")] : [], contH = heads.filter(e => e.classList.contains("cont")), plain = heads.find(e => !e.classList.contains("cont"));
+          const hc = e => cs(e.querySelector(".gl") || e), contOk = contH.every(e => cs(e).opacity === "1" && hc(e).opacity === "1" && (!plain || hc(e).color === hc(plain).color));
           return {
+            contCount: contH.length, contOk, ellipsis: ag ? ag.textContent.includes("…") : false,
             style: styleOf(m), cls: c.className, html: c.innerHTML, shown,
             more: more ? +more.textContent.replace(/\D/g, "") : 0,
             over: c.scrollHeight > c.clientHeight + 1 || c.scrollWidth > c.clientWidth + 1 || !!ag && (ag.scrollHeight > ag.clientHeight + 1 || ag.scrollWidth > ag.clientWidth + 1 || colOver),
@@ -190,6 +195,8 @@ async function main() {
         if (m.shown < 65) assert.equal(m.more, 65 - m.shown, shape + " " + k + ": +N more is exact for 65 events");
         else assert.equal(m.more, 0);
         assert.ok(m.colors >= m.shown, shape + " " + k + ": every event keeps its calendar color");
+        assert.equal(m.contOk, true, shape + " " + k + ": (cont.) headings keep full opacity and the heading color (contrast)");
+        if (shape === "large" || shape === "wide") assert.ok(!r.long[k].ellipsis, shape + " " + k + " long: no title is cut with an ellipsis when the box has room");
         // Long titles in large: single column, all 3 shown, repeat badge visible (not clipped!)
         if (shape === "large") {
           assert.equal(r.long[k].cols, 1, "large " + k + " long: stays 1 column instead of leaving empty 2nd column");
@@ -237,6 +244,7 @@ async function main() {
     assert.equal(L.cleanedOnDisconnect, true, "disconnecting tile cleans up ResizeObserver, rAF and cached state");
     assert.ok(L.perf.p95Ms < 35, "65-event layoutAg stays fast (p95 " + L.perf.p95Ms + "ms)");
 
+    assert.ok(Object.values(out).some(r => ["tt", "tl", "per"].some(k => r.many[k].contCount > 0)), "the 65-event scenes include (cont.) headings, so the contrast assertion ran");
     assert.deepEqual(errors, [], "no script errors");
     console.log("agenda-styles-check: ok (65-event layoutAg: mean " + L.perf.meanMs + "ms, p95 " + L.perf.p95Ms + "ms, max " + L.perf.maxMs + "ms)");
   });

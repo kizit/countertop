@@ -55,3 +55,10 @@ Instead of CSS `columns`, the winning candidate is packed column by column into 
 - A `requestAnimationFrame`-coalesced `ResizeObserver` on the tile card (`el`) and `document.fonts.ready` re-run `layoutAg` from the cached full event list whenever the box resizes, a Smart Stack reveals a hidden tile (`stk-off` removed), or fonts/density change.
 - A layout signature (`el._agKey`) skips redundant work when nothing changed.
 - `cleanupAg(el)` cancels any pending animation frame, disconnects the `ResizeObserver`, and clears cached state when switching back to Standard **List**, when the list is empty, or when the tile is disconnected from the DOM.
+
+## Notes
+
+- Only the first 60 events are laid out; any beyond that are counted in `+N more`.
+- A longer title line limit is tried first (up to 4 lines when there are few events), and truncation is weighted heavily in the scoring, so `…` appears only when no candidate can show a title in full. When a stacked row wraps, the "every Tue" pill follows the last line of the title.
+- Continuation headings (`(cont.)`) use the normal heading color, so they keep the theme's contrast.
+- The layout pass measures the real box and text (`document`, `getComputedStyle`, `ResizeObserver`, canvas). That suits a built-in tile but is outside the `api:1` sandbox; a tile API text-measure helper is a follow-up for the `api:1` migration.

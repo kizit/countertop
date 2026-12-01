@@ -97,7 +97,7 @@ async function main() {
 
     // a tile that draws no frame of its own (the Clock) gets the box's frame once the box asks for one, and none until then
     const k0 = await look("K"); assert.equal(k0.bw, "0px"); assert.equal(alpha(k0.bg), 0, "a frameless tile has no frame by default");
-    await set("K", { edge:"rule-top" }); let k = await look("K"); assert.ok(parseFloat(k.bw) >= 1.5, "a rule over a frameless tile (a fitted tile is zoomed): " + k.bw); assert.equal(k.bb, "0px");
+    await set("K", { edge:"rule-top" }); let k = await look("K"); assert.ok(parseFloat(k.bw) >= 1 && parseFloat(k.bw) <= 2.5, "a rule over a frameless tile (2px, scaled with the tile's fit zoom, so under 2px when the tile is fitted down): " + k.bw); assert.equal(k.bb, "0px");
     await set("K", { surface:"solid", edge:"hairline" }); k = await look("K"); assert.ok(parseFloat(k.bw) >= 1, k.bw); assert.ok(alpha(k.bg) > .5, "frameless tile on a solid surface");
     await set("K", null); k = await look("K"); assert.equal(k.bw, "0px"); assert.equal(alpha(k.bg), 0);
 

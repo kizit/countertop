@@ -363,64 +363,40 @@
   .slot > .stk-off{display:none!important}
   .slot.stack > [data-mod]{animation:stkin .6s ease}
   @keyframes stkin{from{opacity:0}to{opacity:1}}
-  /* box navigation: dots (or one compact button) at rest, a pill and a menu on touch. The pill and menu keep one surface of fixed
-     contrast (light or dark with the theme) in the theme's own font and corners, so they read over any box appearance */
-  .stknav{--nb:rgba(14,17,22,.96);--nf:#eef1f5;--nl:rgba(255,255,255,.28);--nh:rgba(255,255,255,.14);position:absolute;right:2px;top:2px;z-index:3;display:flex;flex-direction:row-reverse;align-items:center;gap:4px;max-width:calc(100% - 4px)}
-  html.light .stknav,html.light .stklist{--nb:rgba(251,252,253,.97);--nf:#1a1f26;--nl:rgba(0,0,0,.3);--nh:rgba(0,0,0,.09)}
-  .slot > .stklist{--nb:rgba(14,17,22,.96);--nf:#eef1f5;--nl:rgba(255,255,255,.28);--nh:rgba(255,255,255,.14)}
-  html.light .slot > .stklist{--nb:rgba(251,252,253,.97);--nf:#1a1f26;--nl:rgba(0,0,0,.3);--nh:rgba(0,0,0,.09)}
-  .stkdots{display:flex;align-items:center;cursor:pointer;border-radius:14px}
-  .stkd{font:inherit;width:44px;height:44px;padding:0;border:0;background:none;display:flex;align-items:center;justify-content:center;cursor:pointer;color:inherit;border-radius:14px}
-  .stkd:active{background:rgba(255,255,255,.08)}
-  .stkd:focus-visible,.stkmore:focus-visible,.stkpill button:focus-visible,.stklist button:focus-visible{outline:2px solid var(--nf);outline-offset:-3px}
-  .stkd i{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.3)}
-  .stkd i.on{background:rgba(255,255,255,.85)}
-  .stkmore{display:none;position:relative;font:inherit;min-width:44px;height:44px;padding:0;border:0;background:none;cursor:pointer;color:var(--nf);align-items:center;justify-content:center}
-  .stkcnt{display:block;min-width:30px;line-height:24px;padding:0 6px;border-radius:12px;background:var(--nb);border:1px solid var(--nl);font-size:12px;text-align:center;font-variant-numeric:tabular-nums;opacity:.82}
-  .stkmore.on .stkcnt{opacity:1}
-  .stkmore.hold .stkcnt{box-shadow:inset 0 0 0 1px var(--nf);font-weight:600}
-  .stkmore.take .stkcnt{box-shadow:inset 0 0 0 1px var(--nf);font-weight:700}
-  .stkmore.empty .stkcnt{border-style:dashed}
-  .stkhold{font:12px var(--font,system-ui);font-variant-numeric:tabular-nums;min-width:44px;height:44px;padding:0;border:0;background:none;color:var(--nf);cursor:pointer;align-items:center;justify-content:center;display:flex}
-  .stkhold[hidden]{display:none}
-  .stkhold .stkt{display:block;line-height:24px;padding:0 8px;border-radius:12px;background:var(--nb);border:1px solid var(--nf);opacity:.9}
-  .stkhold:focus-visible{outline:2px solid var(--nf);outline-offset:-3px}
-  .slot.stk-compact .stkdots{display:none}
-  .slot.stk-compact .stkmore{display:flex}
-  .slot.stk-alert .stkmore::after{content:"";position:absolute;top:7px;right:5px;width:10px;height:10px;border-radius:50%;background:var(--accent,#ffb84d);box-shadow:0 0 0 2px var(--nb),0 0 0 3px var(--nf);animation:stkalert 1.6s ease-in-out infinite}
-  .stkpill{display:flex;align-items:center;gap:2px;height:48px;max-width:100%;min-width:0;padding:0 4px 0 2px;border-radius:min(22px,var(--radius,22px));background:var(--nb);color:var(--nf);border:1px solid var(--nl);font:15px/1.1 var(--font,system-ui);white-space:nowrap;opacity:0;visibility:hidden;transition:opacity .3s,visibility 0s .3s}
-  .stkpill.on{opacity:1;visibility:visible;transition:opacity .2s}
-  .slot.stk-narrow .stkpill{display:none}
-  .stkpill button{font:inherit;color:inherit;background:none;border:0;border-radius:18px;min-height:44px;padding:0 10px;cursor:pointer;display:flex;align-items:center;gap:6px;min-width:0}
-  .stkpill button:active,.stklist button:active{background:var(--nh)}
-  .stkname-b{flex:0 1 auto;font-weight:600}
-  .stknm{overflow:hidden;text-overflow:ellipsis;min-width:0}
-  .stkcar{font-size:11px;opacity:.75}
-  .stkal{flex:none;width:10px;height:10px;border-radius:50%;background:var(--accent,#ffb84d);box-shadow:0 0 0 1px var(--nb),0 0 0 2px var(--nf)}
-  .stkal[hidden]{display:none}
-  .stkwhy{flex:0 100 auto;display:none;font-size:13px;opacity:.85;overflow:hidden;text-overflow:ellipsis;min-width:0;padding:0 6px}
-  .slot.stk-wide .stkwhy{display:block}
-  .stkwhy:empty{display:none!important}
-  .stkauto-b{flex:none;font-size:14px;border:1px solid var(--nl)!important;margin-left:2px;padding:0 12px!important}
-  .stkauto-b[hidden]{display:none}
-  .stkt{font-variant-numeric:tabular-nums;opacity:.8}
-  .slot > .stklist{position:absolute;top:50px;right:4px;z-index:4;width:280px;max-height:min(60vh,calc(100vh - 80px));overflow:auto;padding:6px;border-radius:min(16px,var(--radius,16px));background:var(--nb);color:var(--nf);border:1px solid var(--nl);font:15px/1.2 var(--font,system-ui);box-shadow:0 6px 24px rgba(0,0,0,.4)}
-  .slot > .stklist[hidden]{display:none}
-  .slot.stk-listopen{z-index:20}
-  .stkmh{overflow-wrap:anywhere;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 6px 6px 10px;font-size:13px;opacity:.9;min-height:44px}
-  .stkmh:has(.stkmt:empty):not(:has(button)){display:none}
-  .stkmenu-auto{font:inherit;color:inherit;min-height:44px;padding:0 14px;border:1px solid var(--nl);border-radius:18px;background:none;cursor:pointer}
-  .stklist > button{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;width:100%;min-height:44px;padding:4px 12px;border:0;border-radius:10px;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;gap:1px}
-  .stklist > button[aria-current]{background:var(--nh);font-weight:600;box-shadow:inset 3px 0 0 var(--nf)}
-  .stklist > button.quiet .stkrn{opacity:.72}
-  .stkrn{max-width:100%;overflow-wrap:anywhere}
-  .stklist small{font-size:12px;font-weight:400;opacity:.85;max-width:100%;overflow-wrap:anywhere}
+  /* box navigation: the dots along the bottom of a box (one touch target), a thin line for a held pick, a sheet in the middle of the screen.
+     The sheet keeps one surface of fixed contrast (light or dark with the theme), in the theme's own font and corners */
+  .stkstrip{position:absolute;left:50%;bottom:0;transform:translateX(-50%);min-width:min(132px,100%);height:44px;padding:0 22px;display:flex;align-items:flex-end;justify-content:center;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;border-radius:22px 22px 0 0;z-index:3}
+  .stkstrip:active{background:rgba(255,255,255,.08)}
+  .stkstrip:focus-visible{outline:2px solid var(--fg,#fff);outline-offset:-3px}
+  .stkdots{display:flex;gap:9px;padding-bottom:9px;pointer-events:none}
+  .stkdots i{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.3)}
+  .stkdots i.on{background:rgba(255,255,255,.85)}
+  .stkdots i.alert{background:var(--accent,#ffb84d);box-shadow:0 0 0 1px rgba(0,0,0,.55),0 0 0 2px var(--accent,#ffb84d);animation:stkalert 1.6s ease-in-out infinite}   /* something is waiting to take over this box */
+  @keyframes stkalert{50%{opacity:.45}}
+  html.still .stkdots i.alert{animation:none}
+  .stkhold{position:absolute;left:0;bottom:0;height:3px;width:0;background:var(--fg,#fff);opacity:.6;pointer-events:none;z-index:2}
+  .stkchoose{position:absolute;left:50%;bottom:50px;transform:translateX(-50%);z-index:4;font:inherit;font-size:14px;color:#eef1f5;background:rgba(14,17,22,.96);border:0 solid rgba(255,255,255,.3);border-radius:22px;cursor:pointer;white-space:nowrap;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%)}
+  .stkchoose:focus,.stkchoose:focus-visible{border-width:1px;width:auto;height:auto;min-height:44px;padding:0 16px;clip-path:none;outline:2px solid #eef1f5}
+  html.light .stkchoose{color:#1a1f26;background:rgba(251,252,253,.97);border-color:rgba(0,0,0,.3)}
+  html.light .stkchoose:focus,html.light .stkchoose:focus-visible{outline-color:#1a1f26}
   .stk-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-  html.still .stkpill{transition:none}
-  html.still .slot.stk-alert .stkmore::after{animation:none}
-  .slot.stk-alert .stkdots::after{content:"";align-self:center;width:8px;height:8px;border-radius:50%;background:var(--accent,#ffb84d);box-shadow:0 0 0 1px rgba(0,0,0,.4);animation:stkalert 1.6s ease-in-out infinite}   /* something is waiting to take over this box */
-  @keyframes stkalert{50%{opacity:.35}}
-  html.still .slot.stk-alert .stkdots::after{animation:none}
+  #stksheet{--nb:rgba(14,17,22,.97);--nf:#eef1f5;--nl:rgba(255,255,255,.28);--nh:rgba(255,255,255,.14);position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,.5);cursor:default}
+  html.light #stksheet{--nb:rgba(251,252,253,.98);--nf:#1a1f26;--nl:rgba(0,0,0,.3);--nh:rgba(0,0,0,.09)}
+  #stksheet[hidden]{display:none}
+  .stkpanel{width:min(480px,100%);max-height:min(80vh,100%);overflow:auto;padding:12px;border-radius:min(20px,var(--radius,20px));background:var(--nb);color:var(--nf);border:1px solid var(--nl);font:16px/1.25 var(--font,system-ui);box-shadow:0 20px 60px rgba(0,0,0,.5)}
+  .stkpanel h2{margin:2px 8px 8px;font-size:15px;font-weight:600}
+  .stkpanel button{font:inherit;color:inherit;cursor:pointer}
+  .stkpanel button:focus-visible{outline:2px solid var(--nf);outline-offset:-2px}
+  .stkmh{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:2px 8px 8px 12px;font-size:14px;min-height:44px;overflow-wrap:anywhere}
+  .stkmh:has(.stkmt:empty):not(:has(button)){display:none}
+  .stkmenu-auto,.stkdone{min-height:44px;padding:0 18px;border:1px solid var(--nl);border-radius:22px;background:none}
+  .stkopt{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;width:100%;min-height:48px;padding:6px 14px;border:0;border-radius:12px;background:none;text-align:left;gap:2px}
+  .stkopt:active{background:var(--nh)}
+  .stkopt[aria-current]{background:var(--nh);font-weight:600;box-shadow:inset 3px 0 0 var(--nf)}
+  .stkopt.quiet .stkrn{opacity:.72}
+  .stkrn{overflow-wrap:anywhere}
+  .stkopt small{font-size:13px;font-weight:400;opacity:.85;overflow-wrap:anywhere}
+  .stkft{display:flex;justify-content:flex-end;padding:8px 4px 2px}
   /* portrait: a page arranged for portrait uses a 32x48 grid; one that isn't (.pflow) is arranged automatically, in rows */
   body.portrait .cgrid{grid-template-columns:repeat(32,minmax(0,1fr));grid-template-rows:repeat(48,minmax(0,1fr))}
   .cgrid > .slot.off{display:none}
@@ -673,7 +649,7 @@
   /* page dots, the gear and the stack dots were white: they vanished on a light page or tile */
   html.light #dots i{background:rgba(0,0,0,.6)} html.light #dots i.on{background:var(--fg)}
   html.light #gear{color:var(--fg)}
-  html.light .stkd i{background:rgba(255,255,255,.6);box-shadow:0 0 0 1px rgba(0,0,0,.4)} html.light .stkd i.on{background:#fff}
+  html.light .stkdots i{background:rgba(255,255,255,.6);box-shadow:0 0 0 1px rgba(0,0,0,.4)} html.light .stkdots i.on{background:#fff}
   /* a mouse (Mac preview or desktop browser) keeps its pointer; the Echo's touch screen hides it */
   @media (pointer:fine){ html,body{cursor:default} }
   html.preview,html.preview body{cursor:default}

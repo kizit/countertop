@@ -30,6 +30,12 @@ Unchanged, except one optional setting: a tile flagged *only show when active or
 
 ## Moving around a box by hand
 
-At rest a box with several tiles shows only its dots at the top right, one button per tile (44 px to touch, named for the tile). Tap a dot to show that tile, or focus the dots and use the arrow keys. A box too narrow for the dots, or with many tiles, shows one small button instead ("2/3"), and tapping it opens the menu.
+A box with several tiles shows only its position dots along the bottom edge. The dots are one touch target, about 132 by 44 px, and have nothing to do with the tiles themselves, so a tile keeps all its own touches.
 
-Touching or focusing the control reveals a small pill with the tile showing and, while your pick is held, an **Auto** button with the countdown ("Auto 0:42"). The tile name is a menu button: it lists every tile in the box and says which is showing now, which is the resting tile, which have an alert waiting (and what it is) and which have nothing to show right now. Picking one holds it, and focus returns to the button that opened the menu. The pill fades after a few seconds and is then out of the tab order; a tile taking over reveals it for a moment and is announced politely to screen readers. When an alert is waiting behind a pick, a dot on the control and the menu show it.
+- **Tap** the dots to show the next tile. After the last one it wraps to the first.
+- **Press and hold** the dots for about half a second to open the tile selector, a sheet in the middle of the screen. Letting go of a long press does not also change tile.
+- **Keyboard:** Tab to the dots, then Enter or Space for the next tile, the arrow keys for the previous and next, and Shift+Enter or the Menu key for the selector. A **Choose tile** button appears while the dots have focus, for opening the selector without a long press.
+
+A tile you pick is held (60 seconds in a context box, one turn in a box that takes turns) and a thin line along the bottom edge of the box runs out as the hold does. A dot turns to the theme's accent colour while an alert waits behind the pick. A takeover adds nothing to the box: the tile that takes over shows its own reason. Screen readers are told about a takeover or a waiting alert, also when it is already there as the page loads.
+
+The selector lists every tile in the box, with the full text wrapped: which one is showing now, which is the resting tile, which have an alert waiting and what it says, and which have nothing to show right now. **Auto** sits at the top of it while a pick is held. Picking a tile holds it and closes the sheet; Escape, Done or a tap outside closes it, and focus goes back to the dots.

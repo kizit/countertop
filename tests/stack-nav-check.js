@@ -1,9 +1,9 @@
-// Stack navigation on the real screen. At rest a box with several tiles shows only its dots (or one compact "2/3" button when the box
-// is narrow or the tiles many). Touch or focus reveals a pill: the tile showing, as a menu button, and while a pick is held an Auto
-// button with the countdown. Checked here: the mode for small, usual, wide, tall and crowded boxes; named 44 px controls; a hidden
-// pill is out of the tab order; touch focus does not keep the pill up; an unattended takeover reveals it; tab order and focus
-// after picking from the menu; the menu says which tile is showing, resting, waiting with an alert, or has nothing to show; long
-// names stay inside the box; contrast in light and dark themes; portrait; an empty context box; real tile content.
+// Stack navigation on the real screen. At rest a box with several tiles shows only its dots along the bottom, which are one touch
+// target: a tap shows the next tile (wrapping), a press of about half a second opens the tile selector, a sheet in the middle of the
+// screen, and is then not also a tap. Tiles are never used for navigation. Checked here: the strip's size and that nothing else is
+// drawn at rest; tap, wrap and the hold line; hold without a tap; no whole-tile gestures; keyboard and the Choose tile button; the
+// selector's content, wrapping, centering and focus; the amber waiting-alert dot and announcements, also for an alert already there on
+// load; contrast in light and dark themes; portrait; an empty context box; real tile content.
 // With SHOTS=<folder> it also writes screenshots of each state. Needs Node, Python 3 and Playwright with Chromium.
 // Run with: node tests/stack-nav-check.js
 const fs = require("node:fs");
@@ -54,215 +54,164 @@ async function main() {
     const tick = ms => page.evaluate(ms => { window.__skew += ms; stackTick(); }, ms);
     const box = id => page.locator('.slot[data-slot="' + id + '"]');
     const info = id => page.evaluate(id => {
-      const d = document.querySelector('.slot[data-slot="' + id + '"]'), vis = el => { const cs = getComputedStyle(el), r = el.getBoundingClientRect(); return cs.visibility !== "hidden" && cs.display !== "none" && r.width > 0 && !el.closest("[inert]"); };
-      const pill = d.querySelector(".stkpill"), dots = d.querySelector(".stkdots"), more = d.querySelector(".stkmore");
-      return { cur: d._cur, w: Math.round(d.clientWidth), compact: d.classList.contains("stk-compact"), pill: vis(pill), pillText: pill.textContent.replace(/\s+/g, " ").trim(), dots: vis(dots), more: vis(more),
-        auto: vis(pill.querySelector(".stkauto-b")), alert: d.classList.contains("stk-alert"), sr: d.querySelector(".stk-sr").textContent, moreLabel: more.getAttribute("aria-label"), moreText: more.textContent };
+      const d = document.querySelector('.slot[data-slot="' + id + '"]'), st = d.querySelector(".stkstrip"), r = st.getBoundingClientRect(), dr = d.getBoundingClientRect();
+      return { cur: d._cur, w: Math.round(dr.width), sw: Math.round(r.width), sh: Math.round(r.height), label: st.getAttribute("aria-label"), sr: d.querySelector(".stk-sr").textContent,
+        dots: [...d.querySelectorAll(".stkdots i")].map(i => (i.classList.contains("on") ? "on" : "") + (i.classList.contains("alert") ? "alert" : "")), hold: parseFloat(d.querySelector(".stkhold").style.width) || 0 };
     }, id);
+    const sheet = () => page.evaluate(() => { const el = document.getElementById("stksheet"); if (!el || el.hidden) return null; const p = el.querySelector(".stkpanel").getBoundingClientRect();
+      return { cx: Math.round(p.left + p.width / 2), cy: Math.round(p.top + p.height / 2), w: Math.round(p.width), inside: p.left >= 0 && p.right <= innerWidth && p.top >= 0 && p.bottom <= innerHeight,
+        rows: [...el.querySelectorAll(".stkopt")].map(b => b.innerText.replace(/\n/g, " | ")), head: (el.querySelector(".stkmt") || {}).textContent || "", auto: !!el.querySelector(".stkmenu-auto"), vw: innerWidth, vh: innerHeight, focus: document.activeElement.className }; });
+    const hold = async (loc, ms = 650) => { const r = await loc.boundingBox(); await page.mouse.move(r.x + r.width / 2, r.y + r.height / 2); await page.mouse.down(); await page.waitForTimeout(ms); await page.mouse.up(); };
     await tick(0);
 
-    // 1. dots where they fit, one compact button where they do not; the pill is away at rest
-    const want = { usual: false, small: true, wide: false, tall: true, many: true, long: false, empty: true };
-    for (const id in want) { const i = await info(id);  assert.equal(i.compact, want[id], id + " compact? width " + i.w); assert.equal(i.dots, !want[id], id + " dots"); assert.equal(i.more, want[id], id + " handle"); assert.equal(i.pill, false, id + " pill is away at rest"); }
-    assert.equal((await info("usual")).w > 340, true);
-    console.log("✓ dots where they fit, one compact button in small, tall and crowded boxes, and only that at rest");
+    // 1. one strip per box, at least 132 x 44 (or the box's width), and nothing else of navigation drawn at rest
+    for (const id of ["usual", "small", "wide", "tall", "many", "long", "empty", "low"]) {
+      const i = await info(id); assert.ok(i.sw >= Math.min(132, i.w - 2) && i.sh >= 44, id + " strip " + i.sw + "x" + i.sh);
+    }
+    assert.equal(await page.locator(".slot .stkpill, .slot .stkmore, .slot .stknav, .slot .stklist, .slot .stkname-b").count(), 0, "no pills, buttons or menus inside boxes");
+    assert.equal(await page.locator(".slot.single .stkstrip").count(), 0);
+    assert.deepEqual((await info("usual")).dots, ["on", "", ""]);
+    const cw = await page.evaluate(() => getComputedStyle(document.querySelector('.slot[data-slot="usual"] .stkchoose')).width); assert.equal(cw, "1px", "the Choose tile button is not drawn until the strip has focus " + cw);
+    console.log("✓ the dots are one 132 x 44 px target and nothing else shows at rest");
 
-    // 2. every visible control is 44 px to touch 
-    const small = async () => page.evaluate(() => [...document.querySelectorAll(".slot.stack button")].filter(b => { const r = b.getBoundingClientRect(); return r.width > 0 && getComputedStyle(b).visibility !== "hidden" && !b.closest("[inert]") && !b.closest("[hidden]"); }).map(b => { const r = b.getBoundingClientRect(), pts = [[r.left + r.width / 2, r.top - (44 - r.height) / 2 + 1], [r.left + r.width / 2, r.bottom + (44 - r.height) / 2 - 1]]; return r.height >= 44 || pts.every(([x, y]) => document.elementFromPoint(x, y) === b || b.contains(document.elementFromPoint(x, y))) ? null : b.className + " " + Math.round(r.height); }).filter(Boolean));
-    assert.deepEqual(await small(), []);
-    await box("usual").locator('.stkd[aria-label="Rain alert"]').click();
-    await box("small").locator(".stkmore").click();
-    assert.deepEqual(await small(), [], "44 px with the pill and the menu open");
-    await page.keyboard.press("Escape"); await tick(61000); await tick(5000);
-    console.log("✓ 44 px controls");
+    // 2. a tap shows the next tile and wraps; a held pick shows as a line that runs out; Auto in the selector lets go
+    const strip = id => box(id).locator(".stkstrip");
+    await strip("usual").click(); assert.equal((await info("usual")).cur, "n_b");
+    await strip("usual").click(); assert.equal((await info("usual")).cur, "dinner");
+    await strip("usual").click(); assert.equal((await info("usual")).cur, "weather", "wraps around");
+    let i = await info("usual"); assert.ok(i.hold > 80, "the hold line starts nearly full: " + i.hold);
+    await tick(30000); const h2 = (await info("usual")).hold; assert.ok(h2 < i.hold - 30 && h2 > 0, "and runs out: " + h2);
+    await tick(31000); assert.equal((await info("usual")).hold, 0, "it is gone when the hold ends");
+    console.log("✓ tap cycles with wrap; the hold line runs out");
 
-    // 3. a pick shows the pill with the countdown; Auto lets go; touch focus does not keep it up
-    await box("usual").locator('.stkd[aria-label="Rain alert"]').click();
-    let i = await info("usual"); assert.ok(i.pill && i.auto && /Rain alert/.test(i.pillText) && /Auto 1:00/.test(i.pillText), i.pillText);
-    await tick(15000); i = await info("usual");
-    assert.equal(i.pill, false, "a held pick shrinks to a small countdown so it does not sit over the tile's title");
-    assert.equal(await box("usual").locator(".stkhold").isVisible(), true); assert.equal(await box("usual").locator(".stkhold").innerText(), "0:45");
-    await box("usual").locator(".stkhold").click(); i = await info("usual"); assert.ok(i.pill && i.auto && /Auto 0:45/.test(i.pillText), i.pillText);
-    await box("usual").locator(".stkauto-b").click();
-    assert.equal((await info("usual")).cur, "weather");
-    await tick(5000); i = await info("usual"); assert.equal(i.pill, false, "a tap leaves focus on a button but the pill still fades"); assert.equal(i.auto, false);
-    console.log("✓ a pick holds with a countdown, Auto lets go, and the pill fades after a tap");
+    // 3. a press of about half a second opens the selector and is not also a tap
+    const before = (await info("usual")).cur;
+    await hold(strip("usual"), 300); assert.equal(await sheet(), null, "300 ms is a tap, not a hold"); assert.notEqual((await info("usual")).cur, before, "the short press tapped");
+    await tick(61000);
+    const b2 = (await info("usual")).cur;
+    await hold(strip("usual"), 650);
+    let sh = await sheet(); assert.ok(sh, "a 650 ms press opens the selector"); assert.equal((await info("usual")).cur, b2, "and releasing it does not also change tile");
+    assert.ok(Math.abs(sh.cx - sh.vw / 2) <= 2 && Math.abs(sh.cy - sh.vh / 2) <= 2 && sh.inside, "centered on the screen: " + JSON.stringify(sh));
+    assert.equal(sh.rows.length, 3);
+    await page.keyboard.press("Escape"); assert.equal(await sheet(), null);
+    assert.equal(await page.evaluate(() => document.activeElement.className), "stkstrip", "focus goes back to the dots");
+    // sliding off the strip cancels both
+    const r0 = await strip("usual").boundingBox(); await page.mouse.move(r0.x + 60, r0.y + 20); await page.mouse.down(); await page.mouse.move(r0.x + 60, r0.y - 120, { steps: 4 }); await page.waitForTimeout(650); await page.mouse.up();
+    assert.equal(await sheet(), null); assert.equal((await info("usual")).cur, b2);
+    console.log("✓ a long press opens the selector once and is not also a tap");
 
-    // 4. a hidden pill is out of the tab order; keyboard focus on the dots reveals it and tab goes dots -> menu button -> Auto
-    await page.evaluate(() => { const b = document.createElement("button"); b.id = "before"; b.style.cssText = "position:fixed;left:0;bottom:0;z-index:99"; document.body.append(b); });
-    // a tile with its own controls before the box would disturb the order, so start from a point just before the first dot
-    await box("usual").locator(".stkd.on").focus(); await page.keyboard.press("Shift+Tab"); await page.keyboard.press("Tab");
-    assert.equal(await page.evaluate(() => document.activeElement.className), "stkd on", "tab lands on the current dot");
-    i = await info("usual"); assert.ok(i.pill, "keyboard focus reveals the pill");
+    // 4. no whole-tile navigation gestures: a swipe across the tile does nothing to the stack, and the tile keeps its own touches
+    const tr = await box("usual").boundingBox();
+    await page.mouse.move(tr.x + 250, tr.y + 120); await page.mouse.down(); await page.mouse.move(tr.x + 90, tr.y + 122, { steps: 6 }); await page.mouse.up();
+    assert.equal((await info("usual")).cur, b2, "the swipe left the stack alone (it is the page gesture)"); assert.equal(await sheet(), null);
+    await page.evaluate(() => dashGoPage("main")); await page.waitForTimeout(800);
+    const touched = await page.evaluate(() => { const d = document.querySelector('.slot[data-slot="usual"]'), t = d.querySelector("[data-mod]:not(.stk-off)"); let n = 0; t.addEventListener("click", () => n++); t.click(); return n; });
+    assert.equal(touched, 1, "a click on the tile reaches the tile");
+    console.log("✓ a swipe across a tile does nothing; tiles keep their own touches");
+
+    // 5. keyboard: Enter/Space next, arrows previous/next, Shift+Enter and the Choose tile button open the selector
+    await tick(61000);
+    await strip("usual").focus();
+    await page.keyboard.press("Enter"); assert.equal((await info("usual")).cur, "n_b");
+    await page.keyboard.press("Space"); assert.equal((await info("usual")).cur, "dinner");
+    await page.keyboard.press("ArrowLeft"); assert.equal((await info("usual")).cur, "n_b");
+    await page.keyboard.press("ArrowRight"); await page.keyboard.press("ArrowRight"); assert.equal((await info("usual")).cur, "weather", "wraps");
+    await page.keyboard.press("Shift+Enter"); assert.ok(await sheet(), "Shift+Enter opens the selector"); await page.keyboard.press("Escape");
+    await page.keyboard.press("ContextMenu"); assert.ok(await sheet(), "the Menu key opens it too"); await page.keyboard.press("Escape");
     await page.keyboard.press("Tab");
-    assert.equal(await page.evaluate(() => document.activeElement.className), "stkname-b", "then the menu button");
-    await page.keyboard.press("Tab");
-    assert.notEqual(await page.evaluate(() => (document.activeElement.closest(".slot") || {}).dataset && document.activeElement.closest(".slot").dataset.slot), "usual", "then out of the box when no pick is held");
-    await page.evaluate(() => document.activeElement.blur()); await tick(5000);
-    i = await info("usual"); assert.equal(i.pill, false);
-    assert.equal(await page.evaluate(() => [...document.querySelectorAll('.slot[data-slot="usual"] .stkpill button')].every(b => b.closest("[inert]"))), true, "hidden controls cannot be focused");
-    // arrows step through the tiles, wrap, and keep focus on the dot
-    await box("usual").locator(".stkd.on").focus(); await page.keyboard.press("ArrowRight");
-    assert.equal((await info("usual")).cur, "n_b"); assert.equal(await page.evaluate(() => document.activeElement.getAttribute("aria-label")), "Rain alert");
-    await page.keyboard.press("ArrowLeft"); await page.keyboard.press("ArrowLeft");
-    assert.equal((await info("usual")).cur, "dinner", "wraps around");
-    await page.keyboard.press("Tab"); await page.keyboard.press("Tab");
-    assert.equal(await page.evaluate(() => document.activeElement.className), "stkauto-b", "Auto follows the menu button while a pick is held");
-    await page.keyboard.press("Enter"); assert.equal((await info("usual")).cur, "weather");
-    await page.evaluate(() => document.activeElement.blur()); await tick(5000);
-    console.log("✓ hidden controls are not focusable, tab order is dots, menu button, Auto, and arrows step through the tiles");
+    assert.equal(await page.evaluate(() => document.activeElement.className), "stkchoose", "the next tab stop is the Choose tile button");
+    assert.ok((await page.evaluate(() => document.activeElement.getBoundingClientRect().width)) > 40, "which shows itself while it has focus");
+    await page.keyboard.press("Enter"); assert.ok(await sheet(), "and opens the selector without a long press");
+    await page.keyboard.press("Escape");
+    assert.equal(await page.evaluate(() => document.activeElement.className), "stkstrip");
+    await page.evaluate(() => document.activeElement.blur());
+    assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('.slot[data-slot="usual"] .stkchoose')).width), "1px", "and is gone again without focus");
+    console.log("✓ keyboard: next, arrows, and two ways to open the selector");
 
-    // 5. the menu says what each tile is, a pick closes it and returns focus to the button that opened it
-    await box("usual").locator('.stkd[aria-label="Rain alert"]').click();
+    // 6. the selector says what each tile is and wraps; a pick holds and closes it; Auto sits at the top during a hold
+    await tick(61000);
+    await page.evaluate(() => { window.__reason = "Heavy rain is expected over your street within the next ten minutes, so bring the washing in"; window.__sig.b = true; stackTick(); });
+    await strip("long").click();
+    await hold(strip("long"));
+    sh = await sheet(); assert.ok(sh);
+    assert.match(sh.rows[0], /A very long tile name/); assert.match(sh.rows[0], /Resting tile/); assert.match(sh.rows[1], /Alert waiting: Heavy rain is expected/); assert.match(sh.rows[2], /Dinner note/);
+    assert.match(sh.head, /^Auto in 1:00$/); assert.equal(sh.auto, true);
+    const wrap = await page.evaluate(() => [...document.querySelectorAll("#stksheet .stkopt")].map(b => ({ fits: b.scrollWidth <= b.clientWidth + 1, h: Math.round(b.getBoundingClientRect().height) })));
+    assert.ok(wrap.every(w => w.fits), "nothing is cut"); assert.ok(wrap[0].h > 50 && wrap[1].h > 60, "long names and reasons wrap: " + JSON.stringify(wrap));
+    await page.locator('#stksheet .stkopt[data-id="l_c"]').click();
+    assert.equal(await sheet(), null); assert.equal((await info("long")).cur, "l_c"); assert.equal(await page.evaluate(() => document.activeElement.className), "stkstrip");
+    // an alert waits behind the pick: its dot is amber, and it is applied when the hold ends if still true
+    i = await info("long"); assert.deepEqual(i.dots, ["", "alert", "on"]);
+    const accent = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--accent").trim());
+    assert.ok(await page.evaluate(() => getComputedStyle(document.querySelector('.slot[data-slot="long"] .stkdots i.alert')).backgroundColor !== getComputedStyle(document.querySelector('.slot[data-slot="long"] .stkdots i:not(.alert):not(.on)')).backgroundColor), "the waiting dot is coloured, accent " + accent);
+    assert.match(i.label, /Alert waiting/); assert.match(i.sr, /Rain alert: Alert waiting/);
+    await tick(61000); i = await info("long"); assert.equal(i.cur, "l_b", "applied after the hold"); assert.match(i.sr, /Rain alert: Heavy rain/);
+    await hold(strip("long")); await page.locator("#stksheet .stkopt").first().evaluate(() => {});
+    assert.match((await sheet()).rows[1], /Showing now · Heavy rain/); await page.keyboard.press("Escape");
+    await page.evaluate(() => { window.__reason = ""; window.__sig.b = false; stackTick(); }); await tick(60000);
+    // Auto in the selector lets go of a pick
+    await strip("long").click(); await hold(strip("long")); await page.locator("#stksheet .stkmenu-auto").click();
+    assert.equal(await sheet(), null); assert.equal((await info("long")).hold, 0); await tick(45000);
+    console.log("✓ the selector wraps its text, marks showing, resting, waiting and quiet tiles, and Auto is inside it");
+
+    // 7. a takeover adds no chrome (the tile shows its own reason); an alert already active on load is announced
+    await tick(120000);
     await page.evaluate(() => { window.__sig.b = true; stackTick(); });
-    await box("usual").locator(".stkname-b").click();
-    const rows = await box("usual").locator(".stklist > button").allInnerTexts();
-    assert.equal(rows.length, 3); assert.match(rows[0], /Weather/); assert.match(rows[0], /Resting tile/);
-    assert.match(rows[1], /Rain alert/); assert.match(rows[1], /Showing now/); assert.match(rows[1], /Rain in 10 minutes/);
-    assert.equal(await box("usual").locator(".stkmt").innerText(), "Auto in 1:00");
-    assert.equal(await box("usual").locator(".stklist > button[aria-current]").count(), 1);
-    await box("usual").locator('.stklist button[data-id="dinner"]').click();
-    assert.equal((await info("usual")).cur, "dinner"); assert.equal(await box("usual").locator(".stklist").isHidden(), true);
-    assert.equal(await page.evaluate(() => document.activeElement.className), "stkname-b", "focus returns to the menu button");
-    rows.length && console.log("  menu rows:", JSON.stringify(rows));
-    await box("usual").locator(".stkname-b").click(); await page.keyboard.press("Escape");
-    assert.equal(await page.evaluate(() => document.activeElement.className), "stkname-b", "Escape returns focus too");
-    await box("usual").locator(".stkauto-b").click(); await tick(5000);
-    // a waiting alert is named in the menu of another tile
-    await page.evaluate(() => { window.__sig.b = false; stackTick(); }); await tick(40000);
-    console.log("✓ the menu shows showing, resting, waiting alerts and quiet tiles, and focus comes back");
+    i = await info("usual"); assert.equal(i.cur, "n_b"); assert.match(i.sr, /Rain alert: Rain in 10 minutes/);
+    assert.equal(await page.locator('.slot[data-slot="usual"]').evaluate(d => d.querySelectorAll(".stkpill, .stkmore, .stknav").length), 0);
+    await page.evaluate(() => { window.__sig.b = false; stackTick(); }); await tick(60000);
+    await page.evaluate(() => { window.__sig.b = true; const d = document.querySelector('.slot[data-slot="small"]'); d._said = undefined; d._cur = undefined; d._stk = {}; d.querySelector(".stk-sr").textContent = ""; stackTick(); });
+    i = await info("small"); assert.equal(i.cur, "s_b"); assert.match(i.sr, /Rain alert: Rain in 10 minutes/, "an alert already there on load is explained");
+    await page.evaluate(() => { window.__sig.b = false; stackTick(); }); await tick(60000);
+    console.log("✓ a takeover adds no chrome; an alert already active on load is announced");
 
-    // 6. an unattended takeover reveals the pill by itself and is announced; it fades afterwards
-    await tick(40000); await page.evaluate(() => { window.__sig.b = true; stackTick(); });
-    i = await info("usual"); assert.equal(i.cur, "n_b"); assert.ok(i.pill, "the pill appears by itself"); assert.match(i.pillText, /Rain alert/); assert.match(i.sr, /Rain alert: Rain in 10 minutes/);
-    assert.equal(await box("usual").locator(".stkpill").evaluate(p => getComputedStyle(p).opacity), "1");
-    await tick(6000); i = await info("usual"); assert.equal(i.pill, false, "and fades"); assert.equal(i.cur, "n_b");
-    // compact: the handle carries the alert and the count; the takeover shows on it and the menu is reached from it
-    i = await info("small"); assert.equal(i.cur, "s_b"); assert.match(i.moreLabel, /Rain alert, tile 2 of 2/); assert.equal(i.moreText, "! 2/2", "the compact button shows a takeover");
-    console.log("✓ an unattended takeover reveals the control and is announced");
-    await page.evaluate(() => { window.__sig.b = false; stackTick(); }); await tick(40000); await tick(0);
-
-    // 7. an alert waiting behind a pick: named in the handle's label and in the menu, applied afterwards if still true
-    await box("small").locator(".stkmore").click();
-    await box("small").locator('.stklist button[data-id="s_a"]').click();
-    await page.evaluate(() => { window.__sig.b = true; stackTick(); });
-    i = await info("small"); assert.equal(i.cur, "s_a"); assert.ok(i.alert); assert.match(i.moreLabel, /Rain alert · Alert waiting/); assert.match(i.sr, /Rain alert: Alert waiting/);
-    assert.equal(await box("small").evaluate(d => getComputedStyle(d.querySelector(".stkmore"), "::after").content), '""', "a dot on the compact button");
-    await box("small").locator(".stkmore").click();
-    assert.match(await box("small").locator(".stklist > button").nth(1).innerText(), /Alert waiting: Rain in 10 minutes/);
-    assert.equal(await box("small").locator(".stkmenu-auto").count(), 1, "the menu has Auto while a pick is held");
-    await box("small").locator(".stkmenu-auto").click();
-    i = await info("small"); assert.equal(i.cur, "s_b", "Auto applies the alert that is still true");
-    await tick(60000); await page.evaluate(() => { window.__sig.b = false; stackTick(); }); await tick(40000);
-    console.log("✓ a waiting alert is identified in the compact layout and the menu");
-
-    // 8. long names stay inside the box and the pill does not push out of it
-    await box("long").locator(".stkd").first().click();
-    i = await info("long"); assert.ok(i.pill);
-    const r = await page.evaluate(() => { const d = document.querySelector('.slot[data-slot="long"]').getBoundingClientRect(), p = document.querySelector('.slot[data-slot="long"] .stkpill').getBoundingClientRect(); return [p.left >= d.left, p.right <= d.right, p.height]; });
-    assert.deepEqual(r, [true, true, 48]);
-    await box("long").locator(".stkname-b").click();
-    const lr = await page.evaluate(() => { const d = document.querySelector('.slot[data-slot="long"]').getBoundingClientRect(), l = document.querySelector('.slot[data-slot="long"] .stklist').getBoundingClientRect(); return l.left >= d.left && l.right <= d.right && l.bottom <= innerHeight; });
-    assert.equal(lr, true, "the menu stays inside the box sideways and on the screen"); await page.keyboard.press("Escape");
-    await box("long").locator(".stkauto-b").click(); await tick(5000);
-    console.log("✓ long names stay inside the box");
-
-    // 9. contrast of the pill and menu over any box look, in light and dark themes
+    // 8. contrast of the selector in light and dark themes
     const lum = c => { const v = c.map(x => { x /= 255; return x <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4; }); return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]; };
-    const rgb = s => (s.match(/[\d.]+/g) || []).map(Number);
+    const rgb = x => (x.match(/[\d.]+/g) || []).map(Number);
     for (const theme of ["builtin-dark", "builtin-light", "builtin-minimal", "builtin-newspaper", "builtin-glass", "builtin-retro-digital"]) {
       const p2 = await mk({ width: 1280, height: 800 }, "&theme=" + theme, "c-" + theme);
-      await p2.locator('.slot[data-slot="usual"] .stkd[aria-label="Rain alert"]').click();
-      const c = await p2.evaluate(() => { const p = document.querySelector('.slot[data-slot="usual"] .stkpill'), cs = getComputedStyle(p), a = getComputedStyle(p.querySelector(".stkauto-b")); return [cs.color, cs.backgroundColor, a.color]; });
+      await p2.evaluate(() => stackSheet(document.querySelector('.slot[data-slot="usual"]'), true));
+      const c = await p2.evaluate(() => { const e = document.querySelector("#stksheet .stkpanel"), cs = getComputedStyle(e); return [cs.color, cs.backgroundColor]; });
       const fg = rgb(c[0]), bg = rgb(c[1]);
-      for (const under of [[0, 0, 0], [255, 255, 255]]) {
-        const a = bg[3] === undefined ? 1 : bg[3], mix = [0, 1, 2].map(k => bg[k] * a + under[k] * (1 - a)), l1 = lum(fg), l2 = lum(mix), ratio = (Math.max(l1, l2) + .05) / (Math.min(l1, l2) + .05);
-        assert.ok(ratio >= 7, theme + " pill contrast " + ratio.toFixed(1) + " over " + under);
-      }
-      assert.equal(c[2], c[0]);
+      for (const under of [[0, 0, 0], [255, 255, 255]]) { const a = bg[3] === undefined ? 1 : bg[3], mix = [0, 1, 2].map(k => bg[k] * a + under[k] * (1 - a)), l1 = lum(fg), l2 = lum(mix), ratio = (Math.max(l1, l2) + .05) / (Math.min(l1, l2) + .05); assert.ok(ratio >= 7, theme + " selector contrast " + ratio.toFixed(1)); }
     }
-    console.log("✓ the pill and menu keep 7:1 contrast in light and dark themes");
+    console.log("✓ the selector keeps 7:1 contrast in light and dark themes");
 
-    // 10. an empty context box stays reachable, here and in portrait
-    await box("empty").locator(".stkmore").click();
-    assert.equal(await box("empty").locator(".stklist > button").count(), 2);
-    assert.match((await box("empty").locator(".stklist > button").allInnerTexts()).join("|"), /Nothing right now|Weather note/);
-    await page.keyboard.press("Escape");
-    assert.equal((await info("empty")).cur, null, "empty at rest");
+    // 9. an empty context box stays reachable here and in portrait; the selector is centered in portrait too
+    assert.deepEqual((await info("empty")).dots, ["", ""]); assert.equal((await info("empty")).cur, null);
     const port = await mk({ width: 1080, height: 1920 }, "", "portrait");
-    const pr = await port.evaluate(() => [...document.querySelectorAll(".slot.stack")].map(d => { const m = d.querySelector(".stkmore, .stkd"); const r = d.querySelector(".stknav").getBoundingClientRect(); return [d.dataset.slot, Math.round(r.width) > 0, d.querySelector(".stkmore").getBoundingClientRect().width > 0 || d.querySelector(".stkd").getBoundingClientRect().width > 0]; }));
-    for (const [id, ok, reach] of pr) assert.ok(ok || reach, id + " keeps its control in portrait");
-    const pe = port.locator('.slot[data-slot="empty"]');
-    if (await pe.locator(".stkmore").isVisible()) await pe.locator(".stkmore").click(); else { await pe.locator(".stkd").first().click(); await pe.locator(".stkname-b").click(); }
-    assert.equal(await port.locator('.slot[data-slot="empty"] .stklist > button').count(), 2);
+    const pr = await port.evaluate(() => [...document.querySelectorAll(".slot.stack")].map(d => { const r = d.querySelector(".stkstrip").getBoundingClientRect(); return [d.dataset.slot, r.width >= Math.min(132, d.clientWidth) - 2 && r.height >= 44]; }));
+    for (const [id, ok] of pr) assert.ok(ok, id + " keeps a full-size strip in portrait");
+    await port.locator('.slot[data-slot="empty"] .stkstrip').click(); assert.equal(await port.evaluate(() => document.querySelector('.slot[data-slot="empty"]')._cur), "e_a", "a tap reaches a tile of the empty box");
+    await port.evaluate(() => stackSheet(document.querySelector('.slot[data-slot="empty"]'), true));
+    const ps = await port.evaluate(() => { const p = document.querySelector("#stksheet .stkpanel").getBoundingClientRect(); return [Math.round(p.left + p.width / 2), Math.round(p.top + p.height / 2), innerWidth, innerHeight, p.width <= innerWidth - 30]; });
+    assert.ok(Math.abs(ps[0] - ps[2] / 2) <= 2 && Math.abs(ps[1] - ps[3] / 2) <= 2 && ps[4], "centered in portrait " + ps);
     console.log("✓ an empty context box stays reachable, also in portrait");
 
-    // 11. a box that takes turns navigates the same way
-    await box("turns").locator(".stkmore").click(); await box("turns").locator('.stklist button[data-id="u_b"]').click();
-    assert.equal((await info("turns")).cur, "u_b"); await tick(8000);
-    console.log("✓ a box that takes turns uses the same control");
-    // 12. polish: the compact button shows a held pick, a takeover and an empty box; the menu wraps and places itself; an alert already
-    // there on load is explained
-    await tick(120000); await page.evaluate(() => { window.__sig.b = false; stackTick(); }); await tick(60000);
-    assert.equal((await info("empty")).moreText, "2 tiles", "an empty box says how many tiles it holds, not 0/2");
-    assert.match((await info("empty")).moreLabel, /Nothing showing, 2 tiles/);
-    await box("small").locator(".stkmore").click(); await box("small").locator('.stklist button[data-id="s_b"]').click();
-    i = await info("small"); assert.match(i.moreText, /^0:\d\d$|^1:00$/, "the compact button counts a held pick down"); assert.match(i.moreLabel, /^Auto in/);
-    await tick(10000); assert.match((await info("small")).moreText, /^0:5\d$/);
-    await box("small").locator(".stkmore").click(); await box("small").locator(".stkmenu-auto").click(); await tick(60000);
-    await page.evaluate(() => { window.__reason = "Heavy rain is expected over your street within the next ten minutes, so bring the washing in"; window.__sig.b = true; stackTick(); });
-    i = await info("long"); assert.equal(i.cur, "l_b");
-    await box("long").locator(".stkd").first().click(); await box("long").locator(".stkname-b").click();
-    const wrap = await page.evaluate(() => { const l = document.querySelector('.slot[data-slot="long"] .stklist'); const rows = [...l.querySelectorAll("button[data-id]")]; return { overflowX: l.scrollWidth > l.clientWidth, heights: rows.map(r => Math.round(r.getBoundingClientRect().height)), text: rows.map(r => r.textContent), fits: rows.every(r => r.scrollWidth <= r.clientWidth + 1) }; });
-    assert.equal(wrap.overflowX, false); assert.equal(wrap.fits, true, "long names and reasons wrap instead of being cut");
-    assert.ok(wrap.heights[0] > 50, "the long tile name takes more than one line: " + wrap.heights); assert.ok(wrap.heights[1] > 60, "and so does the alert reason");
-    assert.ok(wrap.text[1].includes("bring the washing in"), "the whole reason is readable");
-    await page.keyboard.press("Escape"); await page.evaluate(() => { window.__reason = ""; window.__sig.b = false; stackTick(); }); await tick(60000);
-    // placement: a small box near the bottom opens its menu upward and wider than itself, inside the screen; a top box opens downward
-    await box("low").locator(".stkmore").click();
-    const place = await page.evaluate(() => { const d = document.querySelector('.slot[data-slot="low"]').getBoundingClientRect(), l = document.querySelector('.slot[data-slot="low"] .stklist').getBoundingClientRect(); return { up: l.bottom <= d.top + 6, inside: l.top >= 0 && l.bottom <= innerHeight && l.left >= 0 && l.right <= innerWidth, wider: l.width > d.width, scrolls: false }; });
-    assert.deepEqual([place.up, place.inside, place.wider], [true, true, true], JSON.stringify(place));
-    await page.keyboard.press("Escape");
-    await box("small").locator(".stkmore").click();
-    const down = await page.evaluate(() => { const d = document.querySelector('.slot[data-slot="small"]').getBoundingClientRect(), l = document.querySelector('.slot[data-slot="small"] .stklist').getBoundingClientRect(); return [l.top >= d.top + 40, l.width > d.width, l.right <= innerWidth && l.left >= 0]; });
-    assert.deepEqual(down, [true, true, true]); await page.keyboard.press("Escape");
-    // an alert that is already active when the page loads is explained: the control opens by itself and the reason is announced
-    await page.evaluate(() => { window.__sig.b = true; const d = document.querySelector('.slot[data-slot="usual"]'); d._said = undefined; d._chipAt = 0; d._cur = undefined; d._stk = {}; stackTick(); });
-    i = await info("usual"); assert.equal(i.cur, "n_b"); assert.ok(i.pill, "the pill is up on first sight"); assert.match(i.pillText, /Rain in 10 minutes|Rain alert/); assert.match(i.sr, /Rain alert: Rain in 10 minutes/);
-    await page.evaluate(() => { window.__sig.b = false; stackTick(); });
-    console.log("✓ polish: compact state, wrapping, placement, and an alert already active on load");
+    // 10. a box that takes turns uses the same strip
+    const t0 = (await info("turns")).cur; await strip("turns").click(); assert.notEqual((await info("turns")).cur, t0, "a tap shows the other tile"); await tick(8000);
+    console.log("✓ a box that takes turns uses the same strip");
     assert.deepEqual(errors, [], "no page errors");
 
     if (process.env.SHOTS) {
       const out = process.env.SHOTS; fs.mkdirSync(out, { recursive: true });
       const picks = { usual: "dinner", small: "s_a", wide: "radar", tall: "t_c", many: "m_c", long: "l_c" };
-      const states = async (name, viewport, qs, ids) => {
+      const states = async (name, viewport, qs) => {
         const pg = await mk(viewport, qs, name), tk = ms => pg.evaluate(ms => { window.__skew += ms; stackTick(); }, ms), shot = async st => { await pg.waitForTimeout(700); await pg.screenshot({ path: out + "/" + name + "-" + st + ".png" }); };
+        await pg.evaluate(() => { window.__reason = "Heavy rain is expected over your street within the next ten minutes, so bring the washing in"; });
         await tk(0); await shot("1-resting");
-        await pg.evaluate(picks => { for (const id in picks){ const d = document.querySelector('.slot[data-slot="' + id + '"]'); if (d) stackHold(d, picks[id]); } }, picks); await shot("2-manual-selection");
+        await pg.evaluate(picks => { for (const id in picks){ const d = document.querySelector('.slot[data-slot="' + id + '"]'); if (d) stackHold(d, picks[id]); } }, picks); await tk(20000); await shot("2-manual-hold-line");
         await pg.evaluate(() => { window.__sig.b = true; stackTick(); }); await shot("3-alert-waiting");
+        await pg.evaluate(() => { stackSheet(document.querySelector('.slot[data-slot="usual"]'), true); }); await shot("5-selector");
+        await pg.keyboard.press("Escape");
         await pg.evaluate(() => { for (const d of document.querySelectorAll(".slot.stack")) stackAuto(d); stackTick(); }); await shot("4-automatic-takeover");
-        const b = pg.locator('.slot[data-slot="' + ids[0] + '"]');
-        await pg.evaluate(picks => { const d = document.querySelector('.slot[data-slot="usual"]'); stackHold(d, picks.usual); }, picks);
-        await (await b.locator(".stkname-b").isVisible() ? b.locator(".stkname-b") : b.locator(".stkmore")).click(); await shot("5-menu");
-        await pg.keyboard.press("Escape");
-        const c = pg.locator('.slot[data-slot="small"]'); if (await c.count() && await c.locator(".stkmore").isVisible()){ await pg.evaluate(picks => stackHold(document.querySelector('.slot[data-slot="small"]'), picks.small), picks); await c.locator(".stkmore").click(); await shot("6-menu-compact"); }
+        await pg.evaluate(() => stackSheet(document.querySelector('.slot[data-slot="long"]'), true)); await shot("6-selector-wrapped");
       };
-      await states("echo-1280x800-dark", { width: 1280, height: 800 }, "", ["usual", "small", "wide", "tall", "many", "long"]);
-      {
-        const pg = await mk({ width: 1280, height: 800 }, "", "echo-polish"), tk = ms => pg.evaluate(ms => { window.__skew += ms; stackTick(); }, ms);
-        const shot = async st => { await pg.waitForTimeout(700); await pg.screenshot({ path: out + "/echo-1280x800-dark-" + st + ".png" }); };
-        await pg.evaluate(() => { window.__reason = "Heavy rain is expected over your street within the next ten minutes, so bring the washing in"; stackHold(document.querySelector('.slot[data-slot="small"]'), "s_a"); stackHold(document.querySelector('.slot[data-slot="usual"]'), "dinner"); });
-        await tk(8000); await pg.evaluate(() => { window.__sig.b = true; stackTick(); });
-        await shot("7-compact-hold-takeover-empty");
-        await pg.locator('.slot[data-slot="low"] .stkmore').click(); await shot("8-menu-upward-wider");
-        await pg.keyboard.press("Escape");
-        await pg.locator('.slot[data-slot="long"] .stkd').first().click(); await pg.locator('.slot[data-slot="long"] .stkname-b').click(); await shot("9-menu-wrapped-text");
-      }
-      await states("echo-1280x800-light", { width: 1280, height: 800 }, "&theme=builtin-light", ["usual"]);
-      await states("echo-1280x800-photo", { width: 1280, height: 800 }, "&theme=builtin-photo-frame", ["usual"]);
-      await states("pc-1920x1080-dark", { width: 1920, height: 1080 }, "", ["usual"]);
-      await states("portrait-1080x1920-dark", { width: 1080, height: 1920 }, "", ["usual"]);
+      await states("echo-1280x800-dark", { width: 1280, height: 800 }, "");
+      await states("echo-1280x800-light", { width: 1280, height: 800 }, "&theme=builtin-light");
+      await states("echo-1280x800-photo", { width: 1280, height: 800 }, "&theme=builtin-photo-frame");
+      await states("pc-1920x1080-dark", { width: 1920, height: 1080 }, "");
+      await states("portrait-1080x1920-dark", { width: 1080, height: 1920 }, "");
     }
     console.log("stack-nav-check passed");
   });

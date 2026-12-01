@@ -1,5 +1,5 @@
-// Renders Forecast, Countdown and Next event in each tile style family at several box shapes and saves screenshots (run by hand, not part of CI).
-// Usage: SHOTS_OUT=/some/dir node tests/styles-shots.js
+// Renders Forecast, Countdown, Next event and Clock in each tile style family at several box shapes and saves screenshots (run by hand, not part of CI).
+// Usage: SHOTS_OUT=/some/dir node tests/styles-shots.js   (TYPES=clock,... picks tiles; MODE=Light draws on a light background)
 const fs = require("node:fs");
 const path = require("node:path");
 const { until, makeDataDir, startServer, runSuite } = require("./pw-helper");
@@ -11,7 +11,7 @@ const NE = {
   long: () => [{ summary: "Parent-teacher conference with Ms. Alvarez about the spring reading program", start: new Date(Date.now() + 26 * 3600e3).toISOString(), location: "Lincoln Elementary School, Room 214" }],
 };
 const SCEN = process.env.SCEN ? process.env.SCEN.split(",") : Object.keys(NE);
-const TYPES = process.env.TYPES ? process.env.TYPES.split(",") : ["forecast", "countdown", "nextevent"];
+const TYPES = process.env.TYPES ? process.env.TYPES.split(",") : ["forecast", "countdown", "nextevent", "clock"];
 const SHAPES = { small: [8, 10], usual: null, large: [24, 20], wide: [24, 8], tall: [8, 24] };
 fs.mkdirSync(OUT, { recursive: true });
 (async () => {
@@ -27,15 +27,16 @@ fs.mkdirSync(OUT, { recursive: true });
       await page.goto(srv.base + "/dash/content?preview=1&solo=" + type + (sz0 ? "&w=" + sz0[0] + "&h=" + sz0[1] : "") + "&still=1", { waitUntil: "load" });
       await until(() => page.evaluate(() => typeof MODULES === "object" && Object.keys(MODULES).length && document.querySelector("[data-type]:not(.tc)")?.clientWidth), type, 10000);
       await page.waitForTimeout(300);
-      const info = await page.evaluate(async ([fam, type, evs]) => {
+      const info = await page.evaluate(async ([fam, type, evs, mode]) => {
         if (evs) STATE.events = JSON.parse(evs).map(e => Object.assign(e, { cal: "x" })).filter(e => !isNaN(evDate(e)));
+        if (mode) { S("look").mode = mode; themeApply(); document.querySelectorAll("#skyB, .sky, canvas").forEach(e => e.style.display = "none"); document.body.style.background = "linear-gradient(160deg,#e6ecf3,#b9c6d6)"; }
         THEMEV.tileStyle = fam; document.documentElement.dataset.family = fam.toLowerCase();
         const m = Object.values(MODULES).find(x => x.type === type); render(m.id); await new Promise(r => setTimeout(r, 250));
         const c = document.querySelector("[data-type=" + type + "]:not(.tc)"), r = c.getBoundingClientRect();
         const rows = c.querySelectorAll(".fr").length, over = c.scrollHeight > c.clientHeight + 1 || c.scrollWidth > c.clientWidth + 1;
         const vis = [...c.querySelectorAll(".fr")].filter(e => { const b = e.getBoundingClientRect(); return b.width > 0 && b.height > 0 && b.bottom <= r.bottom + 1 && b.right <= r.right + 1; }).length;
         return { style: styleOf(m), box: Math.round(r.width) + "x" + Math.round(r.height), rows, vis, over, cls: c.className };
-      }, [fam, type, sc ? JSON.stringify(NE[sc]()) : ""]);
+      }, [fam, type, sc ? JSON.stringify(NE[sc]()) : "", process.env.MODE || ""]);
       const el = await page.$("[data-type=" + type + "]:not(.tc)");
       await el.screenshot({ path: path.join(OUT, type + (sc ? "-" + sc : "") + "-" + shape + "-" + fam.toLowerCase() + ".png") });
       report.push([type, sc, shape, fam, JSON.stringify(info)].join(" | "));

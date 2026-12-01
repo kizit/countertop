@@ -1,7 +1,7 @@
 /* Date: today's date, big and clear. Styles: Stacked (the usual look), Edition (Editorial) and Year ring (Instrument).
    All three size themselves to the box; the lowest-priority lines (day of the year, the year, the long names) go before any text is cut or made small. */
 Tile("date", {
-  title:"Date", cat:"Time", card:false, every:60, size:[10, 8, 8, 4],
+  title:"Date", cat:"Time", card:false, noFit:true, every:60, size:[10, 8, 8, 4],
   desc:"Today's date, big and easy to read: the weekday, the day number and the month. Edition reads like a newspaper masthead; Year ring shows how far through the year we are.",
   settings:{
     style:{look:true, type:"choice", label:"Style", choices:["Follow theme", "Stacked", "Edition", "Year ring"], default:"Follow theme", fam:{standard:"Stacked", editorial:"Edition", instrument:"Year ring"}, preview:true, help:"Stacked: the weekday, a big day number and the month. Edition: a masthead, with the number in a serif beside the weekday. Year ring: a ring that fills through the year. All three fill the box and follow the theme by default."},
@@ -109,8 +109,8 @@ Tile("date", {
     const W = el.clientWidth || 520, H = el.clientHeight || 260;
     const key = [st, s.font, s.size, s.weekday, s.year, s.progress, x.day, x.mo, x.yr, W, H, FITGEN].join("|");
     if (el._dk === key && el.querySelector(".m-date")) return;
-    if (document.fonts && document.fonts.status === "loading" && el._dfw !== key){      // a font on its way changes the text's width: draw again once it is here
-      el._dfw = key; document.fonts.ready.then(() => setTimeout(() => { el._dk = null; render(this.id); }, 50));
+    if (document.fonts && document.fonts.addEventListener && !el._dfl){      // a font arriving changes the text's width: draw again when it is here
+      el._dfl = true; document.fonts.addEventListener("loadingdone", () => { el._dk = null; render(this.id); });
     }
     // the box's shape picks the arrangement before anything is fitted
     const row = st === "edition" ? W >= H * 1.5 : st === "year-ring" ? W >= H * 1.5 : W >= H * 1.7;
@@ -139,9 +139,9 @@ Tile("date", {
     fit(pick.lv);
     const root = el.firstChild;
     const set = T => { root.style.setProperty("--T", T.toFixed(1) + "px"); root.classList.toggle("dd-lab", st === "year-ring" && T >= 150); };
-    set(Math.max(20, pick.T * k));
+    set(Math.max(20, pick.T * k * .96));      // a little slack, so a font that is a pixel taller on another machine still fits
     el._dk = key;
     clearTimeout(el._dre);      // an emoji or font that arrives just after the first draw: look again shortly, and draw again only if something sticks out
-    el._dre = setTimeout(() => { const r = el.querySelector(".m-date"); if (r && this.over(r)){ el._dk = null; render(this.id); } }, 400);
+    el._dre = setTimeout(() => { const r = el.querySelector(".m-date"); if (r && this.over(r)){ el._dk = null; render(this.id); } }, 150);
   }
 });

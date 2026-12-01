@@ -1,0 +1,1 @@
+- **Stack navigation.** The dots on a box of several tiles are now named, 44 px buttons: tap one to show that tile, or use the arrow keys. A small label shows what is showing and why, counts a pick down ("Auto in 0:42") with an Auto button, notes when an alert is waiting, and opens a list of every tile. A tile taking over is announced to screen readers.

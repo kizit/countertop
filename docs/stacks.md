@@ -27,3 +27,7 @@ These three numbers are internal, and may change after testing on the device.
 ## Tiles that take turns
 
 Unchanged, except one optional setting: a tile flagged *only show when active or scheduled* is left out of the turns, and still shown by a takeover or a pick.
+
+## Moving around a box by hand
+
+The dots at the top right of a box with several tiles are buttons with the tile's name, each 44 px to touch. Tap one to show that tile, or focus the dots and use the arrow keys (Escape closes the label). A short label next to the dots says what is showing and, when something took the box over, why. While a pick is held it counts down ("Auto in 0:42") and an **Auto** button lets go at once. **All tiles** opens a small list of every tile in the box, including those with nothing to show right now. When an alert is waiting behind a pick the label says so. The label fades after a few seconds, leaving only the dots, and a tile taking over is announced politely to screen readers.

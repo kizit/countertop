@@ -1,5 +1,5 @@
-// Renders Forecast, Countdown and Next event in each tile style family at several box shapes and saves screenshots (run by hand, not part of CI).
-// Usage: SHOTS_OUT=/some/dir node tests/styles-shots.js
+// Renders Forecast, Countdown, Next event and Clock in each tile style family at several box shapes and saves screenshots (run by hand, not part of CI).
+// Usage: SHOTS_OUT=/some/dir node tests/styles-shots.js   (TYPES=clock,... picks tiles; MODE=Light draws on a light background)
 const fs = require("node:fs");
 const path = require("node:path");
 const { until, makeDataDir, startServer, runSuite } = require("./pw-helper");
@@ -15,13 +15,13 @@ const SM = {
   day: () => { const n = Date.now(); return { current: { is_day: 1 }, daily: { sunrise: [new Date(n - 5 * 3600e3).toISOString(), new Date(n + 19 * 3600e3).toISOString()], sunset: [new Date(n + 4.4 * 3600e3).toISOString(), new Date(n + 28.4 * 3600e3).toISOString()] } }; },
   night: () => { const n = Date.now(); return { current: { is_day: 0 }, daily: { sunrise: [new Date(n - 14 * 3600e3).toISOString(), new Date(n + 6.25 * 3600e3).toISOString()], sunset: [new Date(n - 3 * 3600e3).toISOString(), new Date(n + 21 * 3600e3).toISOString()] } }; },
 };
-const TYPES = process.env.TYPES ? process.env.TYPES.split(",") : ["forecast", "countdown", "nextevent", "sunmoon", "weather", "nightclock"];
+const TYPES = process.env.TYPES ? process.env.TYPES.split(",") : ["forecast", "countdown", "nextevent", "sunmoon", "weather", "nightclock", "clock"];
 const SHAPES = { small: [8, 10], usual: null, large: [24, 20], wide: [24, 8], tall: [8, 24] };
 const THEME = process.env.THEME || "";
 fs.mkdirSync(OUT, { recursive: true });
 (async () => {
   await runSuite("styles-shots", async ({ openContext, watchErrors, onCleanup }) => {
-    const data = makeDataDir("shots"); onCleanup(() => fs.rmSync(data, { recursive: true, force: true }));
+    const data = makeDataDir("shots", process.env.MODE === "Light" ? { setup(dir, cfg) { const L = cfg.modules.look.settings; L.use = ""; L.rules = []; L.bg = "Gradient"; L.gradient = "Mist"; L.mode = "Light"; L.fx = "Off"; } } : {}); onCleanup(() => fs.rmSync(data, { recursive: true, force: true }));
     const srv = await startServer(data); onCleanup(() => srv.stop());
     const ctx = await openContext({ base: srv.base, viewport: { width: 1920, height: 1080 }, useFixtures: true, label: "shots" });
     const page = await ctx.newPage(); const errors = []; watchErrors(page, errors, { prefix: "shots" });
@@ -44,7 +44,7 @@ fs.mkdirSync(OUT, { recursive: true });
         const m = Object.values(MODULES).find(x => x.type === type);
         if (type === "nightclock") { document.body.classList.add("night"); m.s.style = fam; }
         else { THEMEV.tileStyle = fam; document.documentElement.dataset.family = fam.toLowerCase(); }
-        render(m.id); await new Promise(r => setTimeout(r, 250));
+        render(m.id); await new Promise(r => setTimeout(r, 150)); render(m.id); await new Promise(r => setTimeout(r, 150));      // drawn twice: the second is the next tick
         const c = document.querySelector("[data-type=" + type + "]:not(.tc)"), r = c.getBoundingClientRect();
         const rows = c.querySelectorAll(".fr").length, over = c.scrollHeight > c.clientHeight + 1 || c.scrollWidth > c.clientWidth + 1;
         const vis = [...c.querySelectorAll(".fr")].filter(e => { const b = e.getBoundingClientRect(); return b.width > 0 && b.height > 0 && b.bottom <= r.bottom + 1 && b.right <= r.right + 1; }).length;

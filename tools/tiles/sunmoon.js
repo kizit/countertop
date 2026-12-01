@@ -18,12 +18,12 @@ Tile("sunmoon", {
     .m-sun.ss-arc .sa-svg svg{width:100%;height:100%;max-width:100%;max-height:100%}
     .m-sun.ss-arc .sa-mid{position:absolute;left:12%;right:12%;bottom:2%;text-align:center;pointer-events:none}
     .m-sun.ss-arc .sa-val{font-size:calc(var(--su,32px) * 1.15);font-weight:200;line-height:1;white-space:nowrap;color:var(--fg)}
-    .m-sun.ss-arc .sa-lbl{font-size:calc(var(--su,32px) * .38);color:var(--dim);margin-top:3px;white-space:nowrap}
+    .m-sun.ss-arc .sa-lbl{font-size:max(15px,calc(var(--su,32px) * .38));color:var(--dim);margin-top:3px;white-space:nowrap}
     .m-sun.ss-arc .sa-ends{display:flex;justify-content:space-between;width:100%;gap:12px;flex:0 0 auto;min-width:0}
     .m-sun.ss-arc .sa-end{min-width:0} .m-sun.ss-arc .sa-r{text-align:right}
-    .m-sun.ss-arc .sa-tm{font-size:calc(var(--su,32px) * .56);font-weight:400;white-space:nowrap;display:block;line-height:1.1}
-    .m-sun.ss-arc .sa-end small{display:block;font-size:calc(var(--su,32px) * .34);color:var(--dim);line-height:1.15}
-    .m-sun.ss-arc .sa-ft{font-size:calc(var(--su,32px) * .36);color:var(--dim);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;flex:0 0 auto}
+    .m-sun.ss-arc .sa-tm{font-size:max(18px,calc(var(--su,32px) * .56));font-weight:400;white-space:nowrap;display:block;line-height:1.1}
+    .m-sun.ss-arc .sa-end small{display:block;font-size:max(15px,calc(var(--su,32px) * .34));color:var(--dim);line-height:1.15}
+    .m-sun.ss-arc .sa-ft{font-size:max(15px,calc(var(--su,32px) * .36));color:var(--dim);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;flex:0 0 auto}
     .m-sun.ss-arc .sa-w.short .sa-ft{display:none}
     .m-sun.ss-arc .sa-w.row{flex-direction:row;align-items:center;justify-content:space-between;gap:calc(var(--su,32px) * .5)}
     .m-sun.ss-arc .sa-w.row .sa-g{flex:1 1 0;height:100%;min-width:0;flex-direction:row;align-items:center;justify-content:flex-start;gap:calc(var(--su,32px) * .45)}
@@ -31,9 +31,9 @@ Tile("sunmoon", {
     .m-sun.ss-arc .sa-w.row .sa-mid{position:static;text-align:left;min-width:0;flex:0 1 auto}
     .m-sun.ss-arc .sa-w.row .sa-ends{width:auto;flex:0 0 auto;gap:calc(var(--su,32px) * .6)}
     .m-sun.ss-arc .sa-w.row .sa-ft{display:none}
-    .m-sun.ss-arc.ad-tall .sa-w:not(.row){justify-content:space-evenly}
+    .m-sun.ss-arc.ad-tall .sa-w:not(.row){justify-content:center;gap:calc(var(--su,28px) * .9)}
     .m-sun.ss-arc.ad-tall .sa-w:not(.row) .sa-g{flex:0 1 auto;width:100%;gap:calc(var(--su,28px) * .25)}
-    .m-sun.ss-arc.ad-tall .sa-w:not(.row) .sa-svg{width:100%;height:auto;aspect-ratio:108 / 62;max-height:220px}
+    .m-sun.ss-arc.ad-tall .sa-w:not(.row) .sa-svg{width:100%;height:auto;aspect-ratio:108 / 62;max-height:none}
     .m-sun.ss-arc.ad-tall .sa-w:not(.row) .sa-mid{position:static;text-align:center}
     .m-sun.ss-arc.ad-tall .sa-w:not(.row) .sa-ends{flex-direction:column;align-items:center;text-align:center;gap:calc(var(--su,28px) * .35)}
     .m-sun.ss-arc.ad-tall .sa-w:not(.row) .sa-r{text-align:center}
@@ -77,7 +77,7 @@ Tile("sunmoon", {
         ? '<circle class="sa-mk" cx="' + cx.toFixed(2) + '" cy="' + cy.toFixed(2) + '" r="5.5" fill="var(--accent)" stroke="var(--card,var(--bg,#111))" stroke-width="2"/>'
         : '<path class="sa-mk" d="M' + (cx + 2.2).toFixed(2) + ' ' + (cy - 4.8).toFixed(2) + 'A5.4 5.4 0 1 0 ' + (cx + 2.2).toFixed(2) + ' ' + (cy + 4.8).toFixed(2) + 'A4.1 4.1 0 1 1 ' + (cx + 2.2).toFixed(2) + ' ' + (cy - 4.8).toFixed(2) + 'Z" fill="var(--fg)"/>';
       const svg = this.draw.arc(f, {sweep:180, width:w, color:up ? "var(--accent)" : "var(--dim)"}).replace('viewBox="0 0 100 100"', 'viewBox="-4 -4 108 62"').replace("</svg>", mk + "</svg>");
-      const W = el.clientWidth || 460, H = el.clientHeight || 260, row = W >= H * 2.1, nar = W < 180, short = H < 210;
+      const W = el.clientWidth || 460, H = el.clientHeight || 260, row = W >= H * 2.1, nar = W < 180, tall = H >= W * 1.6, short = !(row ? false : tall ? H >= 440 : (W >= 420 && H >= 290));
       const ih = Math.max(40, H - 56 - 44), iw = Math.max(80, W - 48);
       const su = Math.max(12, Math.min(row ? ih / 2.6 : ih / 4.6, iw / (row ? 18 : 7.5), 72));
       el.style.setProperty("--su", su.toFixed(1) + "px");

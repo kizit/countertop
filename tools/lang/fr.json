@@ -231,5 +231,6 @@
   "min": "min",
   "Morning": "Matin",
   "Afternoon": "Après-midi",
-  "Evening": "Soir"
+  "Evening": "Soir",
+  "{t} (cont.)": "{t} (suite)"
 }

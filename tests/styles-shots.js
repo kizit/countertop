@@ -18,6 +18,9 @@ const AG = {
     { summary: "Trash day", start: at(31), allDay: false, color: "#3ba55d" }, { summary: "Team meeting", start: at(33, 30), color: "#7cb7ff" }, { summary: "Pick up cake", start: at(40), color: "#ff8a5c" }, { summary: "Swim class", start: at(42, 15), color: "#3ba55d" }],
   "ag-busy": () => Array.from({ length: 30 }, (_, i) => ({ summary: ["Standup", "Lunch with Sam", "Parent call", "Gym", "Groceries", "Homework help"][i % 6] + " " + (i + 1), start: at(7 + i * 0.9 + (i > 12 ? 20 : 0)), color: ["#7cb7ff", "#3ba55d", "#ffd166", "#ff8a5c"][i % 4] })),
   "ag-long": () => [{ summary: "Parent-teacher conference with Ms. Alvarez about the spring reading program", start: at(9), color: "#7cb7ff" }, { summary: "Dentist", start: at(12), color: "#3ba55d" }, { summary: "Lincoln Elementary spring concert and potluck supper in the gym", start: at(19), color: "#ff8a5c", rep: "every Tue" }, { summary: "Call the plumber about the upstairs bathroom", start: at(27), color: "#c792ea" }],
+  "ag-one": () => [{ summary: "Parent-teacher conference with Ms. Alvarez", start: at(16, 30), color: "#7cb7ff" }],
+  "ag-two": () => [{ summary: "Dentist", start: at(14), color: "#3ba55d" }, { summary: "Dinner with the Parks at the new Italian place downtown", start: at(18, 30), color: "#ff8a5c", rep: "every Fri" }],
+  "ag-tmrw": () => [{ summary: "Trash day", start: at(31), color: "#3ba55d", rep: "every Thu" }, { summary: "Team meeting", start: at(33, 30), color: "#7cb7ff" }, { summary: "Pick up birthday cake from the bakery", start: at(40), color: "#ff8a5c" }, { summary: "Swim class", start: at(42, 15), color: "#c792ea" }],
 };
 const SCEN = process.env.SCEN ? process.env.SCEN.split(",") : Object.keys(NE).concat(Object.keys(AG));
 const TYPES = process.env.TYPES ? process.env.TYPES.split(",") : ["forecast", "countdown", "nextevent", "agenda"];

@@ -1,4 +1,4 @@
-// Renders Forecast, Countdown, Next event and Agenda in each tile style family at several box shapes and saves screenshots (run by hand, not part of CI).
+// Renders Forecast, Countdown and Next event in each tile style family at several box shapes and saves screenshots (run by hand, not part of CI).
 // Usage: SHOTS_OUT=/some/dir node tests/styles-shots.js
 const fs = require("node:fs");
 const path = require("node:path");
@@ -23,8 +23,13 @@ const AG = {
   "ag-tmrw": () => [{ summary: "Trash day", start: at(31), color: "#3ba55d", rep: "every Thu" }, { summary: "Team meeting", start: at(33, 30), color: "#7cb7ff" }, { summary: "Pick up birthday cake from the bakery", start: at(40), color: "#ff8a5c" }, { summary: "Swim class", start: at(42, 15), color: "#c792ea" }],
 };
 const SCEN = process.env.SCEN ? process.env.SCEN.split(",") : Object.keys(NE).concat(Object.keys(AG));
-const TYPES = process.env.TYPES ? process.env.TYPES.split(",") : ["forecast", "countdown", "nextevent", "agenda"];
+const SM = {
+  day: () => { const n = Date.now(); return { current: { is_day: 1 }, daily: { sunrise: [new Date(n - 5 * 3600e3).toISOString(), new Date(n + 19 * 3600e3).toISOString()], sunset: [new Date(n + 4.4 * 3600e3).toISOString(), new Date(n + 28.4 * 3600e3).toISOString()] } }; },
+  night: () => { const n = Date.now(); return { current: { is_day: 0 }, daily: { sunrise: [new Date(n - 14 * 3600e3).toISOString(), new Date(n + 6.25 * 3600e3).toISOString()], sunset: [new Date(n - 3 * 3600e3).toISOString(), new Date(n + 21 * 3600e3).toISOString()] } }; },
+};
+const TYPES = process.env.TYPES ? process.env.TYPES.split(",") : ["forecast", "countdown", "nextevent", "agenda", "sunmoon", "weather", "nightclock"];
 const SHAPES = { small: [8, 10], usual: null, large: [24, 20], wide: [24, 8], tall: [8, 24] };
+const THEME = process.env.THEME || "";
 fs.mkdirSync(OUT, { recursive: true });
 (async () => {
   await runSuite("styles-shots", async ({ openContext, watchErrors, onCleanup }) => {
@@ -32,26 +37,33 @@ fs.mkdirSync(OUT, { recursive: true });
     const srv = await startServer(data); onCleanup(() => srv.stop());
     const ctx = await openContext({ base: srv.base, viewport: { width: 1920, height: 1080 }, useFixtures: true, label: "shots" });
     const page = await ctx.newPage(); const errors = []; watchErrors(page, errors, { prefix: "shots" });
-    if (process.env.SHOTS_AT) await page.clock.setFixedTime(new Date(new Date().setHours(...process.env.SHOTS_AT.split(":").map(Number), 0, 0)));      // pretend it is this time today (HH:MM), so Agenda scenes look the same on any run
     const report = [];
     const jobs = [];
-    for (const type of TYPES) for (const [shape, sz0] of Object.entries(SHAPES)) for (const fam of type === "agenda" ? ["Standard", "Editorial", "Instrument", "Periods"] : ["Standard", "Editorial", "Instrument"]) for (const sc of type === "nextevent" ? SCEN.filter(x => NE[x]) : type === "agenda" ? SCEN.filter(x => AG[x]) : [""]) jobs.push([type, shape, sz0, fam, sc]);
+    for (const type of TYPES) for (const [shape, sz0] of Object.entries(SHAPES)) {
+      const fams = type === "nightclock" ? ["Soft gray", "Red StandBy"] : type === "agenda" ? ["Standard", "Editorial", "Instrument", "Periods"] : ["Standard", "Editorial", "Instrument"];
+      for (const fam of fams) {
+        const scs = type === "nextevent" ? SCEN.filter(x => NE[x]) : type === "agenda" ? SCEN.filter(x => AG[x]) : type === "sunmoon" ? Object.keys(SM) : [""];
+        for (const sc of scs) jobs.push([type, shape, sz0, fam, sc]);
+      }
+    }
     for (const [type, shape, sz0, fam, sc] of jobs) {
-      await page.goto(srv.base + "/dash/content?preview=1&solo=" + type + (sz0 ? "&w=" + sz0[0] + "&h=" + sz0[1] : "") + "&still=1", { waitUntil: "load" });
+      await page.goto(srv.base + "/dash/content?preview=1&solo=" + type + (sz0 ? "&w=" + sz0[0] + "&h=" + sz0[1] : "") + (THEME ? "&theme=" + encodeURIComponent(THEME) : "") + "&still=1", { waitUntil: "load" });
       await until(() => page.evaluate(() => typeof MODULES === "object" && Object.keys(MODULES).length && document.querySelector("[data-type]:not(.tc)")?.clientWidth), type, 10000);
       await page.waitForTimeout(300);
-      const info = await page.evaluate(async ([fam, type, evs]) => {
+      const info = await page.evaluate(async ([fam, type, evs, wx]) => {
         if (evs) STATE.events = JSON.parse(evs).map(e => Object.assign(e, { cal: "x" })).filter(e => !isNaN(evDate(e)));
-        const dp = fam === "Periods"; if (dp) fam = "Standard";      // "Periods" is Standard with Agenda set to Day periods (that style is picked, never followed)
-        THEMEV.tileStyle = fam; document.documentElement.dataset.family = fam.toLowerCase();
-        const m = Object.values(MODULES).find(x => x.type === type); m.s.style = dp ? "Day periods" : "Follow theme"; render(m.id); await new Promise(r => setTimeout(r, 250));
+        if (wx) STATE.wx = JSON.parse(wx);
+        const m = Object.values(MODULES).find(x => x.type === type);
+        if (type === "nightclock") { document.body.classList.add("night"); m.s.style = fam; }
+        else { const dp = fam === "Periods"; if (dp) fam = "Standard"; THEMEV.tileStyle = fam; document.documentElement.dataset.family = fam.toLowerCase(); if (m.s.style !== undefined || type === "agenda") m.s.style = dp ? "Day periods" : "Follow theme"; }      // "Periods" is Standard with Agenda set to Day periods (that style is picked, never followed)
+        render(m.id); await new Promise(r => setTimeout(r, 250));
         const c = document.querySelector("[data-type=" + type + "]:not(.tc)"), r = c.getBoundingClientRect();
-        const rows = c.querySelectorAll(".fr, .ev, .li").length, over = c.scrollHeight > c.clientHeight + 1 || c.scrollWidth > c.clientWidth + 1;
-        const vis = [...c.querySelectorAll(".fr, .ev, .li")].filter(e => { const b = e.getBoundingClientRect(); return b.width > 0 && b.height > 0 && b.bottom <= r.bottom + 1 && b.right <= r.right + 1; }).length;
+        const rows = c.querySelectorAll(".fr").length, over = c.scrollHeight > c.clientHeight + 1 || c.scrollWidth > c.clientWidth + 1;
+        const vis = [...c.querySelectorAll(".fr")].filter(e => { const b = e.getBoundingClientRect(); return b.width > 0 && b.height > 0 && b.bottom <= r.bottom + 1 && b.right <= r.right + 1; }).length;
         return { style: styleOf(m), box: Math.round(r.width) + "x" + Math.round(r.height), rows, vis, over, cls: c.className };
-      }, [fam, type, sc ? JSON.stringify((NE[sc] || AG[sc])()) : ""]);
+      }, [fam, type, sc && (type === "nextevent" || type === "agenda") ? JSON.stringify((NE[sc] || AG[sc])()) : "", type === "sunmoon" && sc ? JSON.stringify(SM[sc]()) : ""]);
       const el = await page.$("[data-type=" + type + "]:not(.tc)");
-      await el.screenshot({ path: path.join(OUT, type + (sc ? "-" + sc : "") + "-" + shape + "-" + fam.toLowerCase() + ".png") });
+      await el.screenshot({ path: path.join(OUT, type + (sc ? "-" + sc : "") + "-" + shape + "-" + fam.toLowerCase().replace(/\s+/g, "-") + ".png") });
       report.push([type, sc, shape, fam, JSON.stringify(info)].join(" | "));
     }
     fs.writeFileSync(path.join(OUT, "report.txt"), report.join("\n") + "\nerrors: " + JSON.stringify(errors) + "\n");

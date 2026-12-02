@@ -62,3 +62,12 @@ Instead of CSS `columns`, the winning candidate is packed column by column into 
 - A longer title line limit is tried first (up to 4 lines when there are few events), and truncation is weighted heavily in the scoring, so `…` appears only when no candidate can show a title in full. When a stacked row wraps, the "every Tue" pill follows the last line of the title.
 - Continuation headings (`(cont.)`) use the normal heading color, so they keep the theme's contrast.
 - The layout pass measures the real box and text (`document`, `getComputedStyle`, `ResizeObserver`, canvas). That suits a built-in tile but is outside the `api:1` sandbox; a tile API text-measure helper is a follow-up for the `api:1` migration.
+
+## List (Ruled and Compact)
+
+The **List** tile ([`tools/tiles/list.js`](../tools/tiles/list.js)) uses a lighter version of the same idea for its **Ruled** and **Compact** styles (Classic, the usual look, is unchanged and does none of this):
+
+- Every item is drawn as a row inside `.lx > .lr`, a CSS multi-column box. `lxFit` then chooses a text size (from a comfortable size down to about 74% of it, never below 15px after the box's own text-size scaling) and a column count (up to three, each at least ten ems wide). It measures every row once per candidate and counts how many fit by filling the columns in order, so it does one layout per candidate rather than one per row.
+- The first candidate that shows every row wins (larger text first, fewer columns first). The progress and count bar is dropped before the text is shrunk further, and only when nothing fits does it settle for the candidate that shows the most rows. The real layout has the last word: rows come off the end until nothing overflows.
+- Rows that are left out are hidden and counted in `+N more`, together with anything past "Items to show". Long items wrap; nothing is cut with `…`.
+- The Add field is never rebuilt on a redraw (`keepForm` keeps the same element), so typed text, the cursor, a keyboard on the screen and the dashboard's "unsent text" protection all survive a refresh. While the Add field has the cursor, or a finger is down on the tile, the chosen text size and column count are held; rows may still come and go.

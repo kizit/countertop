@@ -1,0 +1,1 @@
+- **Date tile.** A new Date tile shows today's date big and clear, with Stacked, Edition (Editorial) and Year ring (Instrument) styles that follow the theme's tile style family and fill the box without cutting any text.

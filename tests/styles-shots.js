@@ -1,4 +1,4 @@
-// Renders Forecast, Countdown, Next event, Agenda, Month, Week ahead and Clock in each tile style family at several box shapes and saves screenshots (run by hand, not part of CI).
+// Renders Forecast, Countdown, Next event, Agenda, Month, Week ahead, Clock, Meal ideas, Photo frame, Note and Day timeline in each tile style family at several box shapes and saves screenshots (run by hand, not part of CI).
 // Usage: SHOTS_OUT=/some/dir node tests/styles-shots.js   (TYPES=clock,... picks tiles; MODE=Light draws on a light background)
 const fs = require("node:fs");
 const path = require("node:path");
@@ -64,12 +64,35 @@ const SS = {
   "ss-power": () => [hs("sensor.dryer_power", "2412", "Dryer power draw", { unit: "W", dc: "power" })],
   "ss-gone": () => [hs("sensor.shed_temp", "unavailable", "Shed temperature", { dc: "temperature" })],
 };
-const SCEN = process.env.SCEN ? process.env.SCEN.split(",") : Object.keys(NE).concat(Object.keys(AG), Object.keys(CAL), Object.keys(NH), Object.keys(LS), Object.keys(HM), Object.keys(SS));
+// Note: a one-line message, a short announcement with a few lines, and a long reminder that needs wrapping
+const NT = {
+  "nt-one": () => ["Welcome home!"],
+  "nt-multi": () => ["Wi-Fi: HomeNetwork", "Password: sunny-days-42", "Guests are welcome to stay"],
+  "nt-long": () => ["Please take the trash and recycling bins to the curb before 7 AM on Thursday morning", "Recycling goes out on alternating weeks, so check the calendar on the fridge", "Thank you!", "Love, the family"],
+};
+// Day timeline: an ordinary day, a crowded afternoon with long titles that overlap, and a day with nothing on it (the clock is held at 14:00 by SHOTS_AT)
+const TL = {
+  "tl-day": () => [{ summary: "School drop-off", start: at(8, 15), end: at(8, 45), color: "#7cb7ff" }, { summary: "Piano lesson", start: at(10, 30), end: at(11, 30), color: "#c792ea" }, { summary: "Dentist", start: at(13), end: at(14), color: "#7cb7ff" },
+    { summary: "Soccer practice", start: at(16, 30), end: at(18), color: "#3ba55d" }, { summary: "Dinner with the Parks", start: at(18, 30), end: at(20, 30), color: "#ff8a5c" }, { summary: "Book club", start: at(20, 30), end: at(21, 30), color: "#c792ea" }],
+  "tl-busy": () => [{ summary: "Parent-teacher conference with Ms. Alvarez about the spring reading program", start: at(9), end: at(10, 30), color: "#7cb7ff" }, { summary: "Standup", start: at(9, 15), end: at(9, 45), color: "#3ba55d" }, { summary: "Lunch with Sam", start: at(12), end: at(13), color: "#ffd166" },
+    { summary: "Call the plumber about the upstairs bathroom", start: at(12, 30), end: at(13, 15), color: "#c792ea" }, { summary: "Gym", start: at(13), end: at(14), color: "#ff8a5c" }, { summary: "Groceries", start: at(14, 30), end: at(15, 15), color: "#3ba55d" }, { summary: "Homework help", start: at(15), end: at(16), color: "#7cb7ff" },
+    { summary: "Pick up cake", start: at(15, 30), end: at(15, 50), color: "#ff8a5c" }, { summary: "Soccer practice at Riverside Park", start: at(16, 30), end: at(18), color: "#3ba55d" }, { summary: "Dinner", start: at(18, 15), end: at(19, 30), color: "#ffd166" }, { summary: "Book club", start: at(19, 30), end: at(21), color: "#c792ea" }, { summary: "Call Mom", start: at(20), end: at(20, 30), color: "#ff6b81" }],
+  "tl-none": () => [],
+};
+// Daily briefing: the demo day with a dinner typed in, a very full day (long names, rain on the way, a long list) and a quiet one (nothing on, everything ticked)
+const BR = {
+  "br-full": () => ({ dinner: "Lemon chicken with rice" }),
+  "br-busy": () => ({ dinner: "Slow-cooked beef and vegetable stew with crusty bread", rain: "Rain likely from 4 PM", list: "Weekend chores for the whole family",
+    events: [{ summary: "Parent-teacher conference with Ms. Alvarez about the spring reading program", start: at(11) }, { summary: "Soccer practice", start: at(13) }, { summary: "Dinner with the Parks", start: at(15) }, { summary: "Book club", start: at(17) }],
+    notes: lst(false, ["Mow the lawn", "Wash the car", "Sort the recycling", "Water the plants", "Fix the gate", "Call Grandma"], [1]) }),
+  "br-quiet": () => ({ events: [], notes: lst(false, ["Milk", "Eggs"], [0, 1]) }),
+};
+const SCEN = process.env.SCEN ? process.env.SCEN.split(",") : Object.keys(NE).concat(Object.keys(AG), Object.keys(CAL), Object.keys(NH), Object.keys(LS), Object.keys(NT), Object.keys(TL), Object.keys(BR), Object.keys(HM), Object.keys(SS));
 const SM = {
   day: () => { const n = Date.now(); return { current: { is_day: 1 }, daily: { sunrise: [new Date(n - 5 * 3600e3).toISOString(), new Date(n + 19 * 3600e3).toISOString()], sunset: [new Date(n + 4.4 * 3600e3).toISOString(), new Date(n + 28.4 * 3600e3).toISOString()] } }; },
   night: () => { const n = Date.now(); return { current: { is_day: 0 }, daily: { sunrise: [new Date(n - 14 * 3600e3).toISOString(), new Date(n + 6.25 * 3600e3).toISOString()], sunset: [new Date(n - 3 * 3600e3).toISOString(), new Date(n + 21 * 3600e3).toISOString()] } }; },
 };
-const TYPES = process.env.TYPES ? process.env.TYPES.split(",") : ["forecast", "countdown", "nextevent", "agenda", "sunmoon", "weather", "nightclock", "clock", "list", "date", "nexthours", "month", "week", "ha", "hasensor"];
+const TYPES = process.env.TYPES ? process.env.TYPES.split(",") : ["forecast", "countdown", "nextevent", "agenda", "sunmoon", "weather", "nightclock", "clock", "list", "date", "nexthours", "month", "week", "dinner", "photos", "note", "timeline", "briefing", "ha", "hasensor"];
 const SHAPES = { small: [8, 10], usual: null, large: [24, 20], wide: [24, 8], tall: [8, 24] };
 const THEME = process.env.THEME || "";
 fs.mkdirSync(OUT, { recursive: true });
@@ -86,7 +109,7 @@ fs.mkdirSync(OUT, { recursive: true });
     for (const type of TYPES) for (const [shape, sz0] of Object.entries(SHAPES)) {
       const fams = type === "nightclock" ? ["Soft gray", "Red StandBy"] : type === "agenda" ? ["Standard", "Editorial", "Instrument", "Periods"] : type === "month" || type === "week" ? ["Standard", "Standard+new", "Editorial+new", "Instrument+new"] : ["Standard", "Editorial", "Instrument"];
       for (const fam of fams) {
-        const scs = type === "nextevent" ? SCEN.filter(x => NE[x]) : type === "agenda" ? SCEN.filter(x => AG[x]) : type === "list" ? SCEN.filter(x => LS[x]) : type === "ha" ? SCEN.filter(x => HM[x]) : type === "hasensor" ? SCEN.filter(x => SS[x]) : type === "nexthours" ? [""].concat(SCEN.filter(x => NH[x])) : type === "month" || type === "week" ? [""].concat(SCEN.filter(x => CAL[x])) : type === "sunmoon" ? Object.keys(SM) : [""];
+        const scs = type === "nextevent" ? SCEN.filter(x => NE[x]) : type === "agenda" ? SCEN.filter(x => AG[x]) : type === "list" ? SCEN.filter(x => LS[x]) : type === "ha" ? SCEN.filter(x => HM[x]) : type === "hasensor" ? SCEN.filter(x => SS[x]) : type === "nexthours" ? [""].concat(SCEN.filter(x => NH[x])) : type === "month" || type === "week" ? [""].concat(SCEN.filter(x => CAL[x])) : type === "sunmoon" ? Object.keys(SM) : type === "note" ? [""].concat(SCEN.filter(x => NT[x])) : type === "timeline" ? [""].concat(SCEN.filter(x => TL[x])) : type === "briefing" ? SCEN.filter(x => BR[x]) : [""];
         for (const sc of scs) jobs.push([type, shape, sz0, fam, sc]);
       }
     }
@@ -95,13 +118,22 @@ fs.mkdirSync(OUT, { recursive: true });
       await until(() => page.evaluate(() => typeof MODULES === "object" && Object.keys(MODULES).length && document.querySelector("[data-type]:not(.tc)")?.clientWidth), type, 10000);
       await page.waitForTimeout(300);
       const info = await page.evaluate(async ([fam, type, evs, wx]) => {
-        if (evs && type !== "list" && type !== "ha" && type !== "hasensor") STATE.events = JSON.parse(evs).map(e => Object.assign(e, { cal: "x" })).filter(e => !isNaN(evDate(e)));
+        if (type === "briefing" && evs) { const b = JSON.parse(evs); STATE.events = (b.events || STATE.events).map(e => Object.assign({ cal: "x" }, e)); if (b.notes) STATE.notes = b.notes; if (b.rain) STATE.rain = b.rain; else STATE.rain = ""; const m0 = Object.values(MODULES).find(x => x.type === "briefing"); m0.s.dinner = b.dinner || ""; if (b.list && STATE.notes) STATE.notes.list = b.list; }
+        else if (type === "note" && evs) { const mm = Object.values(MODULES).find(x => x.type === "note"); mm.s.text = JSON.parse(evs); }
+        else if (evs && type !== "list" && type !== "ha" && type !== "hasensor") STATE.events = JSON.parse(evs).map(e => Object.assign(e, { cal: "x" })).filter(e => !isNaN(evDate(e)));
         if (wx) STATE.wx = JSON.parse(wx);
         if (type === "list" && evs) STATE.notes = JSON.parse(evs);
         const m = Object.values(MODULES).find(x => x.type === type);
         if ((type === "ha" || type === "hasensor") && evs){ const L = JSON.parse(evs); SOURCES.homeassistant = [{ id: "ha1", name: "Home" }]; m.s.src = "ha1"; m.s.secure = true; m.s.confirm = "One tap";
           if (type === "ha") m.s.entities = L.map(o => o.id); else { m.s.entity = L[0].id; m.s.control = L[1] ? L[1].id : ""; }
           window.tileData = (mm, url) => { mm._fd = mm._fd || {}; mm._fd.data = { states: L }; return mm._fd.data; }; }
+        if (type === "dinner" || type === "photos") {      // made-up meal ideas and a made-up album, pictures drawn on a canvas
+          const pic = (w, h, c) => { const k = document.createElement("canvas"); k.width = w; k.height = h; const g = k.getContext("2d"), t = g.createLinearGradient(0, 0, w, h); t.addColorStop(0, c[0]); t.addColorStop(1, c[1]); g.fillStyle = t; g.fillRect(0, 0, w, h); g.fillStyle = "rgba(255,255,255,.35)"; g.beginPath(); g.arc(w * .5, h * .55, Math.min(w, h) * .28, 0, 7); g.fill(); return k.toDataURL("image/jpeg", .7); };
+          const P = [pic(1200, 800, ["#e08a3c", "#2f5f8f"]), pic(800, 1200, ["#3f9d6a", "#f4e3a0"])];
+          const bright = pic(1200, 800, ["#ffffff", "#f6f0d8"]);
+          window.tileData = () => ({ ideas: [{ id: "1", title: "Spaghetti alla puttanesca with olives and capers", area: "Italian", cat: "Pasta", thumb: P[0], why: "Uses 3 things on your list", steps: ["Boil"], ingredients: [] }], list: {} });
+          STATE.albums[""] = { album: "Summer at the lake", photos: [{ url: type === "photos" && location.search.includes("bright") ? bright : P[0], w: 1200, h: 800, caption: "Summer at the lake", date: "2026-07-04T12:00:00" }] };
+        }
         if (type === "nightclock") { document.body.classList.add("night"); m.s.style = fam; }
         else { const nw = fam.endsWith("+new"); if (nw) fam = fam.slice(0, -4); const dp = fam === "Periods"; if (dp) fam = "Standard"; THEMEV.tileStyle = fam; document.documentElement.dataset.family = fam.toLowerCase(); if (m.s.style !== undefined || type === "agenda") m.s.style = dp ? "Day periods" : nw ? (type === "month" ? "Clean grid" : "Today wash") : type === "month" || type === "week" ? "Classic" : "Follow theme"; }      // "Periods" is Standard with Agenda set to Day periods (that style is picked, never followed)
         render(m.id); await new Promise(r => setTimeout(r, 150)); render(m.id); await new Promise(r => setTimeout(r, 150));      // drawn twice: the second is the next tick
@@ -109,7 +141,7 @@ fs.mkdirSync(OUT, { recursive: true });
         const rows = c.querySelectorAll(".fr").length, over = c.scrollHeight > c.clientHeight + 1 || c.scrollWidth > c.clientWidth + 1;
         const vis = [...c.querySelectorAll(".fr")].filter(e => { const b = e.getBoundingClientRect(); return b.width > 0 && b.height > 0 && b.bottom <= r.bottom + 1 && b.right <= r.right + 1; }).length;
         return { style: styleOf(m), box: Math.round(r.width) + "x" + Math.round(r.height), rows, vis, over, cls: c.className };
-      }, [fam, type, sc && (type === "nextevent" || type === "agenda" || type === "nexthours" || type === "list" || type === "ha" || type === "hasensor" || CAL[sc]) ? JSON.stringify((NE[sc] || AG[sc] || NH[sc] || CAL[sc] || LS[sc] || HM[sc] || SS[sc])()) : "", type === "sunmoon" && sc ? JSON.stringify(SM[sc]()) : ""]);
+      }, [fam, type, sc && (type === "note" || type === "timeline" || type === "nextevent" || type === "agenda" || type === "nexthours" || type === "list" || type === "briefing" || type === "ha" || type === "hasensor" || CAL[sc]) ? JSON.stringify((NT[sc] || TL[sc] || NE[sc] || AG[sc] || NH[sc] || CAL[sc] || LS[sc] || BR[sc] || HM[sc] || SS[sc])()) : "", type === "sunmoon" && sc ? JSON.stringify(SM[sc]()) : ""]);
       const el = await page.$("[data-type=" + type + "]:not(.tc)");
       await el.screenshot({ path: path.join(OUT, type + (sc ? "-" + sc : "") + "-" + shape + "-" + fam.toLowerCase().replace(/\s+/g, "-") + ".png") });
       report.push([type, sc, shape, fam, JSON.stringify(info)].join(" | "));

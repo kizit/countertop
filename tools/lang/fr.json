@@ -213,6 +213,8 @@
   "a shape": "une forme",
   "{verb} {name}?": "{verb} {name} ?",
   "+{n} more": "+{n} autres",
+  "1 event coming": "1 événement à venir",
+  "{n} events coming": "{n} événements à venir",
   "Add": "Ajouter",
   "Add something for today…": "Ajouter pour aujourd'hui…",
   "Add something…": "Ajouter un élément…",

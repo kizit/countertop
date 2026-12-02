@@ -303,8 +303,7 @@ function gridEl(sec, pg){
     const L = live(sl);
     L.forEach(id => { SLOT[id] = d; });
     if (!L.length) d.classList.add("empty");
-    if (L.length > 1){ d.classList.add("stack"); if (sl.mode === "ctx") d.classList.add("ctxbox"); const dots = document.createElement("div"); dots.className = "stkdots"; dots.innerHTML = L.map(() => "<i></i>").join(""); d.appendChild(dots);
-      dots.addEventListener("click", e => { if (EDIT.on) return; e.stopPropagation(); stackNext(d); }); }
+    if (L.length > 1){ d.classList.add("stack"); if (sl.mode === "ctx") d.classList.add("ctxbox"); stackNav(d, sl, L); }
   }
   g._slots = slots; g._boxes = boxes; g._pg = pg;
   g.classList.toggle("pflow", !portOwn(pg));          // not arranged for portrait: a portrait screen puts its boxes in rows
@@ -379,19 +378,170 @@ function stackTick(){
       if (cur) render(cur);           // drawn fresh when its turn comes
       portraitFlow(d.closest(".cgrid"));
     }
-    const dots = d.querySelector(".stkdots");
-    if (dots) [...dots.children].forEach((x, i) => x.classList.toggle("on", ids[i] === cur));
+    stackChip(d, s, ids, r);
   });
+  if (STKSHEET && (!STKSHEET.d.isConnected || EDIT.on)) stackSheet(STKSHEET.d, false);      // its box is gone, or the editor opened
 }
-// tap the dots: show the next tile in the box now
-function stackNext(d){
+// ---- navigation: the dots along the bottom of a box with several tiles, and nothing else at rest
+// The dot strip is one generous touch target (and one tab stop), separate from the tiles: a tap shows the next tile and wraps, a press of
+// about half a second opens the tile selector (a sheet in the middle of the screen, with the whole story in wrapped text) and
+// is then not also a tap. A held pick shows as a thin line along the box's bottom edge that runs out; a waiting alert turns its
+// dot amber; a takeover adds nothing, the tile shows its own reason. Keyboard: Enter or Space next, arrows previous and next,
+// Shift+Enter or the Menu key the selector, and a "Choose tile" button that appears only while the strip has focus. Tiles
+// are never used for navigation, so their own touches stay theirs.
+const stkName = id => (MODULES[id] && MODULES[id].name) || id;
+const stkIds = d => { const s = slotById(d.dataset.slot); return s ? live(s).filter(id => MOUNTED[id] && MOUNTED[id].parentNode === d) : []; };
+const stkClock = t => Math.floor(t / 60) + ":" + String(t % 60).padStart(2, "0");
+function stackNav(d, sl, L){
+  d.insertAdjacentHTML("beforeend", '<div class="stkhold" aria-hidden="true"></div>' +
+    '<div class="stkstrip" role="button" tabindex="0" aria-haspopup="dialog"><div class="stkdots" aria-hidden="true">' + L.map(() => "<i></i>").join("") + '</div></div>' +
+    '<button type="button" class="stkchoose">' + esc(tr("Choose tile")) + '</button><div class="stk-sr" aria-live="polite" role="status"></div>');
+  const st = d.querySelector(".stkstrip"); let timer, down = false, fired = false, sx = 0, sy = 0, t0 = 0;
+  st.addEventListener("pointerdown", e => {
+    if (EDIT.on || e.button) return;
+    t0 = performance.now(); down = true; fired = false; sx = e.clientX; sy = e.clientY; try{ st.setPointerCapture(e.pointerId); }catch(_){}
+    timer = setTimeout(() => { if (down){ fired = true; stackSheet(d, true); } }, 500);
+  });
+  // sliding away from the strip cancels both the tap and the hold
+  st.addEventListener("pointermove", e => { if (down && Math.hypot(e.clientX - sx, e.clientY - sy) > 30){ down = false; fired = true; clearTimeout(timer); } });
+  st.addEventListener("pointerup", () => {
+    const was = down; down = false; clearTimeout(timer);
+    // a press that lasted half a second is a hold even if a busy screen ran the timer late
+    if (was && !fired){ if (performance.now() - t0 >= 500) stackSheet(d, true); else stackStep(d, 1); }
+  });
+  st.addEventListener("pointercancel", () => { down = false; clearTimeout(timer); });
+  st.addEventListener("contextmenu", e => { e.preventDefault(); if (!fired && !EDIT.on) stackSheet(d, true); });
+  // a click that no pointer made (a script, an assistive tool) is a tap
+  st.addEventListener("click", e => { e.stopPropagation(); if (e.detail === 0 && !EDIT.on) stackStep(d, 1); });
+  st.addEventListener("keydown", e => {
+    if (EDIT.on) return;
+    const k = e.key;
+    if (["ContextMenu", "ArrowRight", "ArrowDown", "ArrowLeft", "ArrowUp"].includes(k)) e.stopPropagation();      // keep page-level key handling out of it
+    if (k === "ContextMenu" || ((k === "Enter" || k === " ") && e.shiftKey)){ e.preventDefault(); stackSheet(d, true); }
+    else if (k === "Enter" || k === " " || k === "ArrowRight" || k === "ArrowDown"){ e.preventDefault(); stackStep(d, 1); }
+    else if (k === "ArrowLeft" || k === "ArrowUp"){ e.preventDefault(); stackStep(d, -1); }
+  });
+  d.querySelector(".stkchoose").addEventListener("click", e => { e.stopPropagation(); if (!EDIT.on) stackSheet(d, true); });
+}
+// what the selector says about each tile: showing now, the resting tile, an alert waiting (and which), nothing to show
+function stkTags(s, ids, id, cur){
+  const g = (() => { try{ return tileSignal(id) || {}; }catch(e){ return {}; } })(), t = [];
+  const rest = s.mode === "ctx" && s.primary !== null && (s.primary !== undefined && ids.includes(s.primary) ? s.primary : ids[0]) === id;
+  if (id === cur) t.push(tr("Showing now"));
+  if (rest) t.push(tr("Resting tile"));
+  if (g.urgent && id !== cur) t.push(tr("Alert waiting") + (g.reason ? ": " + g.reason : ""));
+  else if (g.urgent && g.reason) t.push(g.reason);
+  if (!tileHas(id)) t.push(tr("Nothing right now"));
+  return t;
+}
+// the selector: one sheet in the middle of the screen, for whichever box opened it
+let STKSHEET = null;
+function stackSheet(d, open){
+  let el = document.getElementById("stksheet");
+  if (!open){
+    if (!STKSHEET) return;
+    const o = STKSHEET.d; STKSHEET = null; el.hidden = true; el.inert = true;
+    const f = o.isConnected && o.querySelector(".stkstrip"); if (f) f.focus({preventScroll:true});      // focus goes back to the dots
+    return;
+  }
+  if (!el){
+    el = document.createElement("div"); el.id = "stksheet"; el.hidden = true;
+    el.innerHTML = '<div class="stkpanel" role="dialog" aria-modal="true" aria-labelledby="stksheet-t"></div>';
+    document.body.appendChild(el);
+    el.addEventListener("click", e => {
+      const d = STKSHEET && STKSHEET.d; if (!d) return;
+      const o = e.target.closest(".stkopt"), s = slotById(d.dataset.slot);
+      if (e.target === el || e.target.closest(".stkdone")) stackSheet(d, false);
+      else if (e.target.closest(".stkmenu-auto")){ stackAuto(d); stackSheet(d, false); }
+      else if (o){ stackHold(d, o.dataset.id); stackSheet(d, false); }
+    });
+    el.addEventListener("keydown", e => {
+      e.stopPropagation();
+      if (e.key === "Escape"){ e.preventDefault(); if (STKSHEET) stackSheet(STKSHEET.d, false); return; }
+      const bs = [...el.querySelectorAll("button")], i = bs.indexOf(document.activeElement);
+      if (e.key === "ArrowDown" || e.key === "ArrowUp"){ e.preventDefault(); bs[(i + (e.key === "ArrowDown" ? 1 : -1) + bs.length) % bs.length].focus(); }
+      else if (e.key === "Tab"){ e.preventDefault(); bs[(i + (e.shiftKey ? -1 : 1) + bs.length) % bs.length].focus(); }     // the sheet keeps focus until it closes
+    });
+  }
+  STKSHEET = {d}; d._menuSig = null; el.hidden = false; el.inert = false;
+  stackSheetDraw(true);
+  const f = el.querySelector("[aria-current]") || el.querySelector(".stkopt"); if (f) f.focus();
+}
+function stackSheetDraw(force){
+  const o = STKSHEET, el = document.getElementById("stksheet"); if (!o || !el) return;
+  const d = o.d, s = d.isConnected && slotById(d.dataset.slot), r = d._lastR, ids = d._ids;
+  if (!s || !r || EDIT.on){ stackSheet(d, false); return; }
+  const pick = STKPICK[s.id], now = Date.now(), manual = r.why === "manual" && !!pick && now < pick.until, left = manual ? Math.max(0, Math.ceil((pick.until - now) / 1000)) : 0;
+  const head = manual ? tr("Auto in {t}", {t:stkClock(left)}) : r.why === "urgent" || r.why === "window" ? stackWhy(r) : "";
+  const sig = JSON.stringify([ids, r.id, r.alert, manual, ids.map(id => stkTags(s, ids, id, r.id).join("/"))]);
+  const ae = document.activeElement, fid = ae && el.contains(ae) ? (ae.dataset && ae.dataset.id) || (ae.className || "") : null;
+  if (force || d._menuSig !== sig){
+    d._menuSig = sig;
+    el.querySelector(".stkpanel").innerHTML = '<h2 id="stksheet-t">' + esc(tr("Tiles in this box")) + '</h2>' +
+      (manual || head ? '<div class="stkmh"><span class="stkmt"></span>' + (manual ? '<button type="button" class="stkmenu-auto">' + esc(tr("Auto")) + '</button>' : "") + '</div>' : "") +
+      ids.map(id => { const tg = stkTags(s, ids, id, r.id); return '<button type="button" class="stkopt' + (tileHas(id) ? "" : " quiet") + '" data-id="' + esc(id) + '"' + (id === r.id ? ' aria-current="true"' : "") + '>' +
+        '<span class="stkrn">' + esc(stkName(id)) + '</span>' + (tg.length ? '<small>' + esc(tg.join(" · ")) + '</small>' : "") + '</button>'; }).join("") +
+      '<div class="stkft"><button type="button" class="stkdone">' + esc(tr("Done")) + '</button></div>';
+    if (fid && !force){ const b = [...el.querySelectorAll("button")].find(x => x.dataset.id === fid || x.className === fid); if (b) b.focus(); }
+  }
+  const mt = el.querySelector(".stkmt"); if (mt && mt.textContent !== head) mt.textContent = head;
+}
+// let go of a pick: Auto
+function stackAuto(d){
+  const s = slotById(d.dataset.slot); if (!s) return;
+  delete STKPICK[s.id]; d._pass = true; try{ stackTick(); } finally{ d._pass = false; }
+}
+// what the box says about why it shows what it does (for the selector and for screen readers)
+function stackWhy(r){
+  if (r.why === "urgent") return r.reason || tr("Needs attention");
+  if (r.why === "window") return tr("Scheduled now");
+  if (r.why === "hold") return tr("In use");
+  return "";
+}
+// every second: the dots, the hold line, the label for assistive tools, the polite announcements, the open selector
+function stackChip(d, s, ids, r){
+  const st = d.querySelector(".stkstrip"); if (!st) return;
+  const pick = STKPICK[s.id], now = Date.now();
+  const manual = r.why === "manual" && !!pick && now < pick.until;
+  d._lastR = r; d._ids = ids;
+  // which alerts wait behind what is showing
+  const waiting = r.alert ? ids.filter(id => id !== r.id && (() => { try{ const g = tileSignal(id); return !!(g && g.urgent); }catch(e){ return false; } })()) : [];
+  const name = r.id ? stkName(r.id) : tr("Nothing showing"), why = waiting.length ? stkName(waiting[0]) + (waiting.length > 1 ? " +" + (waiting.length - 1) : "") + " · " + tr("Alert waiting") : stackWhy(r);
+  const dots = d.querySelector(".stkdots");
+  if (dots) [...dots.children].forEach((x, i) => { x.classList.toggle("on", ids[i] === r.id); x.classList.toggle("alert", waiting.includes(ids[i])); });
+  // the hold line runs out along the bottom edge; each second it moves on to where it will be a second later
+  const hl = d.querySelector(".stkhold");
+  if (hl){
+    if (manual){ const f = Math.max(0, (pick.until - now - 1000) / (pick.total || (pick.until - now))); hl.style.transition = "width 1s linear"; hl.style.width = (f * 100) + "%"; }
+    else if (hl.style.width !== "0%" && hl.style.width !== ""){ hl.style.transition = "none"; hl.style.width = "0%"; }
+  }
+  const i = ids.indexOf(r.id);
+  st.setAttribute("aria-label", (r.id ? tr("{name}, tile {i} of {n}", {name, i:i + 1, n:ids.length}) : tr("Nothing showing, {n} tiles", {n:ids.length})) + (waiting.length ? ". " + why : r.why === "urgent" && why ? ". " + why : "") + ". " + tr("Press for the next tile, press and hold for the list"));
+  // a takeover (or the end of one, or an alert starting to wait) is announced politely; so is one that is already there when the page loads
+  const key = r.id + "|" + r.why + "|" + (r.alert ? 1 : 0), fresh = d._said === undefined, was = (d._said || "").split("|");
+  d._said = key;
+  const takeover = r.why === "urgent" || r.why === "window";
+  if (fresh ? (takeover || r.alert) : key !== was.join("|") && (takeover || was[1] === "urgent" || was[1] === "window" || (r.alert && was[2] !== "1"))){
+    const sr = d.querySelector(".stk-sr");
+    if (sr) sr.textContent = r.alert && !takeover ? waiting.map(stkName).join(", ") + ": " + tr("Alert waiting") : name + (why ? ": " + why : "");
+  }
+  if (STKSHEET && STKSHEET.d === d) stackSheetDraw(false);
+}
+function stackHold(d, id){
+  const s = slotById(d.dataset.slot); if (!s) return;
+  const ctx = s.mode === "ctx", len = ctx ? STK.HOLD : Math.max(5, +s.every || 20) * 1000;
+  STKPICK[s.id] = {id, until:Date.now() + len, total:len};
+  d._pass = true; try{ stackTick(); } finally{ d._pass = false; }
+}
+// tap the dots: show the next tile in the box now (n = 1, wrapping at the end) or the previous one (n = -1)
+function stackStep(d, n){
   const s = slotById(d.dataset.slot); if (!s) return;
   const ids = live(s).filter(id => MOUNTED[id] && MOUNTED[id].parentNode === d); if (ids.length < 2) return;
   // a context box is reached by hand whatever it has to show (it may be empty at rest), and a pick holds for a minute
   const ctx = s.mode === "ctx", show = ids.filter(tileHas), L = !ctx && show.length > 1 ? show : ids, i = L.indexOf(d._cur);
-  STKPICK[s.id] = {id:L[(i + 1) % L.length], until:Date.now() + (ctx ? STK.HOLD : Math.max(5, +s.every || 20) * 1000)};
-  d._pass = true; try{ stackTick(); } finally{ d._pass = false; }
+  stackHold(d, L[((i < 0 ? (n > 0 ? -1 : 0) : i) + n + L.length) % L.length]);
 }
+const stackNext = d => stackStep(d, 1);
 // called from layout(): build the pages; returns tile id -> the box it lives in
 function cpagesBuild(){
   let SLOT = {};

@@ -1,4 +1,5 @@
 /* Meal ideas: breakfast, lunch, dinner or dessert, following the time of day. Tap it for the whole recipe.
+   Styles: Classic (the usual photo with the name over it) and Feature (Editorial: a printed plate and a headline on the tile itself, nothing over the photo; narrow boxes drop the plate or the smaller lines before any text is cut).
    The type stays "dinner" so layouts made before the rename keep their tile. */
 const MEAL_ORDER = ["breakfast", "lunch", "dinner", "dessert"];
 const MEAL_NAME = {breakfast:"Breakfast", lunch:"Lunch", dinner:"Dinner", dessert:"Dessert"};
@@ -6,6 +7,8 @@ Tile("dinner", {
   title:"Meal ideas", cat:"Lists & food", cls:"m-dinner", every:60, size:[10, 12, 8, 6],
   desc:"A breakfast, lunch, dinner or dessert idea with a photo, following the time of day. It says when a recipe uses something on your list or on sale. Tap it for the ingredients and steps, and add what you need to your list. Recipes come from TheMealDB, or Spoonacular with your own key (Setup, Recipes).",
   settings:{
+    style:{type:"choice", label:"Style", choices:["Follow theme", "Classic", "Feature"], default:"Follow theme", fam:{standard:"Classic", editorial:"Feature"},
+      help:"Classic: the photo with the name over it. Feature: a small printed photo and the name as a headline, like a magazine feature. Follow theme picks Feature for Editorial themes."},
     meals:{type:"choice", label:"Which meals", choices:["Follow the time of day", "Breakfast", "Lunch", "Dinner", "Dessert"], default:"Follow the time of day",
       help:"Following the time of day: breakfast until 10:30, lunch until 2, dinner until 7:30, then dessert"},
     breakfast:{type:"bool", when:{meals:"Follow the time of day"}, label:"Breakfast in the morning", default:true},
@@ -18,6 +21,19 @@ Tile("dinner", {
     every:{type:"int", label:"Minutes per idea", default:30, min:5, max:1440}
   },
   css:`.m-dinner .ph{cursor:pointer;position:relative}
+    .m-dinner.ms-feature{gap:10px}
+    .m-dinner .fe{flex:1 1 auto;min-height:0;min-width:0;display:flex;flex-direction:column;gap:12px;overflow:hidden;cursor:pointer}
+    .m-dinner .fe .fp{flex:1 1 0;min-height:0;box-sizing:border-box;padding:4px;border:1px solid var(--fg3);background:#2a2f38 center/cover no-repeat;background-origin:content-box;background-clip:content-box}
+    .m-dinner .fe .ft{flex:0 0 auto;min-width:0;display:flex;flex-direction:column;gap:6px;border-top:3px double var(--fg3);padding-top:8px}
+    .m-dinner .fe .fk{font-size:15px;line-height:1.2;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--fg2)}
+    .m-dinner .fe .fh{display:block;font-family:Fraunces,Georgia,serif;font-weight:600;font-size:var(--fh,32px);line-height:1.1;color:var(--fg);overflow-wrap:break-word}
+    .m-dinner .fe .fs{font-family:Fraunces,Georgia,serif;font-style:italic;font-size:clamp(17px,calc(var(--fh,32px) * .55),22px);line-height:1.25;color:var(--fg2)}
+    .m-dinner .fe .fc{font-size:15px;line-height:1.2;font-weight:600;letter-spacing:.06em;color:var(--fg2)}
+    .m-dinner .fe.row{flex-direction:row;gap:18px}
+    .m-dinner .fe.row .fp{flex:0 0 38%}
+    .m-dinner .fe.row .ft{flex:1 1 0;justify-content:center;border-top:0;padding-top:0;overflow:hidden}
+    .m-dinner .fe.no-p .fp,.m-dinner .fe.no-k .fk,.m-dinner .fe.no-s .fs,.m-dinner .fe.no-c .fc{display:none}
+    .m-dinner .fe.no-p .ft{border-top:0;padding-top:0;flex:1 1 0;justify-content:center;overflow:hidden}
     .m-dinner .tapme{display:inline-block;margin-left:8px;font-size:14px;padding:2px 9px;border-radius:12px;background:rgba(0,0,0,.45);color:#fff;white-space:nowrap}      /* sits beside the cuisine line, never over the title */
     .m-dinner .why{display:flex;align-items:center;gap:8px;font-size:17px;color:var(--dim);line-height:1.25}
     .m-dinner .why i{font-style:normal;flex:none}
@@ -68,17 +84,48 @@ Tile("dinner", {
     if (m === "dessert" && s.dessert === false) m = "dinner";
     return m;
   },
+  // Feature: the headline as big as the box allows. Less important lines go first (the Recipe cue, the line about your list, the cuisine, then the photo), before the headline gets small.
+  featureFit(el){
+    const fe = el.querySelector(".fe"); if (!fe) return;
+    const ft = fe.querySelector(".ft"), fp = fe.querySelector(".fp"), W = fe.clientWidth, H = fe.clientHeight; if (!W || !H) return;
+    const row = W >= H * 1.6 && W >= 400;
+    fe.classList.toggle("row", row);
+    const bad = () => {
+      if (fe.scrollHeight > fe.clientHeight + 1 || fe.scrollWidth > fe.clientWidth + 1 || ft.scrollHeight > ft.clientHeight + 1 || ft.scrollWidth > ft.clientWidth + 1) return true;
+      const a = fe.getBoundingClientRect(), b = ft.getBoundingClientRect(); if (b.bottom > a.bottom + 1 || b.right > a.right + 1) return true;
+      return !!fp && !fe.classList.contains("no-p") && (row ? fp.clientWidth < 110 : fp.clientHeight < 90);      // a sliver of a photo is not worth having
+    };
+    const top = Math.max(24, Math.min(56, Math.round(row ? Math.min(W / 14, H / 3) : Math.min(W / 9, H / 5)))), low = 22;
+    const levels = [[], ["c"], ["c", "s"], ["c", "s", "k"], ["p"], ["p", "c"], ["p", "c", "s"], ["p", "c", "s", "k"]]
+      .filter(L => fp || !L.includes("p"));
+    const apply = (L, f) => { for (const c of ["p", "k", "s", "c"]) fe.classList.toggle("no-" + c, L.includes(c)); fe.style.setProperty("--fh", f + "px"); };
+    let best = null;
+    for (const L of levels){
+      for (let f = top; f >= low; f -= 2){
+        apply(L, f);
+        if (!bad()){ if (f >= top * .62 || L === levels[levels.length - 1]) return; if (!best || f > best.f) best = {L, f}; break; }
+      }
+    }
+    if (best) apply(best.L, best.f); else apply(levels[levels.length - 1], low);
+  },
   render(el){
-    const s = this.s, meal = this.meal();
+    const s = this.s, meal = this.meal(), feat = slug(styleOf(this)) === "feature";
     const url = "/meals?meal=" + meal + "&diet=" + encodeURIComponent(s.diet || "Anything") + "&src=" + encodeURIComponent(s.src || "") +
       (s.list ? "&list=" + encodeURIComponent(s.list) : "");
     const d = tileData(this, url, 1800), D = d && d.ideas && d.ideas.length ? d.ideas : null;
     const k = D ? Math.floor(Date.now() / ((s.every || 30) * 60e3)) % D.length : -1;
-    const key = url + "|" + (D ? D[k].id + D[k].title + (s.why !== false ? D[k].why : "") : d ? "e" + d.error : "…");
+    const key = url + "|" + (D ? D[k].id + D[k].title + (s.why !== false ? D[k].why : "") : d ? "e" + d.error : "…") +
+      (feat ? "|feature|" + el.clientWidth + "x" + el.clientHeight : "");      // Feature fits itself to the box: draw again when the box changes
     if (el._key === key) return;
     el._key = key; el._meals = d;
+    el.classList.toggle("ms-feature", feat);
     let h = '<h3><span>' + esc(this.it.name || MEAL_NAME[meal] + " idea") + '</span></h3>';
-    if (D){
+    if (D && feat){
+      const i = D[k], thumb = i.thumb ? ' style="background-image:url(&quot;' + esc(i.thumb) + '&quot;)"' : "";
+      h += '<div class="fe" data-recipe="' + k + '">' + (i.thumb ? '<div class="fp"' + thumb + '></div>' : "") + '<div class="ft">' +
+        '<div class="fk">' + esc([i.area, i.cat].filter(Boolean).join(" · ")) + '</div><b class="fh" data-keep>' + esc(i.title) + '</b>' +
+        (s.why !== false && i.why ? '<div class="fs">' + esc(i.why) + '</div>' : "") + ((i.steps || []).length ? '<div class="fc">' + esc(tr("Recipe ›")) + '</div>' : "") + '</div></div>';
+    } else if (D){
       const i = D[k];
       h += '<div class="ph" data-recipe="' + k + '"' + (i.thumb ? ' style="background-image:url(&quot;' + esc(i.thumb) + '&quot;)"' : "") + '>' +
         '<div><b data-keep>' + esc(i.title) + '</b><span>' +
@@ -86,6 +133,12 @@ Tile("dinner", {
       if (s.why !== false && i.why) h += '<div class="why"><i>' + (/on sale/.test(i.why) ? "🏷" : "📝") + '</i><span>' + esc(i.why) + '</span></div>';
     } else h += '<div class="empty">' + esc(d ? d.error || "No ideas right now" : "Finding ideas…") + '</div>';
     el.innerHTML = h;
+    if (D && feat){
+      this.featureFit(el);
+      setTimeout(() => { if (el.querySelector(".fe")) this.featureFit(el); }, 80);      // the dashboard's own fitting (tight, roomy) changes the padding right after a draw
+      // the theme's font arrives after the first draw and changes how the headline wraps: fit again once it is there
+      if (!this._fonts && document.fonts && document.fonts.addEventListener){ this._fonts = 1; document.fonts.addEventListener("loadingdone", () => { if (el.querySelector(".fe")) this.featureFit(el); }); }
+    }
     if (!el._tap){ el._tap = true; el.addEventListener("click", e => { const p = e.target.closest("[data-recipe]"); if (p && !EDIT.on && !PREVIEW) recipeOpen(el._meals, +p.dataset.recipe, this.s.why !== false); }); }
   }
 });

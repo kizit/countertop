@@ -1,0 +1,1 @@
+- **Meal ideas and Photo frame styles.** Meal ideas can use a Feature style (a small printed photo with the name as a headline) and Photo frame a Matted style (the photo in a mat with its caption printed underneath); both follow Editorial themes, drop the smaller lines before cutting any text, and the usual looks stay the default.

@@ -1,4 +1,4 @@
-// Renders Forecast, Countdown, Next event, Agenda, Month, Week ahead and Clock in each tile style family at several box shapes and saves screenshots (run by hand, not part of CI).
+// Renders Forecast, Countdown, Next event, Agenda, Month, Week ahead, Clock, Meal ideas and Photo frame in each tile style family at several box shapes and saves screenshots (run by hand, not part of CI).
 // Usage: SHOTS_OUT=/some/dir node tests/styles-shots.js   (TYPES=clock,... picks tiles; MODE=Light draws on a light background)
 const fs = require("node:fs");
 const path = require("node:path");
@@ -49,7 +49,7 @@ const SM = {
   day: () => { const n = Date.now(); return { current: { is_day: 1 }, daily: { sunrise: [new Date(n - 5 * 3600e3).toISOString(), new Date(n + 19 * 3600e3).toISOString()], sunset: [new Date(n + 4.4 * 3600e3).toISOString(), new Date(n + 28.4 * 3600e3).toISOString()] } }; },
   night: () => { const n = Date.now(); return { current: { is_day: 0 }, daily: { sunrise: [new Date(n - 14 * 3600e3).toISOString(), new Date(n + 6.25 * 3600e3).toISOString()], sunset: [new Date(n - 3 * 3600e3).toISOString(), new Date(n + 21 * 3600e3).toISOString()] } }; },
 };
-const TYPES = process.env.TYPES ? process.env.TYPES.split(",") : ["forecast", "countdown", "nextevent", "agenda", "sunmoon", "weather", "nightclock", "clock", "list", "date", "nexthours", "month", "week"];
+const TYPES = process.env.TYPES ? process.env.TYPES.split(",") : ["forecast", "countdown", "nextevent", "agenda", "sunmoon", "weather", "nightclock", "clock", "list", "date", "nexthours", "month", "week", "dinner", "photos"];
 const SHAPES = { small: [8, 10], usual: null, large: [24, 20], wide: [24, 8], tall: [8, 24] };
 const THEME = process.env.THEME || "";
 fs.mkdirSync(OUT, { recursive: true });
@@ -79,6 +79,13 @@ fs.mkdirSync(OUT, { recursive: true });
         if (wx) STATE.wx = JSON.parse(wx);
         if (type === "list" && evs) STATE.notes = JSON.parse(evs);
         const m = Object.values(MODULES).find(x => x.type === type);
+        if (type === "dinner" || type === "photos") {      // made-up meal ideas and a made-up album, pictures drawn on a canvas
+          const pic = (w, h, c) => { const k = document.createElement("canvas"); k.width = w; k.height = h; const g = k.getContext("2d"), t = g.createLinearGradient(0, 0, w, h); t.addColorStop(0, c[0]); t.addColorStop(1, c[1]); g.fillStyle = t; g.fillRect(0, 0, w, h); g.fillStyle = "rgba(255,255,255,.35)"; g.beginPath(); g.arc(w * .5, h * .55, Math.min(w, h) * .28, 0, 7); g.fill(); return k.toDataURL("image/jpeg", .7); };
+          const P = [pic(1200, 800, ["#e08a3c", "#2f5f8f"]), pic(800, 1200, ["#3f9d6a", "#f4e3a0"])];
+          const bright = pic(1200, 800, ["#ffffff", "#f6f0d8"]);
+          window.tileData = () => ({ ideas: [{ id: "1", title: "Spaghetti alla puttanesca with olives and capers", area: "Italian", cat: "Pasta", thumb: P[0], why: "Uses 3 things on your list", steps: ["Boil"], ingredients: [] }], list: {} });
+          STATE.albums[""] = { album: "Summer at the lake", photos: [{ url: type === "photos" && location.search.includes("bright") ? bright : P[0], w: 1200, h: 800, caption: "Summer at the lake", date: "2026-07-04T12:00:00" }] };
+        }
         if (type === "nightclock") { document.body.classList.add("night"); m.s.style = fam; }
         else { const nw = fam.endsWith("+new"); if (nw) fam = fam.slice(0, -4); const dp = fam === "Periods"; if (dp) fam = "Standard"; THEMEV.tileStyle = fam; document.documentElement.dataset.family = fam.toLowerCase(); if (m.s.style !== undefined || type === "agenda") m.s.style = dp ? "Day periods" : nw ? (type === "month" ? "Clean grid" : "Today wash") : type === "month" || type === "week" ? "Classic" : "Follow theme"; }      // "Periods" is Standard with Agenda set to Day periods (that style is picked, never followed)
         render(m.id); await new Promise(r => setTimeout(r, 150)); render(m.id); await new Promise(r => setTimeout(r, 150));      // drawn twice: the second is the next tick

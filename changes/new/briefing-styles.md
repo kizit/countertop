@@ -1,0 +1,1 @@
+- **Daily briefing tile.** A new Daily briefing tile shows the day at a glance: the weather, the events left today and what is next, what is left on a list and, if you type it in, dinner. Rows, Edition (Editorial) and Glance (Instrument) styles follow the theme's tile style family and fill the box without cutting any text.

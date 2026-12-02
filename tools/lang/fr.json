@@ -243,5 +243,21 @@
   "Morning": "Matin",
   "Afternoon": "Après-midi",
   "Evening": "Soir",
-  "{t} (cont.)": "{t} (suite)"
+  "{t} (cont.)": "{t} (suite)",
+  "All done": "Tout est fait",
+  "Dinner": "Dîner",
+  "Next: {title} at {time}": "Ensuite : {title} à {time}",
+  "No more events today": "Plus d'événements aujourd'hui",
+  "Nothing on today": "Rien de prévu aujourd'hui",
+  "Set your location and connect a calendar in Setup": "Réglez votre position et connectez un agenda dans Réglages",
+  "To do": "À faire",
+  "Weather": "Météo",
+  "left on {list}": "restant sur {list}",
+  "left to do": "restant à faire",
+  "left today": "restants aujourd'hui",
+  "{n} event left today": "{n} événement restant aujourd'hui",
+  "{n} events left today": "{n} événements restants aujourd'hui",
+  "{n} thing left": "{n} chose à faire",
+  "{n} things left": "{n} choses à faire",
+  "Daily briefing": "Récapitulatif du jour"
 }

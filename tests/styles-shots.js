@@ -35,7 +35,7 @@ const SM = {
   day: () => { const n = Date.now(); return { current: { is_day: 1 }, daily: { sunrise: [new Date(n - 5 * 3600e3).toISOString(), new Date(n + 19 * 3600e3).toISOString()], sunset: [new Date(n + 4.4 * 3600e3).toISOString(), new Date(n + 28.4 * 3600e3).toISOString()] } }; },
   night: () => { const n = Date.now(); return { current: { is_day: 0 }, daily: { sunrise: [new Date(n - 14 * 3600e3).toISOString(), new Date(n + 6.25 * 3600e3).toISOString()], sunset: [new Date(n - 3 * 3600e3).toISOString(), new Date(n + 21 * 3600e3).toISOString()] } }; },
 };
-const TYPES = process.env.TYPES ? process.env.TYPES.split(",") : ["forecast", "countdown", "nextevent", "agenda", "sunmoon", "weather", "nightclock", "clock", "nexthours"];
+const TYPES = process.env.TYPES ? process.env.TYPES.split(",") : ["forecast", "countdown", "nextevent", "agenda", "sunmoon", "weather", "nightclock", "clock", "date", "nexthours"];
 const SHAPES = { small: [8, 10], usual: null, large: [24, 20], wide: [24, 8], tall: [8, 24] };
 const THEME = process.env.THEME || "";
 fs.mkdirSync(OUT, { recursive: true });

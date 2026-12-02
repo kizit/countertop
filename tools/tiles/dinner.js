@@ -7,8 +7,7 @@ Tile("dinner", {
   title:"Meal ideas", cat:"Lists & food", cls:"m-dinner", every:60, size:[10, 12, 8, 6],
   desc:"A breakfast, lunch, dinner or dessert idea with a photo, following the time of day. It says when a recipe uses something on your list or on sale. Tap it for the ingredients and steps, and add what you need to your list. Recipes come from TheMealDB, or Spoonacular with your own key (Setup, Recipes).",
   settings:{
-    style:{type:"choice", label:"Style", choices:["Follow theme", "Classic", "Feature"], default:"Follow theme", fam:{standard:"Classic", editorial:"Feature"},
-      help:"Classic: the photo with the name over it. Feature: a small printed photo and the name as a headline, like a magazine feature. Follow theme picks Feature for Editorial themes."},
+    style:{type:"choice", label:"Style", choices:["Follow theme", "Classic", "Feature"], default:"Follow theme", fam:{standard:"Classic", editorial:"Feature"}, help:"Classic: the photo with the name over it. Feature: a small printed photo and the name as a headline, like a magazine feature. Follow theme picks Feature for Editorial themes."},
     meals:{type:"choice", label:"Which meals", choices:["Follow the time of day", "Breakfast", "Lunch", "Dinner", "Dessert"], default:"Follow the time of day",
       help:"Following the time of day: breakfast until 10:30, lunch until 2, dinner until 7:30, then dessert"},
     breakfast:{type:"bool", when:{meals:"Follow the time of day"}, label:"Breakfast in the morning", default:true},

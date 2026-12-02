@@ -9,8 +9,7 @@ Tile("photos", {
     .m-photos.ps-matted .cap span{color:var(--mi2);font-family:inherit;font-style:normal;font-size:15px;letter-spacing:.08em;text-transform:uppercase}
     .m-photos.ps-matted.nometa .cap span,.m-photos.ps-matted.nocap .cap{display:none}`,
   settings:{
-    style:{type:"choice", label:"Style", choices:["Follow theme", "Full bleed", "Matted"], default:"Follow theme", fam:{standard:"Full bleed", editorial:"Matted"},
-      help:"Full bleed: the photo fills the box. Matted: the photo sits in a mat like a print, with its caption printed underneath. Follow theme picks Matted for Editorial themes."},
+    style:{type:"choice", label:"Style", choices:["Follow theme", "Full bleed", "Matted"], default:"Follow theme", fam:{standard:"Full bleed", editorial:"Matted"}, help:"Full bleed: the photo fills the box. Matted: the photo sits in a mat like a print, with its caption printed underneath. Follow theme picks Matted for Editorial themes."},
     album:{type:"source", kind:"albums", label:"Album", default:""},
     every:{type:"int", label:"Seconds per photo", default:60, min:10, max:3600},
     shuffle:{type:"bool", label:"Shuffle", default:true},

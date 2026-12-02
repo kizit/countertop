@@ -1,4 +1,4 @@
-// Renders Forecast, Countdown, Next event, Agenda, Month, Week ahead, Clock, Meal ideas and Photo frame in each tile style family at several box shapes and saves screenshots (run by hand, not part of CI).
+// Renders Forecast, Countdown, Next event, Agenda, Month, Week ahead, Clock, Meal ideas, Photo frame, Note and Day timeline in each tile style family at several box shapes and saves screenshots (run by hand, not part of CI).
 // Usage: SHOTS_OUT=/some/dir node tests/styles-shots.js   (TYPES=clock,... picks tiles; MODE=Light draws on a light background)
 const fs = require("node:fs");
 const path = require("node:path");
@@ -44,12 +44,27 @@ const NH = {
   "nh-aligned": () => [2, 4, 6, 8, 10, 13].map((h, i) => ({ summary: ["Dentist", "Piano lesson with Mr. Okafor at the community music school", "Swim", "Dinner with the Parks", "Parent-teacher conference with Ms. Alvarez about the spring reading program", "Trash"][i], start: inH(h, i % 2 ? 0 : 3), color: i % 2 ? "#3ba55d" : "#ffd166" })),
   "nh-none": () => [],
 };
-const SCEN = process.env.SCEN ? process.env.SCEN.split(",") : Object.keys(NE).concat(Object.keys(AG), Object.keys(CAL), Object.keys(NH), Object.keys(LS));
+// Note: a one-line message, a short announcement with a few lines, and a long reminder that needs wrapping
+const NT = {
+  "nt-one": () => ["Welcome home!"],
+  "nt-multi": () => ["Wi-Fi: HomeNetwork", "Password: sunny-days-42", "Guests are welcome to stay"],
+  "nt-long": () => ["Please take the trash and recycling bins to the curb before 7 AM on Thursday morning", "Recycling goes out on alternating weeks, so check the calendar on the fridge", "Thank you!", "Love, the family"],
+};
+// Day timeline: an ordinary day, a crowded afternoon with long titles that overlap, and a day with nothing on it (the clock is held at 14:00 by SHOTS_AT)
+const TL = {
+  "tl-day": () => [{ summary: "School drop-off", start: at(8, 15), end: at(8, 45), color: "#7cb7ff" }, { summary: "Piano lesson", start: at(10, 30), end: at(11, 30), color: "#c792ea" }, { summary: "Dentist", start: at(13), end: at(14), color: "#7cb7ff" },
+    { summary: "Soccer practice", start: at(16, 30), end: at(18), color: "#3ba55d" }, { summary: "Dinner with the Parks", start: at(18, 30), end: at(20, 30), color: "#ff8a5c" }, { summary: "Book club", start: at(20, 30), end: at(21, 30), color: "#c792ea" }],
+  "tl-busy": () => [{ summary: "Parent-teacher conference with Ms. Alvarez about the spring reading program", start: at(9), end: at(10, 30), color: "#7cb7ff" }, { summary: "Standup", start: at(9, 15), end: at(9, 45), color: "#3ba55d" }, { summary: "Lunch with Sam", start: at(12), end: at(13), color: "#ffd166" },
+    { summary: "Call the plumber about the upstairs bathroom", start: at(12, 30), end: at(13, 15), color: "#c792ea" }, { summary: "Gym", start: at(13), end: at(14), color: "#ff8a5c" }, { summary: "Groceries", start: at(14, 30), end: at(15, 15), color: "#3ba55d" }, { summary: "Homework help", start: at(15), end: at(16), color: "#7cb7ff" },
+    { summary: "Pick up cake", start: at(15, 30), end: at(15, 50), color: "#ff8a5c" }, { summary: "Soccer practice at Riverside Park", start: at(16, 30), end: at(18), color: "#3ba55d" }, { summary: "Dinner", start: at(18, 15), end: at(19, 30), color: "#ffd166" }, { summary: "Book club", start: at(19, 30), end: at(21), color: "#c792ea" }, { summary: "Call Mom", start: at(20), end: at(20, 30), color: "#ff6b81" }],
+  "tl-none": () => [],
+};
+const SCEN = process.env.SCEN ? process.env.SCEN.split(",") : Object.keys(NE).concat(Object.keys(AG), Object.keys(CAL), Object.keys(NH), Object.keys(LS), Object.keys(NT), Object.keys(TL));
 const SM = {
   day: () => { const n = Date.now(); return { current: { is_day: 1 }, daily: { sunrise: [new Date(n - 5 * 3600e3).toISOString(), new Date(n + 19 * 3600e3).toISOString()], sunset: [new Date(n + 4.4 * 3600e3).toISOString(), new Date(n + 28.4 * 3600e3).toISOString()] } }; },
   night: () => { const n = Date.now(); return { current: { is_day: 0 }, daily: { sunrise: [new Date(n - 14 * 3600e3).toISOString(), new Date(n + 6.25 * 3600e3).toISOString()], sunset: [new Date(n - 3 * 3600e3).toISOString(), new Date(n + 21 * 3600e3).toISOString()] } }; },
 };
-const TYPES = process.env.TYPES ? process.env.TYPES.split(",") : ["forecast", "countdown", "nextevent", "agenda", "sunmoon", "weather", "nightclock", "clock", "list", "date", "nexthours", "month", "week", "dinner", "photos"];
+const TYPES = process.env.TYPES ? process.env.TYPES.split(",") : ["forecast", "countdown", "nextevent", "agenda", "sunmoon", "weather", "nightclock", "clock", "list", "date", "nexthours", "month", "week", "dinner", "photos", "note", "timeline"];
 const SHAPES = { small: [8, 10], usual: null, large: [24, 20], wide: [24, 8], tall: [8, 24] };
 const THEME = process.env.THEME || "";
 fs.mkdirSync(OUT, { recursive: true });
@@ -66,7 +81,7 @@ fs.mkdirSync(OUT, { recursive: true });
     for (const type of TYPES) for (const [shape, sz0] of Object.entries(SHAPES)) {
       const fams = type === "nightclock" ? ["Soft gray", "Red StandBy"] : type === "agenda" ? ["Standard", "Editorial", "Instrument", "Periods"] : type === "month" || type === "week" ? ["Standard", "Standard+new", "Editorial+new", "Instrument+new"] : ["Standard", "Editorial", "Instrument"];
       for (const fam of fams) {
-        const scs = type === "nextevent" ? SCEN.filter(x => NE[x]) : type === "agenda" ? SCEN.filter(x => AG[x]) : type === "list" ? SCEN.filter(x => LS[x]) : type === "nexthours" ? [""].concat(SCEN.filter(x => NH[x])) : type === "month" || type === "week" ? [""].concat(SCEN.filter(x => CAL[x])) : type === "sunmoon" ? Object.keys(SM) : [""];
+        const scs = type === "nextevent" ? SCEN.filter(x => NE[x]) : type === "agenda" ? SCEN.filter(x => AG[x]) : type === "list" ? SCEN.filter(x => LS[x]) : type === "nexthours" ? [""].concat(SCEN.filter(x => NH[x])) : type === "month" || type === "week" ? [""].concat(SCEN.filter(x => CAL[x])) : type === "sunmoon" ? Object.keys(SM) : type === "note" ? [""].concat(SCEN.filter(x => NT[x])) : type === "timeline" ? [""].concat(SCEN.filter(x => TL[x])) : [""];
         for (const sc of scs) jobs.push([type, shape, sz0, fam, sc]);
       }
     }
@@ -75,7 +90,8 @@ fs.mkdirSync(OUT, { recursive: true });
       await until(() => page.evaluate(() => typeof MODULES === "object" && Object.keys(MODULES).length && document.querySelector("[data-type]:not(.tc)")?.clientWidth), type, 10000);
       await page.waitForTimeout(300);
       const info = await page.evaluate(async ([fam, type, evs, wx]) => {
-        if (evs && type !== "list") STATE.events = JSON.parse(evs).map(e => Object.assign(e, { cal: "x" })).filter(e => !isNaN(evDate(e)));
+        if (type === "note" && evs) { const mm = Object.values(MODULES).find(x => x.type === "note"); mm.s.text = JSON.parse(evs); }
+        else if (evs && type !== "list") STATE.events = JSON.parse(evs).map(e => Object.assign(e, { cal: "x" })).filter(e => !isNaN(evDate(e)));
         if (wx) STATE.wx = JSON.parse(wx);
         if (type === "list" && evs) STATE.notes = JSON.parse(evs);
         const m = Object.values(MODULES).find(x => x.type === type);
@@ -93,7 +109,7 @@ fs.mkdirSync(OUT, { recursive: true });
         const rows = c.querySelectorAll(".fr").length, over = c.scrollHeight > c.clientHeight + 1 || c.scrollWidth > c.clientWidth + 1;
         const vis = [...c.querySelectorAll(".fr")].filter(e => { const b = e.getBoundingClientRect(); return b.width > 0 && b.height > 0 && b.bottom <= r.bottom + 1 && b.right <= r.right + 1; }).length;
         return { style: styleOf(m), box: Math.round(r.width) + "x" + Math.round(r.height), rows, vis, over, cls: c.className };
-      }, [fam, type, sc && (type === "nextevent" || type === "agenda" || type === "nexthours" || type === "list" || CAL[sc]) ? JSON.stringify((NE[sc] || AG[sc] || NH[sc] || CAL[sc] || LS[sc])()) : "", type === "sunmoon" && sc ? JSON.stringify(SM[sc]()) : ""]);
+      }, [fam, type, sc && (type === "note" || type === "timeline" || type === "nextevent" || type === "agenda" || type === "nexthours" || type === "list" || CAL[sc]) ? JSON.stringify((NT[sc] || TL[sc] || NE[sc] || AG[sc] || NH[sc] || CAL[sc] || LS[sc])()) : "", type === "sunmoon" && sc ? JSON.stringify(SM[sc]()) : ""]);
       const el = await page.$("[data-type=" + type + "]:not(.tc)");
       await el.screenshot({ path: path.join(OUT, type + (sc ? "-" + sc : "") + "-" + shape + "-" + fam.toLowerCase().replace(/\s+/g, "-") + ".png") });
       report.push([type, sc, shape, fam, JSON.stringify(info)].join(" | "));

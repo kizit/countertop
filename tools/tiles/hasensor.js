@@ -74,10 +74,10 @@ Tile("hasensor", {
     .m-hasensor.hs .hc{flex:none}
     .m-hasensor.hs .bv.hero{flex:1 1 0;min-height:auto}
     /* a wide box puts the controls beside the reading instead of under it, so the reading keeps the height */
-    .m-hasensor.hs.ad-wide{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:minmax(0,1fr) auto;column-gap:1.4em;align-items:center}
+    .m-hasensor.hs.ad-wide{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:minmax(0,1fr) auto auto;column-gap:1.4em;align-items:center}
     .m-hasensor.hs.ad-wide .bv.hero{grid-column:1;grid-row:1;height:100%}
     .m-hasensor.hs.ad-wide .hc{grid-column:2;grid-row:1}
-    .m-hasensor.hs.ad-wide .msg{grid-column:1 / -1;grid-row:2}
+    .m-hasensor.hs.ad-wide .msg{grid-column:1 / -1}
     html[data-family=editorial] .m-hasensor.hs .hn{border-bottom:1px solid var(--line);padding-bottom:.35em}
     html[data-family=instrument] .m-hasensor.hs .hn{text-transform:uppercase;letter-spacing:.08em}
     html[data-family=instrument] .m-hasensor.hs .v{font-variant-numeric:tabular-nums;font-weight:200}`,
@@ -145,7 +145,7 @@ Tile("hasensor", {
       (ctl ? '<div class="ctl"' + (tapId ? ' data-ha="' + esc(tapId) + '"' : "") + '>' + ctl + '</div>' : "") +
       (hero && (modes || ctl) ? '</div>' : "") +
       (d.error ? '<div class="msg">' + esc(d.error) + '</div>' : "") +
-      (this._msg && this._msg.until > now ? '<div class="msg' + (this._msg.ask ? " ask" : "") + '">' + esc(this._msg.text) + '</div>' : "");
+      (this._msg && this._msg.until > now ? '<div' + (hero && this._msg.ask ? ' data-keep' : '') + ' class="msg' + (this._msg.ask ? " ask" : "") + '">' + esc(this._msg.text) + '</div>' : "");
     HA.bind(el, this);
     if (hero) this.heroStart(el); else this.heroStop(el);
   },

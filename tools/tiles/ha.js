@@ -392,7 +392,8 @@ Tile("ha", {
     const sizes = []; for (let u = top; u >= low; u = Math.round(u * .92)){ sizes.push(u); if (u === low) break; }
     if (sizes[sizes.length - 1] !== low) sizes.push(low);
     // the order rows are kept in when some must go: the ones that need a look first, then the rest in the order they were set up
-    const prio = rows.map((r, i) => i).sort((a, b) => (rows[b].classList.contains("alert") - rows[a].classList.contains("alert")) || a - b);
+    const need = r => r.classList.contains("alert") || r.classList.contains("pend");      // a row that needs a look, or is waiting for its second tap
+    const prio = rows.map((r, i) => i).sort((a, b) => (need(rows[b]) - need(rows[a])) || a - b);
     const apply = (u, c) => { hx.style.setProperty("--hu", u + "px"); hx.style.setProperty("--hc", c); };
     const cols = u => Math.max(1, Math.min(3, Math.floor((hw.clientWidth + 1.4 * u) / (15 * u + 1.4 * u))));
     const pack = (hs, H, c, n) => {      // how the first n rows (in priority) fall into c columns of height H, in order, one column after another
@@ -412,14 +413,15 @@ Tile("ha", {
       for (let n = N; n >= 1; n--) if (pack(hs, H, c, n)) return n;
       return 0;
     };
-    let pick = null, best = null;
-    outer: for (const u of sizes) for (let c = 1; c <= cols(u); c++){
+    let pick = hx.querySelector(".hr.pend") && el._hxPick || null, best = null;      // while a second tap is pending the layout stays as it was under the finger
+    if (!pick) outer: for (const u of sizes) for (let c = 1; c <= cols(u); c++){
       let n = most(u, c, false);
       if (n === N){ pick = {u, c}; break outer; }
       n = most(u, c, true);      // something is left out: the "+N more" line takes room too
       if (!best || n > best.n) best = {u, c, n};
     }
     if (!pick) pick = best && best.n ? best : {u:sizes[sizes.length - 1], c:1};      // not even one row fits at any size: the smallest text, one column
+    el._hxPick = pick;
     let n = most(pick.u, pick.c, false);
     if (n < N) n = most(pick.u, pick.c, true);      // something is left out: the "+N more" line takes room too
     n = Math.max(n, 1);
@@ -447,12 +449,12 @@ Tile("ha", {
       const modes = HA.modeChips(o);
       const sub = modes || (s.changed !== false && !tap && o.changed && /^(binary_sensor|lock|cover|person|device_tracker)$/.test(o.domain) ? HA.ago(o.changed)
         : o.domain === "light" && o.state === "on" && o.level != null ? o.level + "%" : "");
-      return '<div class="hr' + (HA.alert(o) ? " alert" : "") + (tap === "toggle" && !HA.isOn(o) ? " off" : "") + (gone ? " gone" : "") + (p && p.until > now ? " busy" : "") + '"' +
+      return '<div class="hr' + (HA.alert(o) ? " alert" : "") + (this._confirm && this._confirm.id === o.id && this._confirm.until > now ? " pend" : "") + (tap === "toggle" && !HA.isOn(o) ? " off" : "") + (gone ? " gone" : "") + (p && p.until > now ? " busy" : "") + '"' +
         (tap ? ' data-ha="' + esc(o.id) + '"' : "") + '><span class="ic">' + HA.icon(o) + '</span><span class="nm">' + esc(nm[o0.id] || o.name) + (sub ? '<small>' + sub + '</small>' : "") + '</span>' + HA.controls(o, taps, s) + '</div>';
     });
     h += whole ? '<div class="hx" data-keep><div class="hw">' + rows.join("") + '</div><div class="more" hidden></div></div>' : '<div class="hl">' + rows.join("") + '</div>';
     if (d.error) h += '<div class="msg">' + esc(d.error) + '</div>';
-    if (this._msg && this._msg.until > now) h += '<div class="msg' + (this._msg.ask ? " ask" : "") + '">' + esc(this._msg.text) + '</div>';
+    if (this._msg && this._msg.until > now) h += '<div' + (whole && this._msg.ask ? ' data-keep' : '') + ' class="msg' + (this._msg.ask ? " ask" : "") + '">' + esc(this._msg.text) + '</div>';
     el.innerHTML = h;
     el.classList.toggle("wide", !whole && el.clientWidth > 820 && ids.length > 4);
     if (whole) this.hxStart(el); else this.hxStop(el);

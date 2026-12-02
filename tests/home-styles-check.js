@@ -101,6 +101,24 @@ async function main() {
       const b = document.querySelector("[data-type=hasensor]:not(.tc) [data-act=inc]"); if (b) b.click(); await new Promise(r => setTimeout(r, 100)); return calls; })()`);
     assert.deepEqual([sc[0].entity, sc[0].action, sc[0].data.temperature], ["climate.living_room", "set_temperature", 70.5], "Hero reading's + sends the same call");
 
+    // the second-tap prompt stays on screen in small and wide boxes, in both tiles and both styles (the lock's two taps in Hero reading too)
+    for (const [type, size] of [["hasensor", "&w=6&h=6"], ["hasensor", "&w=24&h=8"], ["ha", "&w=8&h=10"], ["ha", "&w=24&h=8"]]) for (const style of [type === "ha" ? "Whole rows" : "Hero reading"]) {
+      await open(type, size, "", true);
+      const r = await page.evaluate(`(async () => { ${lib}
+        const calls = []; m.act = (op, a) => { calls.push(a); return Promise.resolve(calls.length === 1 ? { confirm: "tok9", seconds: 6 } : { state: null }); };
+        fit("Editorial"); setup("mix", ${JSON.stringify(style)}, true); if (m.type === "hasensor"){ m.s.entity = "lock.front_door"; m.s.control = ""; }
+        render(m.id); await new Promise(r => setTimeout(r, 200));
+        const q = s => document.querySelector("[data-type=" + m.type + "]:not(.tc) " + s);
+        q("[data-act=lock]").click(); await new Promise(r => setTimeout(r, 100)); render(m.id); await new Promise(r => setTimeout(r, 250));
+        const ask = q(".msg.ask"), b = ask && ask.getBoundingClientRect(), c = q("").getBoundingClientRect();
+        const vis = !!(ask && ask.offsetParent && b.height > 0 && b.top >= c.top - 1 && b.bottom <= c.bottom + 1);
+        const lk = q("[data-act=lock]"); if (lk) lk.click(); await new Promise(r => setTimeout(r, 100));
+        return { vis, text: ask && ask.textContent, calls }; })()`);
+      const tag = type + " " + style + " " + size;
+      assert.equal(r.vis, true, tag + ": the confirm prompt is on screen"); assert.equal(r.text, "Tap again to unlock Front door", tag);
+      assert.deepEqual([r.calls[0].action, r.calls[0].confirm], ["unlock", ""], tag); assert.deepEqual([r.calls[1] && r.calls[1].action, r.calls[1] && r.calls[1].confirm], ["unlock", "tok9"], tag + ": second tap carries the token");
+    }
+
     // contrast: names, states and the reading against what is drawn behind them, in dark and the five light themes
     const failures = [];
     for (const theme of THEMES) for (const type of ["ha", "hasensor"]) {

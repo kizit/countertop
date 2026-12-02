@@ -110,7 +110,7 @@ Tile("date", {
     const key = [st, s.font, s.size, s.weekday, s.year, s.progress, x.day, x.mo, x.yr, W, H, FITGEN].join("|");
     if (el._dk === key && el.querySelector(".m-date")) return;
     if (document.fonts && document.fonts.addEventListener && !el._dfl){      // a font arriving changes the text's width: draw again when it is here
-      el._dfl = true; document.fonts.addEventListener("loadingdone", () => { el._dk = null; render(this.id); });
+      el._dfl = true; document.fonts.addEventListener("loadingdone", () => { const r = el.querySelector(".m-date"); if (r && this.over(r)){ el._dk = null; render(this.id); } });      // only when something now sticks out, so this cannot loop
     }
     // the box's shape picks the arrangement before anything is fitted
     const row = st === "edition" ? W >= H * 1.5 : st === "year-ring" ? W >= H * 1.5 : W >= H * 1.7;

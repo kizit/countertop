@@ -115,6 +115,7 @@ jobs:
               node tests/calendar-styles-check.js
               node tests/weather-night-styles-check.js
               node tests/date-styles-check.js
+              node tests/briefing-styles-check.js
               node tests/sunmoon-styles-check.js
               node tests/nexthours-styles-check.js
               node tests/box-look-browser-check.js

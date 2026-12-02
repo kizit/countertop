@@ -1,0 +1,1 @@
+- **Month and Week styles.** Month can use a Clean grid (one calm panel with thin rules, Today tinted in the theme accent) and Week ahead a Today wash (Today tinted with an accent outline, narrow boxes stack the days). Both mark events with their calendar color, show titles in full and count what does not fit (+N). The usual look stays the default.

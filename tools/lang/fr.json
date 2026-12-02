@@ -27,6 +27,7 @@
   "Rain likely from {time}": "Pluie probable à partir de {time}",
   "Snow likely from {time}": "Neige probable à partir de {time}",
   "Day {n} of {total}": "Jour {n} sur {total}",
+  "Recipe ›": "Recette ›",
   "H {high} · L {low}": "Max {high} · Min {low}",
   "High {temp} {time}": "Max {temp} {time}",
   "Low {temp} {time}": "Min {temp} {time}",

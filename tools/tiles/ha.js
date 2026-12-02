@@ -294,6 +294,7 @@ Tile("ha", {
   title:"Home", cat:"Home", size:[10, 12, 6, 6], every:5, needs:"homeassistant",
   desc:"Lights, switches, thermostats, covers, locks and the alarm from Home Assistant. Tap a light or switch to turn it on or off; use − and + to set a temperature, a brightness or a volume; run scenes and scripts with Run. Locks, garage doors and alarms can be changed only if you allow it in the tile's settings, with a second tap to confirm.",
   settings:{
+    style:{type:"choice", label:"Style", choices:["Follow theme", "Classic", "Whole rows"], default:"Follow theme", fam:{standard:"Classic", editorial:"Whole rows", instrument:"Whole rows"}, help:"Classic: the usual rows. Whole rows: every row is shown whole, with long names wrapped, the controls kept beside or under each name, and text sized to the box. If there are more things than fit, anything that needs a look (a door left open, a lock left unlocked) stays and the rest is counted as +N more. The same controls work the same way in both."},
     src:{type:"source", kind:"homeassistant", label:"Home Assistant", default:""},
     entities:{type:"entity", multi:true, label:"Things to show", help:"In the order you want them", default:[]},
     taps:{type:"bool", label:"Let the screen control these things", default:true},
@@ -336,9 +337,100 @@ Tile("ha", {
     html.light .m-ha .step button:active{background:var(--accent);color:var(--on-accent,#fff)}
     html.light .m-ha .chip{background:rgba(0,0,0,.08);color:var(--dim)}
     html.light .m-ha .chip.on,html.light .m-ha .cbtn.on{background:var(--accent);color:var(--on-accent,#fff);box-shadow:0 2px 8px rgba(0,0,0,.18)}
-    html.light .m-ha .msg.ask{color:var(--on-accent,#fff)}`,
+    html.light .m-ha .msg.ask{color:var(--on-accent,#fff)}
+    /* Whole rows (Editorial and Instrument themes): the same rows and controls, sized in ems from --hu and never cut with "…" */
+    .m-ha.hs{display:flex;flex-direction:column}
+    .m-ha.hs.fitting *,.m-ha.hs.fitting *::after{transition:none!important}
+    .m-ha.hs .hx{flex:1 1 0;min-height:0;display:flex;flex-direction:column;font-size:var(--hu,26px);line-height:1.2}
+    .m-ha.hs .hw{flex:1 1 0;min-height:0;overflow:hidden;display:flex;flex-direction:column;flex-wrap:wrap;align-content:flex-start;column-gap:1.4em}
+    .m-ha.hs .hw [hidden],.m-ha.hs .hx .more[hidden]{display:none}
+    .m-ha.hs .hr{width:calc((100% - (var(--hc,1) - 1) * 1.4em) / var(--hc,1));box-sizing:border-box;display:flex;flex-wrap:wrap;align-items:center;gap:.25em .6em;padding:.38em 0;border-bottom:1px solid var(--line);break-inside:avoid;overflow:visible}
+    .m-ha.hs .ic{flex:none;width:1.5em;font-size:1.1em;line-height:1}
+    .m-ha.hs .nm{flex:1 1 7em;min-width:0;font-size:1em;white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:break-word}
+    .m-ha.hs .nm small{font-size:.75em;white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:break-word;color:var(--dim)}
+    .m-ha.hs .nm small .chip{margin:.2em .3em 0 0;font-size:1em}
+    .m-ha.hs .st{font-size:.95em;white-space:normal;text-align:right}
+    .m-ha.hs .ctl{flex:0 1 auto;margin-left:auto;gap:.3em .5em}
+    .m-ha.hs .tg{width:2.8em;height:1.55em;border-radius:1em}
+    .m-ha.hs .tg::after{top:.2em;left:.2em;width:1.15em;height:1.15em}
+    .m-ha.hs .tg.on::after{transform:translateX(1.25em)}
+    .m-ha.hs .run{font-size:.8em;padding:.4em 1em}
+    .m-ha.hs .step{gap:.25em;padding:.15em .35em}
+    .m-ha.hs .step button{font-size:.85em;width:max(38px,1.9em);height:max(38px,1.9em)}
+    .m-ha.hs .step b{font-size:.8em;min-width:3.2em}
+    .m-ha.hs .chip{font-size:.75em;padding:.4em .95em}
+    .m-ha.hs .cbtn{font-size:.8em;padding:.4em .95em}
+    .m-ha.hs .hr.alert{border-left:.18em solid var(--warn);padding-left:.45em}
+    .m-ha.hs .hx .more{flex:none;font-size:max(15px,.72em);color:var(--dim);padding-top:.35em}
+    html[data-family=instrument] .m-ha.hs .hx{font-variant-numeric:tabular-nums}
+    html[data-family=instrument] .m-ha.hs .hr{padding:.28em 0;border-bottom-style:dotted}
+    html[data-family=editorial] .m-ha.hs .hr:last-child{border-bottom-color:transparent}`,
   cls:"m-ha",
   has(){ return true; },
+  // Whole rows: fit the rows to the box. Text size and column count are chosen so that every row shows; when they cannot all show, the rows that
+  // need a look (a door left open, a lock left unlocked) stay and the rest are counted in "+N more". Nothing is cut with "…". Controls are never changed here.
+  hxStop(el){
+    if (el._hxRaf && typeof cancelAnimationFrame === "function"){ cancelAnimationFrame(el._hxRaf); el._hxRaf = 0; }
+    if (el._hxObs){ el._hxObs.disconnect(); el._hxObs = null; }
+  },
+  hxStart(el){
+    const run = () => { el._hxRaf = 0; if (!el.isConnected){ this.hxStop(el); return; } this.hxFit(el); };
+    run();
+    const sched = () => { if (!el.isConnected){ this.hxStop(el); return; } if (!el._hxRaf && typeof requestAnimationFrame === "function") el._hxRaf = requestAnimationFrame(run); };
+    sched();
+    if (typeof ResizeObserver === "function" && !el._hxObs){ el._hxObs = new ResizeObserver(sched); el._hxObs.observe(el); }
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(sched);
+  },
+  hxFit(el){
+    el.classList.add("fitting");      // no knob or size animation while measuring: an animation in progress would measure wider than the finished layout
+    try{ this.hxFit1(el); }finally{ el.classList.remove("fitting"); }
+  },
+  hxFit1(el){
+    const hx = el.querySelector(":scope > .hx"), hw = hx && hx.querySelector(".hw"), more = hx && hx.querySelector(".more"); if (!hw || !hw.clientHeight) return;
+    const rows = [...hw.children], N = rows.length; if (!N) return;
+    const z = parseFloat(getComputedStyle(hx).zoom) || 1, floor = Math.ceil(21 / z), top = Math.max(26, floor), low = Math.max(floor, Math.round(top * .76));
+    const sizes = []; for (let u = top; u >= low; u = Math.round(u * .92)){ sizes.push(u); if (u === low) break; }
+    if (sizes[sizes.length - 1] !== low) sizes.push(low);
+    // the order rows are kept in when some must go: the ones that need a look first, then the rest in the order they were set up
+    const prio = rows.map((r, i) => i).sort((a, b) => (rows[b].classList.contains("alert") - rows[a].classList.contains("alert")) || a - b);
+    const apply = (u, c) => { hx.style.setProperty("--hu", u + "px"); hx.style.setProperty("--hc", c); };
+    const cols = u => Math.max(1, Math.min(3, Math.floor((hw.clientWidth + 1.4 * u) / (15 * u + 1.4 * u))));
+    const pack = (hs, H, c, n) => {      // how the first n rows (in priority) fall into c columns of height H, in order, one column after another
+      const keep = new Set(prio.slice(0, n)); let col = 1, y = 0;
+      for (let i = 0; i < hs.length; i++){
+        if (!keep.has(i)) continue;
+        if (hs[i] > H) return false;
+        if (y + hs[i] > H){ col++; y = 0; if (col > c) return false; }
+        y += hs[i];
+      }
+      return true;
+    };
+    const most = (u, c, moreOn) => {
+      apply(u, c); rows.forEach(r => { r.hidden = false; });
+      more.hidden = !moreOn; if (moreOn) more.textContent = tr("+{n} more", {n:99});
+      const H = hw.clientHeight - 3, hs = rows.map(r => r.getBoundingClientRect().height);      // a little to spare: a row exactly as tall as the column can be pushed into the next one
+      for (let n = N; n >= 1; n--) if (pack(hs, H, c, n)) return n;
+      return 0;
+    };
+    let pick = null, best = null;
+    outer: for (const u of sizes) for (let c = 1; c <= cols(u); c++){
+      let n = most(u, c, false);
+      if (n === N){ pick = {u, c}; break outer; }
+      n = most(u, c, true);      // something is left out: the "+N more" line takes room too
+      if (!best || n > best.n) best = {u, c, n};
+    }
+    if (!pick) pick = best && best.n ? best : {u:sizes[sizes.length - 1], c:1};      // not even one row fits at any size: the smallest text, one column
+    let n = most(pick.u, pick.c, false);
+    if (n < N) n = most(pick.u, pick.c, true);      // something is left out: the "+N more" line takes room too
+    n = Math.max(n, 1);
+    apply(pick.u, pick.c);
+    const show = k => {
+      const keep = new Set(prio.slice(0, k)); rows.forEach((r, i) => { r.hidden = !keep.has(i); });
+      more.hidden = k >= N; if (k < N) more.textContent = tr("+{n} more", {n:N - k});
+      return hw.scrollHeight <= hw.clientHeight + 1 && hw.scrollWidth <= hw.clientWidth + 1;
+    };
+    while (!show(n) && n > 1) n--;      // the real layout has the last word
+  },
   render(el){
     const s = this.s, ids = (s.entities || []).filter(Boolean);
     let h = '<h3>' + esc(this.name) + '</h3>';
@@ -347,7 +439,9 @@ Tile("ha", {
     const d = tileData(this, HA.url(this, ids), 5);
     if (!d){ el.innerHTML = h + '<div class="empty">Loading…</div>'; return; }
     const opt = this._opt = this._opt || {}, now = Date.now(), nm = HA.namemap(s);
-    h += '<div class="hl">' + (d.states || []).map(o0 => {
+    const whole = styleOf(this) === "Whole rows";
+    el.classList.toggle("hs", whole);
+    const rows = (d.states || []).map(o0 => {
       const p = opt[o0.id], o = p && p.until > now ? Object.assign({}, o0, p.patch || {state:p.state}) : o0;
       const taps = s.taps !== false, tap = taps && !HA.held(o, s) && HA.TAP[o.domain], gone = o.state === "unavailable" || o.state === "missing";
       const modes = HA.modeChips(o);
@@ -355,11 +449,13 @@ Tile("ha", {
         : o.domain === "light" && o.state === "on" && o.level != null ? o.level + "%" : "");
       return '<div class="hr' + (HA.alert(o) ? " alert" : "") + (tap === "toggle" && !HA.isOn(o) ? " off" : "") + (gone ? " gone" : "") + (p && p.until > now ? " busy" : "") + '"' +
         (tap ? ' data-ha="' + esc(o.id) + '"' : "") + '><span class="ic">' + HA.icon(o) + '</span><span class="nm">' + esc(nm[o0.id] || o.name) + (sub ? '<small>' + sub + '</small>' : "") + '</span>' + HA.controls(o, taps, s) + '</div>';
-    }).join("") + '</div>';
+    });
+    h += whole ? '<div class="hx" data-keep><div class="hw">' + rows.join("") + '</div><div class="more" hidden></div></div>' : '<div class="hl">' + rows.join("") + '</div>';
     if (d.error) h += '<div class="msg">' + esc(d.error) + '</div>';
     if (this._msg && this._msg.until > now) h += '<div class="msg' + (this._msg.ask ? " ask" : "") + '">' + esc(this._msg.text) + '</div>';
     el.innerHTML = h;
-    el.classList.toggle("wide", el.clientWidth > 820 && ids.length > 4);
+    el.classList.toggle("wide", !whole && el.clientWidth > 820 && ids.length > 4);
+    if (whole) this.hxStart(el); else this.hxStop(el);
     HA.bind(el, this);
   }
 });

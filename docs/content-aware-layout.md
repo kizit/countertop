@@ -71,3 +71,11 @@ The **List** tile ([`tools/tiles/list.js`](../tools/tiles/list.js)) uses a light
 - The first candidate that shows every row wins (larger text first, fewer columns first). The progress and count bar is dropped before the text is shrunk further, and only when nothing fits does it settle for the candidate that shows the most rows. The real layout has the last word: rows come off the end until nothing overflows.
 - Rows that are left out are hidden and counted in `+N more`, together with anything past "Items to show". Long items wrap; nothing is cut with `…`.
 - The Add field is never rebuilt on a redraw (`keepForm` keeps the same element), so typed text, the cursor, a keyboard on the screen and the dashboard's "unsent text" protection all survive a refresh. While the Add field has the cursor, or a finger is down on the tile, the chosen text size and column count are held; rows may still come and go.
+
+## Home (Whole rows) and Sensor (Hero reading)
+
+Both are styles only: the same rows, buttons and two-tap confirmation are drawn, and every control sends the same call as in Classic (`tests/home-styles-check.js` checks a toggle, a lock's two taps and the Sensor's − / +). Classic is unchanged and does none of this.
+
+- **Whole rows** ([`tools/tiles/ha.js`](../tools/tiles/ha.js), `hxFit`): rows are laid out in a column-wrapping flex box sized in ems from `--hu`. `hxFit` tries text sizes (about 26px down to 21px, after the box's own text scaling) and one to three columns, and takes the first that shows every row. When nothing does, it keeps the most rows that fit and counts the rest in `+N more`; rows that need a look (`.alert`) are kept first. Names, states and sub-lines wrap instead of using `…`.
+- **Hero reading** ([`tools/tiles/hasensor.js`](../tools/tiles/hasensor.js), `heroFit`): the reading takes the largest size at which it fits its space without wrapping inside a word. A number and its unit are split so the unit can sit smaller beside it. In a box at least twice as wide as tall the controls move beside the reading.
+- Both measure the real box and text, which is outside the `api:1` sandbox (see the note under Agenda).

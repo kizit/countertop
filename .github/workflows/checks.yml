@@ -111,6 +111,7 @@ jobs:
               node tests/nextevent-styles-check.js
               node tests/agenda-styles-check.js
               node tests/list-styles-check.js
+              node tests/home-styles-check.js
               node tests/clock-styles-check.js
               node tests/calendar-styles-check.js
               node tests/weather-night-styles-check.js

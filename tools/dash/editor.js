@@ -394,6 +394,27 @@ function stackNow(s, L){
   if (!r.id) return "Right now this box would be empty: " + (s.mode === "ctx" ? "nothing matters at the moment and it has no resting tile to show." : "nothing in it has anything to show.");
   return "Right now it would show " + titleOf(r.id) + ": " + stkWhy(r, titleOf(r.id)) + ".";
 }
+/* A tile's time window: Always, or from, to and days, read on this screen's clock (the device the dashboard runs on). */
+const WDAYS = ["Su", "M", "Tu", "W", "Th", "F", "Sa"], WDAYN = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const winOf = (s, id) => (Array.isArray(s.win) && s.win.find(w => w.t === id)) || null;
+function winRow(s, t){
+  const w = winOf(s, t), on = !!w, v = w || {from:"08:00", to:"10:00"};
+  let h = '<div class="kv sub2 winrow"><span>Shown<small>' + (on ? "Only inside this window, on this screen's clock" : "Whenever the box's other rules allow") + '</small></span>' +
+    '<select data-stk="win" data-id="' + t + '" data-w="mode" aria-label="When ' + esc(titleOf(t)) + ' may show"><option value="always"' + (on ? "" : " selected") + '>Always</option><option value="window"' + (on ? " selected" : "") + '>At set times</option></select></div>';
+  if (on){
+    h += '<div class="kv sub2 winset"><span>' + esc(TIMEWIN.say(w)) + '</span><span class="winf"><label>From <input type="time" data-stk="win" data-id="' + t + '" data-w="from" value="' + (v.from || "") + '"></label> ' +
+      '<label>to <input type="time" data-stk="win" data-id="' + t + '" data-w="to" value="' + (v.to || "") + '"></label></span></div>' +
+      '<div class="kv sub2 windays" role="group" aria-label="Days">' + WDAYS.map((n, i) => '<button type="button" data-act="windays" data-id="' + t + '" data-v="' + i + '" aria-pressed="' + (!v.days || v.days.includes(i)) + '" aria-label="' + WDAYN[i] + '"' + (!v.days || v.days.includes(i) ? ' class="on"' : "") + '>' + n + '</button>').join("") + '</div>';
+  }
+  return h;
+}
+function winSet(s, id, v){        // v: {w: "mode"|"from"|"to"|"day", v}
+  const list = (Array.isArray(s.win) ? s.win : []).filter(x => x.t !== id), cur = winOf(s, id) || {t:id, from:"08:00", to:"10:00"}, n = Object.assign({}, cur);
+  if (v.w === "mode"){ if (v.v !== "window"){ if (list.length) s.win = list; else delete s.win; return; } }
+  else if (v.w === "from" || v.w === "to") n[v.w] = v.v;
+  else if (v.w === "day"){ const all = [0, 1, 2, 3, 4, 5, 6], d = new Set(n.days || all), k = +v.v; if (d.has(k)) d.delete(k); else d.add(k); n.days = d.size && d.size < 7 ? [...d].sort((a, b) => a - b) : d.size ? undefined : n.days; if (n.days === undefined) delete n.days; }
+  list.push(n); s.win = list;
+}
 function panelStack(s, L, id){
   const ctx = s.mode === "ctx", rest = Array.isArray(s.rest) ? s.rest : [];
   const prim = s.primary === null ? "" : L.includes(s.primary) ? s.primary : L[0];
@@ -413,7 +434,7 @@ function panelStack(s, L, id){
       '<button data-act="up" data-id="' + t + '"' + (i ? "" : " disabled") + ' title="Move earlier" aria-label="Move ' + esc(titleOf(t)) + ' earlier">↑</button>' +
       '<button data-act="dn" data-id="' + t + '"' + (i < L.length - 1 ? "" : " disabled") + ' title="Move later" aria-label="Move ' + esc(titleOf(t)) + ' later">↓</button></span></div>' +
       (m && m.takeover ? '<label class="kv sub2"><span>' + esc(m.takeover) + '<small>Keeps the box while it matters</small></span><input type="checkbox" class="sw" data-stk="take" data-id="' + t + '"' + (m.s.takeover ? " checked" : "") + '></label>' : "") +
-      '<label class="kv sub2"><span>Only show when active or scheduled<small>' + (ctx ? "Never the resting tile; appears only when it matters" : "Left out of the turns until it matters") + '</small></span><input type="checkbox" class="sw" data-stk="rest" data-id="' + t + '"' + (fl ? " checked" : "") + '></label></div>';
+      '<label class="kv sub2"><span>Only show when active or scheduled<small>' + (ctx ? "Never the resting tile; appears only when it matters" : "Left out of the turns until it matters") + '</small></span><input type="checkbox" class="sw" data-stk="rest" data-id="' + t + '"' + (fl ? " checked" : "") + '></label>' + (t === prim ? "" : winRow(s, t)) + '</div>';
   }).join("") + '</div>';
   h += '<p class="pd">First in the list wins when two things matter at once.</p>';
   const now = stackNow(s, L); if (now) h += '<p class="pd stknow" aria-live="polite">' + esc(now) + '</p>';
@@ -609,6 +630,7 @@ function edPanelInput(e){
     if (e.type === "input"){ const o = t.parentNode.querySelector("output"); if (o) o.textContent = t.value + "%"; return; }
     const s2 = selSlot(); if (s2) apSet(s2, t.dataset.ap, t.value); return;
   }
+  if (t.dataset.stk === "win"){ if (e.type === "change") stackSet("win", t.dataset.id, {w:t.dataset.w, v:t.value}); return; }
   if (t.dataset.stk){ if (e.type === "change") stackSet(t.dataset.stk, t.dataset.id, t.dataset.stk === "primary" || t.dataset.stk === "mode" ? t.value : t.checked); return; }
   if (e.type === "input") return;            // act once the value is final (change)
   if (t.dataset.dz) return designInput(t);
@@ -809,9 +831,10 @@ function stackSet(k, id, v){
   if (k === "mode"){ if (v === "ctx") s.mode = "ctx"; else delete s.mode; }
   else if (k === "primary"){ if (v) s.primary = v; else s.primary = null; }
   else if (k === "take"){ const m = MODULES[id]; if (m) m.s.takeover = !!v; }
+  else if (k === "win"){ winSet(s, id, v); }
   else if (k === "rest"){ const r = (Array.isArray(s.rest) ? s.rest : []).filter(x => x !== id); if (v) r.push(id); if (r.length) s.rest = r; else delete s.rest; }
   relayout();
-  const f = edPan().querySelector('[data-stk="' + k + '"]' + (id ? '[data-id="' + id + '"]' : "")); if (f) f.focus();
+  const f = edPan().querySelector(k === "win" ? (v.w === "day" ? '[data-act="windays"][data-id="' + id + '"][data-v="' + v.v + '"]' : '[data-stk="win"][data-id="' + id + '"][data-w="' + v.w + '"]') : '[data-stk="' + k + '"]' + (id ? '[data-id="' + id + '"]' : "")); if (f) f.focus();
 }
 // drag a tile by its grip to a new place in the list; the buttons and Enter/Space on a row do the same without a pointer
 function stackGrip(e, id){
@@ -835,6 +858,7 @@ function removeTile(id){
   setSmods(s, smods(s).filter(x => x !== id)); dropTileItem(id);
   if (s.primary === id) delete s.primary;
   if (Array.isArray(s.rest)){ s.rest = s.rest.filter(x => x !== id); if (!s.rest.length) delete s.rest; }
+  if (Array.isArray(s.win)){ s.win = s.win.filter(w => w.t !== id); if (!s.win.length) delete s.win; }
   EDIT.tile = null; relayout();
 }
 
@@ -868,6 +892,7 @@ function boxAct(a, el){
   if (a === "up" || a === "dn") return stackAct(a, id);
   if (a === "ts" && s){ remember(); const v = +el.dataset.v; if (v === 1) delete s.ts; else s.ts = v; live(s).forEach(x => render(x)); edPaint(true); return; }
   if (a === "ap" && s){ apSet(s, el.dataset.k, el.dataset.v); return; }
+  if (a === "windays"){ stackSet("win", el.dataset.id, {w:"day", v:el.dataset.v}); return; }
   if (a === "stkmode"){ stackSet("mode", null, el.dataset.v); return; }
   if (a === "apmore"){ EDIT.apMore = !EDIT.apMore; edPaint(true); return; }
   if (a === "apreset" && s){ remember(); delete s.appearance; relayout(); return; }

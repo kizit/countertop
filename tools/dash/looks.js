@@ -68,20 +68,8 @@ function lookApply(root){
 /* ---------- looks: the everyday look, other looks, and schedule rules that switch to them; the last matching rule wins ---------- */
 const FORCE_THEME = (location.search.match(/[?&]theme=([\w-]+)/) || [])[1] || "";
 function themeMatches(t, d){
-  const w = t.when || {};
   if (t.on === false) return false;
-  if (w.from && w.to && w.from !== w.to){
-    const hm = d.getHours() * 60 + d.getMinutes(), m = x => { const [h, mi] = String(x).split(":").map(Number); return h * 60 + (mi || 0); };
-    const a = m(w.from), b = m(w.to);
-    if (a < b ? !(hm >= a && hm < b) : !(hm >= a || hm < b)) return false;
-  }
-  if (w.days && w.days.length && !w.days.includes(d.getDay())) return false;
-  if (w.dFrom && w.dTo){
-    const k = (d.getMonth() + 1) * 100 + d.getDate(), n = x => { const [mo, da] = String(x).split("-").map(Number); return mo * 100 + da; };
-    const a = n(w.dFrom), b = n(w.dTo);
-    if (a <= b ? !(k >= a && k <= b) : !(k >= a || k <= b)) return false;
-  }
-  return true;
+  return TIMEWIN.match(t.when, d);
 }
 // a theme by id: one of yours, or a built-in one (tools/shared/themes.js); "default" or an unknown id = Everyday (null)
 const themeById = (items, id) => (id && id !== "default" && (items.find(x => x.id === id) || THEMELIB.get(id))) || null;

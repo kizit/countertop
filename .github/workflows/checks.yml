@@ -119,6 +119,7 @@ jobs:
               node tests/date-styles-check.js
               node tests/briefing-styles-check.js
               node tests/morning-edition-check.js
+              node tests/designer-follow-check.js
               node tests/sunmoon-styles-check.js
               node tests/nexthours-styles-check.js
               node tests/dinner-photos-styles-check.js

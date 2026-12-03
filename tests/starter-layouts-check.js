@@ -4,7 +4,7 @@
 // Run with: node tests/starter-layouts-check.js
 const assert = require("node:assert/strict");
 const { until, makeDataDir, startServer, runSuite } = require("./pw-helper");
-const WANT = { morning: { theme: "builtin-morning-edition", family: "Editorial", boxes: 9 }, instrument: { theme: "builtin-instrument", family: "Instrument", boxes: 10 } };
+const WANT = { morning: { theme: "builtin-morning-edition", family: "Editorial", boxes: 9 }, instrument: { theme: "builtin-instrument", family: "Instrument", boxes: 10 }, ambient: { theme: "builtin-living-ambient", family: "Standard", boxes: 3 } };
 
 (async () => {
   await runSuite("starter-layouts-check", async ({ openContext, watchErrors, onCleanup }) => {
@@ -17,7 +17,7 @@ const WANT = { morning: { theme: "builtin-morning-edition", family: "Editorial",
         await ctl.goto(srv.base + "/control");
         await until(() => ctl.evaluate(() => typeof installStarter === "function" && !!mods.tiles && typeof LIB !== "undefined"), "Controls");
         if (w === 1920) {
-          const info = await ctl.evaluate(k => ({ theme: STARTERS[k].theme, tileStyle: STARTERS[k].look.tileStyle, boxes: STARTERS[k].boxes.map(b => ({ type: b.type, style: (b.settings || {}).style || null })) }), key);
+          const info = await ctl.evaluate(k => ({ theme: STARTERS[k].theme, tileStyle: STARTERS[k].look.tileStyle || "Standard", boxes: STARTERS[k].boxes.map(b => ({ type: b.type, style: (b.settings || {}).style || null })) }), key);
           assert.equal(info.theme, W.theme); assert.equal(info.tileStyle, W.family);
           assert.equal(info.boxes.length, W.boxes);
           for (const b of info.boxes) assert.equal(b.style, null, key + ": " + b.type + " follows the theme's tile style");

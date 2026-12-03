@@ -1,0 +1,1 @@
+- **Community tiles match the theme's tile style.** A community tile frame now also receives the theme's track and scrim colors and its tile style family (Standard, Editorial or Instrument), so a tile can draw to match. Existing tiles are unaffected.

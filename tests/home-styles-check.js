@@ -32,7 +32,7 @@ async function main() {
       const setup = (set, style, secure) => { const L = SETS[set](); SOURCES.homeassistant = [{ id: "ha1", name: "Home" }]; m.s.src = "ha1"; m.s.style = style || "Follow theme"; m.s.secure = !!secure; m.s.confirm = "Two taps";
         if (m.type === "ha") m.s.entities = L.map(o => o.id); else { m.s.entity = L[0].id; m.s.control = L[1] ? L[1].id : ""; }
         window.tileData = mm => { mm._fd = mm._fd || {}; mm._fd.data = { states: L }; return mm._fd.data; }; return L; };
-      const draw = async (fam, set, style, secure) => { fit(fam); setup(set, style, secure); render(m.id); await new Promise(r => setTimeout(r, 150)); render(m.id); await new Promise(r => setTimeout(r, 150)); const o = inspect(); return o; };
+      const draw = (fam, set, style, secure) => { fit(fam); setup(set, style, secure); render(m.id); return true; };
       const inspect = () => {
         const c = document.querySelector("[data-type=" + m.type + "]:not(.tc)"), cs = getComputedStyle, hw = c.querySelector(".hw");
         const rows = hw ? [...hw.children].filter(r => !r.hidden) : [...c.querySelectorAll(".hr")];
@@ -44,7 +44,12 @@ async function main() {
           ellipsis: c.textContent.includes("…"), cut: [...c.querySelectorAll(".nm, .nm small, .st, .v")].some(e => e.offsetParent && cs(e).textOverflow === "ellipsis" && e.scrollWidth > e.clientWidth + 1 && c.classList.contains("hs")),
           minSel, minFont: fonts.length ? Math.min(...fonts) : 99, hasHx: !!c.querySelector(".hx"), hasHero: !!c.querySelector(".bv.hero"), text: c.textContent };
       };`;
-    const D = (...a) => page.evaluate(`(async () => { ${lib} return draw(${a.map(x => JSON.stringify(x === undefined ? "" : x)).join(",")}); })()`);
+    const D = async (...a) => {      // the waits are on this side, not in the page: a timer in the page can be starved while it lays out
+      const args = a.map(x => JSON.stringify(x === undefined ? "" : x)).join(",");
+      await page.evaluate(`(() => { ${lib} return draw(${args}); })()`); await page.waitForTimeout(150);
+      await page.evaluate(`(() => { ${lib} render(m.id); return true; })()`); await page.waitForTimeout(250);
+      return page.evaluate(`(() => { ${lib} return inspect(); })()`);
+    };
 
     // Home
     for (const [shape, size] of [["small", "&w=8&h=10"], ["usual", ""], ["large", "&w=24&h=20"], ["wide", "&w=24&h=8"], ["tall", "&w=8&h=24"]]) {

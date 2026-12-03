@@ -1,0 +1,1 @@
+- **Larger headings in narrow Team and Fun tiles.** Small headings in narrow boxes are now 15 px instead of 13 px, so they stay readable from across the room.

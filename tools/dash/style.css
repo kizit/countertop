@@ -197,8 +197,8 @@
   .pair > .card{flex:1 1 0;min-width:0}
   .pair .m-team{padding:14px 18px}
   .slot.narrow > .m-team{padding:14px 18px}
-  .pair .m-team h3{font-size:13px;margin-bottom:8px}
-  .slot.narrow > .m-team h3{font-size:13px;margin-bottom:8px}
+  .pair .m-team h3{font-size:15px;margin-bottom:8px}
+  .slot.narrow > .m-team h3{font-size:15px;margin-bottom:8px}
   .pair .m-team .row{flex-direction:column;align-items:flex-start;gap:8px}
   .slot.narrow > .m-team .row{flex-direction:column;align-items:flex-start;gap:8px}
   .pair .m-team .crest{display:none}
@@ -209,8 +209,8 @@
   .slot.narrow > .m-team .when{font-size:17px}
   .pair .m-team .last{font-size:16px;margin-top:8px}
   .slot.narrow > .m-team .last{font-size:16px;margin-top:8px}
-  .pair .m-fun h3{font-size:13px;margin-bottom:8px}
-  .slot.narrow > .m-fun h3{font-size:13px;margin-bottom:8px}
+  .pair .m-fun h3{font-size:15px;margin-bottom:8px}
+  .slot.narrow > .m-fun h3{font-size:15px;margin-bottom:8px}
   .pair .m-fun .tx{font-size:20px;-webkit-line-clamp:6}
   .slot.narrow > .m-fun .tx{font-size:20px;-webkit-line-clamp:6}
   .pair .m-fun .a{font-size:18px}
@@ -245,7 +245,7 @@
   .m-dinner .chips.big i{font-size:21px;padding:7px 14px}
   .pair .m-team.up{padding:14px 18px}
   .slot.narrow > .m-team.up{padding:14px 18px}
-  .m-team.up h3{font-size:13px;margin-bottom:6px}
+  .m-team.up h3{font-size:15px;margin-bottom:6px}
   .m-team.up .g{display:flex;align-items:baseline;gap:10px;padding:7px 0;border-top:1px solid rgba(255,255,255,.1)}
   .m-team.up .g:first-of-type{border-top:0}
   .m-team.up .g .d{flex:none;width:92px;color:#ffd6dc;font-size:16px}

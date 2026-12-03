@@ -61,6 +61,28 @@ async function main() {
       m.s.focus = false; await go(); const shownOff = c().querySelectorAll(".ev").length, farOff = c().querySelectorAll(".ev.far").length; return {on, icons, shownOn, shownOff, farOff, more};`);
     assert.ok(ag.icons >= 1, "Day periods headers carry icons"); assert.equal(ag.farOff, 0, "no far marks when the option is off"); assert.ok(ag.on >= 1 && ag.on <= 3, "far-future events are marked and limited to three: " + JSON.stringify(ag)); assert.ok(ag.shownOn <= ag.shownOff, "emphasis never shows more events");
 
+    // Briefing Sentence wording: singular/plural and missing data
+    await open("briefing", "&w=24&h=20");
+    const words = await run("briefing", `m.s.style = "Sentence"; m.s.dinner = ""; const out = {};
+      const soon = n => Array.from({length:n}, (_, i) => ({summary:"Soccer", start:new Date(Date.now() + (i + 1) * 60e3 * 20).toISOString(), cal:"x"}));
+      const txt = async () => { await go(); const r = c().querySelector(".m-brief"); return r ? r.textContent.replace(/\\s+/g, " ") : ""; };
+      const wx0 = JSON.parse(JSON.stringify(STATE.wx));
+      STATE.events = soon(1); STATE.notes = ${JSON.stringify(notes(1))}; out.one = await txt();
+      STATE.events = soon(1); STATE.notes = ${JSON.stringify(notes(4))}; out.many = await txt();
+      STATE.events = []; out.none = await txt();
+      STATE.notes = {id:"g", list:"Grocery", source:"local", items:[{id:"a", text:"Milk", done:true}]}; out.done = await txt();
+      STATE.notes = {id:"g", list:"Grocery", source:"local", items:[]}; out.empty = await txt();
+      STATE.wx.current.weather_code = 63; out.rain = await txt();
+      STATE.wx.current.weather_code = 2; STATE.wx = null; out.nowx = await txt();
+      m.s.dinner = "Tacos"; STATE.events = soon(2); out.dinner = await txt(); m.s.dinner = ""; m.s.weather = false; m.s.events = false; m.s.todo = false; out.nothing = await txt();
+      STATE.wx = wx0; return out;`);
+    assert.match(words.one, /You have 1 event left today\./); assert.match(words.many, /You have 1 event left today\./); assert.match(words.one, /1 thing is left on Grocery\./); assert.match(words.many, /3 things are left on Grocery\./);
+    assert.match(words.none, /Nothing (more )?is on today\.|Nothing more is on today\./); assert.match(words.done, /Everything on your list is done\./); assert.doesNotMatch(words.empty, /things? (is|are) left|list is done/, "an empty list says nothing about the list");
+    assert.match(words.rain, /It's \d+° with rain,/, "a noun sky reads 'with rain'"); assert.doesNotMatch(words.nowx, /It's \d+°/, "no weather: no weather sentence"); assert.match(words.nowx, /Good (morning|afternoon|evening)\./);
+    assert.match(words.dinner, /You have 2 events left today\./); assert.match(words.dinner, /Dinner tonight: Tacos\./); assert.doesNotMatch(words.many, /Dinner/, "no dinner typed: no dinner sentence");
+    for (const [k, t] of Object.entries(words)) assert.doesNotMatch(t, /undefined|NaN|null|\{|—/, k + ": no stray placeholders in " + t);
+    assert.match(words.nothing, /Loading|Set your location|Good/, "with every part off the tile still draws something");
+
     // Clock: Dot matrix keeps AM/PM as text
     await open("clock", "");
     const ck = await run("clock", `m.s.style = "Dot matrix"; await go(); const dm = c().querySelector(".dm"); return {ap: dm ? [...dm.querySelectorAll(".dt")].map(e => e.textContent).join("|") : "", small: small()};`);

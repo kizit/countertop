@@ -136,15 +136,7 @@ function lookPic(v, cls){
 }
 
 /* ----- schedule rules ----- */
-function ruleMatches(r, d){
-  const w = r.when || {}; if (r.on === false) return false;
-  const m = x => { const [h, mi] = String(x).split(":").map(Number); return h * 60 + (mi || 0); }, hm = d.getHours() * 60 + d.getMinutes();
-  if (w.from && w.to && w.from !== w.to){ const a = m(w.from), b = m(w.to); if (a < b ? !(hm >= a && hm < b) : !(hm >= a || hm < b)) return false; }
-  if (w.days && w.days.length && !w.days.includes(d.getDay())) return false;
-  if (w.dFrom && w.dTo){ const n = x => { const [mo, da] = String(x).split("-").map(Number); return mo * 100 + da; }, k = (d.getMonth() + 1) * 100 + d.getDate(), a = n(w.dFrom), b = n(w.dTo);
-    if (a <= b ? !(k >= a && k <= b) : !(k >= a || k <= b)) return false; }
-  return true;
-}
+function ruleMatches(r, d){ return r.on !== false && TIMEWIN.match(r.when, d); }       // the same matching as the dashboard (tools/shared/timewin.js)
 // the theme on the screen: the last schedule rule that matches, else the theme picked with Use this theme, else Everyday
 const usedLook = () => lookById(LS().use) ? LS().use : "default";
 function curLook(){ const R = rules(); for (let i = R.length - 1; i >= 0; i--) if (themeKnown(R[i].look) && ruleMatches(R[i], new Date())) return R[i].look; return usedLook(); }

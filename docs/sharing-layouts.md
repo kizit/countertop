@@ -33,6 +33,7 @@ A box can also be a **context box**, which stays on one tile and changes only wh
 - `mode`: `"ctx"` for a context box; left out, the tiles take turns.
 - `primary`: the tile the box rests on, as its position in `tiles` (0 is the first). `null` means *None*: the box is empty at rest. Left out, the first tile.
 - `rest`: positions of tiles flagged *only show when active or scheduled*. Such a tile is skipped in the turns and at rest, but a takeover, an open time window or a pick by hand still shows it. Works in boxes that take turns too.
+- `win`: time windows, a list of `{t, from, to, days}`: `t` is the tile's position in `tiles`, `from` and `to` are `HH:MM` on the screen's own clock (the end may be earlier than the start, to cross midnight), and `days` lists the days of the week (0 is Sunday; left out, every day). A tile with a window is chosen by the box's rules only inside it. An older Countertop ignores `win`. See `docs/stacks.md`.
 - `ev`: the box's real turn length in seconds. A context box is written with `every: 600` so that an older Countertop, which doesn't know context boxes, turns slowly; `ev` carries the real value and is read back, so sharing a box never changes the interval you set.
 
 A box can also carry its own frame look, `appearance`, one object with optional fields (a file without it follows the theme, and an older Countertop ignores it):

@@ -125,6 +125,14 @@ const STARTERS = {
       starterBox("date",0,16,8,8), starterBox("sunmoon",8,16,12,8), starterBox("list",20,16,12,16), starterBox("agenda",32,16,16,16),
       starterBox("dinner",0,24,20,8)]
   },
+  ambient: {
+    name:"Living Ambient", sub:"Three quiet things at rest: a large clock, a floating weather line and one calm line, over illustrated hills. That last box changes only when something matters: a door left open, an event about to start, rain on the way, match day, or the day's agenda in the morning.",
+    boxes:[Object.assign(starterBox("clock",1,12,30,18,{greeting:false,countdowns:false,holiday:false,style:"Minimal",size:160}, [], "", {edge:"none", title:"hide", align:"bottom"}), {ts:1.25}),
+      starterBox("weather",33,1,14,5,{style:"Compact",sun:false,air:false,rain:false}, [], "", {edge:"none", title:"hide", pad:"compact"}),
+      {x:28, y:8, w:19, h:15, appearance:{surface:"clear", edge:"none", title:"hide"}, mode:"ctx", every:30, primary:5, win:[{t:4, from:"06:00", to:"09:00"}],
+        tiles:[{type:"hasensor", settings:{takeover:true}}, {type:"nextevent", settings:{takeover:true, soon:30, style:"Plain"}}, {type:"radar", settings:{takeover:true}}, {type:"team", settings:{takeover:true}},
+          {type:"agenda", settings:{count:5, style:"List"}}, {type:"note", settings:{text:["Nothing needs you now."], big:36}}]}]
+  },
   // full-screen pages: one tile across the whole screen. "pageName" is the name the new page gets, "back" its return-to-Main time.
   monthpage:{full:true, name:"Month calendar", pageName:"Month", back:60, sub:"The whole month, with your events and the weather.", boxes:fullBox("month")},
   hourspage:{full:true, name:"Next hours", pageName:"Hours", back:60, sub:"A big chart of the temperature and rain for the hours ahead.", boxes:fullBox("nexthours")},

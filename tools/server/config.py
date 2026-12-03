@@ -64,7 +64,7 @@ SCHEMA = {
         "surface": {"type": "choice", "label": "Tile edges", "choices": ["Classic", "Flat", "Soft", "Outline", "Glass"], "default": "Classic"},
         "shape": {"type": "choice", "label": "Tile corners", "choices": ["Square", "Rounded", "Soft"], "default": "Rounded"},
         "density": {"type": "choice", "label": "Spacing", "choices": ["Compact", "Normal", "Roomy"], "default": "Normal"},
-        "gradient": {"type": "choice", "label": "Gradient background", "choices": ["Dusk", "Ember", "Forest", "Ocean", "Slate", "Sand", "Mist", "Blush"], "default": "Dusk"},
+        "gradient": {"type": "choice", "label": "Gradient background", "choices": ["Dusk", "Ember", "Forest", "Ocean", "Slate", "Sand", "Mist", "Blush", "Dusk hills"], "default": "Dusk"},
         "texture": {"type": "choice", "label": "Texture background (over the background color)", "choices": ["Paper", "Linen", "Grid", "Dots", "Stripes"], "default": "Paper"},
         "wallpaper": {"type": "text", "label": "Your wallpaper (stays on this Countertop)", "default": ""},
         "album": {"type": "text", "label": "Photo album for the background (empty: the first)", "default": ""},

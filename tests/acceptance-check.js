@@ -96,6 +96,7 @@ const FAM = { Standard: "Plain", Editorial: "Heading", Instrument: "Divider" }; 
           });
         };
         const out = {};
+        out.own = Object.fromEntries(Object.entries(DEFS).map(([t, d]) => [t, Object.entries(d.settings || {}).filter(([, v]) => v.share === false).map(([k]) => k)]));      // a person's own text is never shared
         for (const key of Object.keys(STARTERS)) {
           if (STARTERS[key].full) continue;
           installStarter(key, true, false);
@@ -112,14 +113,14 @@ const FAM = { Standard: "Plain", Editorial: "Heading", Instrument: "Divider" }; 
         out.theme = { want: vals, got: Object.fromEntries(Object.keys(vals).map(k => [k, back.values[k]])) };
         return out;
       });
-      const theme = r.theme; delete r.theme;
+      const theme = r.theme, own = r.own; delete r.theme; delete r.own;
       const keys = Object.keys(r); assert.ok(keys.length >= 8, "every premade layout is checked: " + keys.join());
       // everything a layout says comes back; opening a file also fills in a tile's defaults, which is allowed, so settings are compared as "at least what was there"
       const strip = o => JSON.parse(JSON.stringify(o, (k, v) => k === "settings" ? undefined : v));
       for (const k of keys) {
         assert.deepEqual(r[k].after.map(strip), r[k].before.map(strip), k + ": the layout comes back identical from a share code");
         r[k].before.forEach((b, i) => b.tiles.forEach((t, j) => { const got = r[k].after[i].tiles[j].settings || {};
-          for (const [sk, sv] of Object.entries(t.settings || {})) assert.deepEqual(got[sk], sv, k + " box " + i + " tile " + t.type + ": setting " + sk + " survives"); }));
+          for (const [sk, sv] of Object.entries(t.settings || {})) if (!(own[t.type] || []).includes(sk)) assert.deepEqual(got[sk], sv, k + " box " + i + " tile " + t.type + ": setting " + sk + " survives"); }));
       }
       assert.deepEqual(theme.got, theme.want, "a theme's newer settings survive a share code");
       assert.deepEqual(errs, []);

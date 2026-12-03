@@ -4,7 +4,7 @@
 // Run with: node tests/starter-layouts-check.js
 const assert = require("node:assert/strict");
 const { until, makeDataDir, startServer, runSuite } = require("./pw-helper");
-const WANT = { contextualeveryday: { ctx: 4, wins: 2, takes: ["nextevent", "radar", "team"], landscapeOnly: true, families: ["Standard"], boxes: 7, explicit: { agenda: "Day periods", week: "Today wash" } }, everydayrefined: { landscapeOnly: true, families: ["Standard"], boxes: 10, explicit: { nexthours: "Hybrid", agenda: "Day periods", week: "Today wash" } },  morning: { theme: "builtin-morning-edition", family: "Editorial", boxes: 9 }, instrument: { theme: "builtin-instrument", family: "Instrument", boxes: 10 } };
+const WANT = { signature: { theme: "builtin-signature", family: "Instrument", ctx: 2, wins: 3, takes: ["planes", "radar", "team"], landscapeOnly: true, families: ["Instrument"], boxes: 6 }, contextualeveryday: { ctx: 4, wins: 2, takes: ["nextevent", "radar", "team"], landscapeOnly: true, families: ["Standard"], boxes: 7, explicit: { agenda: "Day periods", week: "Today wash" } }, everydayrefined: { landscapeOnly: true, families: ["Standard"], boxes: 10, explicit: { nexthours: "Hybrid", agenda: "Day periods", week: "Today wash" } },  morning: { theme: "builtin-morning-edition", family: "Editorial", boxes: 9 }, instrument: { theme: "builtin-instrument", family: "Instrument", boxes: 10 } };
 
 (async () => {
   await runSuite("starter-layouts-check", async ({ openContext, watchErrors, onCleanup }) => {

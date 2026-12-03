@@ -61,6 +61,7 @@ const THEMELIB = (function(){
       fontBody:"Fraunces", fontDisplay:"DM Serif Display", surface:"Outline", shape:"Square", fx:"Off", icons:"Line", tileStyle:"Editorial"}, "morning"),
     T("instrument", "Instrument", "Near-black panels with orange data, and the Instrument tile styles", {mode:"Dark", bg:"Color", bgColor:"#0b0e12", tiles:"Solid", accent:"#ff6a3d", textColor:"#e8ecf1", bigColor:"#ffffff",
       fontBody:"Space Grotesk", fontDisplay:"Space Grotesk", surface:"Classic", shape:"Soft", fx:"Off", icons:"Accent line", tileStyle:"Instrument"}, "instrument"),
+    T("signature", "Countertop Signature", "The changing sky with the Instrument tile styles, for a dashboard that follows the day", {mode:"Dark", bg:"Sky", tiles:"Solid", accent:"#7cb7ff", fx:"Off", icons:"Accent line", tileStyle:"Instrument"}, "signature"),
     T("mid-century", "Mid-century", "Walnut and amber, soft corners, vintage type", {mode:"Light", bg:"Color", bgColor:"#c79d72", tiles:"See-through", opacity:78, accent:"#a63f22", textColor:"#2b2019",
       fontBody:"Nunito", fontDisplay:"Fraunces", surface:"Soft", shape:"Soft", fx:"Off"}),
     T("japandi", "Japandi", "Natural linen, no boxes, plenty of quiet space", {mode:"Light", bg:"Texture", texture:"Linen", bgColor:"#e9e2d4", tiles:"Clear", accent:"#52613f", textColor:"#2a2822",

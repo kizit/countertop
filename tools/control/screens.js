@@ -75,6 +75,13 @@ const STARTERS = {
       ctxBox(34,0,14,16, [["radar", {takeover:true}], ["forecast", {days:7}], ["nexthours"]], 1),
       ctxBox(34,16,14,16, [["briefing"], ["dinner"], ["sunmoon"]], 2, [[0, "05:00", "11:00"], [1, "15:00", "21:00"]])]
   },
+  signature: {
+    name:"Countertop Signature", sub:"One steady frame with a large Now box that changes with the day: a briefing in the morning, dinner in the evening, tomorrow's agenda at night and the day's timeline in between, with the next event, rain and match day stepping in when they matter.",
+    boxes:[starterBox("clock",0,0,14,8,{greeting:false,countdowns:false}, [], "", {edge:"none"}), starterBox("weather",0,8,14,9, {}, [], "", {edge:"none"}),
+      starterBox("nextevent",14,0,34,8,{}, [], "", {surface:"tint", pad:"roomy"}), starterBox("list",0,17,14,15),
+      ctxBox(14,8,34,10, [["team", {takeover:true}], ["planes", {takeover:true}], ["briefing"], ["dinner"], ["agenda"], ["timeline"]], 5, [[2, "05:00", "11:00"], [3, "15:00", "20:00"], [4, "20:00", "05:00"]], {edge:"rule-left"}),
+      ctxBox(14,18,34,14, [["radar", {takeover:true}], ["forecast", {days:7}], ["nexthours"]], 1)]
+  },
   atmospheric: {
     name:"Atmospheric", sub:"A serif clock over the changing sky, with meal ideas and moon phases.",
     boxes:[starterBox("clock",0,0,48,9,{style:"Serif",align:"Center",greeting:false,countdowns:false}),

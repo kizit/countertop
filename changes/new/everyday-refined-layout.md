@@ -1,0 +1,1 @@
+- **Everyday, refined layout.** A new premade layout that keeps the familiar sky dashboard with a calmer hierarchy: the clock and weather straight on the sky, the hours ahead as a chart with your events marked, a day-period agenda and a week with today tinted. The original Everyday is unchanged.

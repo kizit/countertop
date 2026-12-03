@@ -49,6 +49,15 @@ const STARTERS = {
     name:"Everyday", sub:"The default layout, with the week, radar, hourly forecast, groceries and meal ideas.",
     look:{bg:"Sky", accent:"#7cb7ff"}
   },
+  everydayrefined: {
+    name:"Everyday, refined", sub:"The familiar sky dashboard with a calmer hierarchy: a clock and weather straight on the sky, the hours ahead with an event overlay, a day-period agenda and a week with today tinted.",
+    look:{bg:"Sky", accent:"#7cb7ff"},
+    boxes:[starterBox("clock",0,0,12,8,{greeting:false,countdowns:false}, [], "", {edge:"none"}), starterBox("weather",0,8,12,8,{}, [], "", {edge:"none"}),
+      starterBox("nexthours",12,0,22,10,{style:"Hybrid"}), starterBox("forecast",12,10,22,6,{days:4}),
+      starterBox("nextevent",34,0,14,7,{}, [], "", {surface:"solid", edge:"outline"}), starterBox("agenda",34,7,14,17,{style:"Day periods"}),
+      starterBox("week",0,16,34,8,{style:"Today wash"}, [], "", {surface:"clear", edge:"hairline"}),
+      starterBox("list",0,24,14,8), starterBox("dinner",14,24,18,8), starterBox("sunmoon",32,24,16,8)]
+  },
   atmospheric: {
     name:"Atmospheric", sub:"A serif clock over the changing sky, with meal ideas and moon phases.",
     boxes:[starterBox("clock",0,0,48,9,{style:"Serif",align:"Center",greeting:false,countdowns:false}),

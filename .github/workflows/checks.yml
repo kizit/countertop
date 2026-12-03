@@ -72,6 +72,7 @@ jobs:
           node tests/box-look-check.js
           node tests/draw-check.js
           node tests/stack-context-check.js
+          node tests/stack-window-check.js
 
   pages:
     name: Browser checks (${{ matrix.label }})

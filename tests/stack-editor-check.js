@@ -131,8 +131,34 @@ async function main() {
     assert.equal(out.mode, "ctx"); assert.equal(out.primary, 1); assert.equal(out.every, 600); assert.equal(out.ev, 30);
     console.log("✓ the settings are written to a layout");
 
-    // 9. touch size
-    const small = await page.evaluate(() => [...document.querySelectorAll("#edpanel .stkmode button, #edpanel .stkm button, #edpanel .stkm .kv, #edpanel .stkm [data-pick], #edpanel .ap-row select, #edpanel .ap-row input, #edpanel .grip")].filter(e => e.getBoundingClientRect().height < 43.5).map(e => e.outerHTML.slice(0, 80)));
+    // 8b. time windows: a row per tile except the resting one, set from and to and days, stored on the box, read by the box's rules
+    await select("S");
+    const [rt, tg] = await page.evaluate(() => { const s = slotById("S"), L = smods(s); s.mode = "ctx"; s.primary = L[1]; delete s.rest; relayout(); return [L[1], L[0]]; });
+    await select("S");
+    const hhmm = off => { const d = new Date(Date.now() + off * 3600e3), z = n => String(n).padStart(2, "0"); return z(d.getHours()) + ":" + z(d.getMinutes()); };
+    assert.equal(await page.locator('#edpanel select[data-stk="win"]').count(), (await page.locator("#edpanel .stkm").count()) - 1, "the resting tile has no window row");
+    await page.locator('#edpanel select[data-stk="win"][data-id="' + tg + '"]').selectOption("window");
+    assert.deepEqual(await page.evaluate(() => slotById("S").win), [{ t: tg, from: "08:00", to: "10:00" }]);
+    await page.locator('#edpanel input[data-w="from"][data-id="' + tg + '"]').fill(hhmm(-1)); await page.locator('#edpanel input[data-w="to"][data-id="' + tg + '"]').fill(hhmm(1));
+    const w1 = await page.evaluate(() => slotById("S").win[0]); assert.equal(w1.from, hhmm(-1)); assert.equal(w1.to, hhmm(1));
+    const tgName = await page.evaluate(id => titleOf(id), tg);
+    const wline = await page.locator("#edpanel .stknow").innerText(); assert.ok(wline.includes(tgName + " is scheduled for now"), "the live line says it is scheduled: " + wline);
+    await page.locator('#edpanel button[data-act="windays"][data-id="' + tg + '"][data-v="0"]').click();
+    assert.equal((await page.evaluate(() => slotById("S").win[0].days)).includes(0), false); assert.equal(await page.locator('#edpanel button[data-act="windays"][data-v="0"]').first().getAttribute("aria-pressed"), "false");
+    assert.ok((await page.locator('#edpanel button[data-act="windays"]').count()) === 7);
+    await page.locator('#edpanel button[data-act="windays"][data-id="' + tg + '"][data-v="0"]').click();
+    assert.equal(await page.evaluate(() => slotById("S").win[0].days), undefined, "all seven days is no day limit");
+    await page.locator('#edpanel input[data-w="from"][data-id="' + tg + '"]').fill(hhmm(2)); await page.locator('#edpanel input[data-w="to"][data-id="' + tg + '"]').fill(hhmm(3));
+    assert.doesNotMatch(await page.locator("#edpanel .stknow").innerText(), /scheduled for now/, "outside its window the tile is not scheduled");
+    const packed = await page.evaluate(() => { const s = slotById("S"); return BOX.pack(s, smods(s).length, smods(s)).win; });
+    assert.deepEqual(packed, [{ t: 0, from: hhmm(2), to: hhmm(3) }], "the window is written by position");
+    await page.locator('#edpanel select[data-stk="win"][data-id="' + tg + '"]').selectOption("always");
+    assert.equal(await page.evaluate(() => slotById("S").win), undefined, "Always removes it");
+    console.log("✓ time windows");
+
+    // 9. touch size (a window is left on so its fields are measured too)
+    await page.locator('#edpanel select[data-stk="win"][data-id="' + tg + '"]').selectOption("window");
+    const small = await page.evaluate(() => [...document.querySelectorAll("#edpanel .stkmode button, #edpanel .stkm button, #edpanel .stkm .kv, #edpanel .stkm [data-pick], #edpanel .ap-row select, #edpanel .ap-row input, #edpanel .grip, #edpanel .stkm .winrow select")].filter(e => e.getBoundingClientRect().height < 43.5).map(e => e.outerHTML.slice(0, 80)));
     assert.deepEqual(small, [], "every stack control is at least 44 px tall");
     console.log("✓ 44 px controls");
 

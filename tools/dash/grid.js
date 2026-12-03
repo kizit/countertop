@@ -350,6 +350,8 @@ const STKPICK = {};          // box id -> {id, until}: a tile picked by tapping 
 // scheduled" is then simply left out of the turns. d is the box's element, which keeps its settling memory (stack.js, ctxSelect).
 function stackBox(s, d){
   const o = {rest:Array.isArray(s.rest) && s.rest.length ? s.rest : undefined};
+  if (Array.isArray(s.win) && s.win.length) o.open = (id, now) => {      // the tile's time window: true inside, false outside, undefined without one (the device's clock)
+    const w = s.win.find(x => x.t === id), v = w && TIMEWIN.norm(w); return v ? TIMEWIN.match(v, new Date(now)) : undefined; };
   if (s.mode === "ctx"){ o.mode = "ctx"; o.primary = s.primary; o.signal = tileSignal; if (d) o.state = d._stk || (d._stk = {}); }
   else if (d) o.turn = d._turn || (d._turn = {});    // which tile this interval's turn settled on, so a change in who has something to show waits for the next one
   return o;

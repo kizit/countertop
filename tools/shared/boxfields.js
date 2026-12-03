@@ -29,6 +29,11 @@ const BOXF = [
   {k:"rest", pack:(s, n, ids) => { const r = Array.isArray(s.rest) ? [...new Set(s.rest.map(t => ids.indexOf(t)).filter(i => i >= 0))].sort((a, b) => a - b) : []; return n > 1 && r.length ? r : undefined; },
     read:(b, n) => { const r = Array.isArray(b.rest) ? [...new Set(b.rest.filter(i => Number.isInteger(i) && i >= 0 && i < n))] : []; return n > 1 && r.length ? r : undefined; },
     remap:(v, ctx) => { const r = v.map(ctx.map).filter(Boolean); return r.length ? r : undefined; }},
+  // time windows: [{t: tile (a position in a file), from, to, days}]. A tile with a window is shown by the box's rules only
+  // inside it (tools/shared/timewin.js, the device's clock); older versions ignore it and always treat the tile as eligible
+  {k:"win", pack:(s, n, ids) => { const r = (Array.isArray(s.win) ? s.win : []).map(w => { const i = ids.indexOf(w.t), v = TIMEWIN.norm(w); return i >= 0 && v ? Object.assign({t:i}, v) : null; }).filter(Boolean); return n > 1 && r.length ? r : undefined; },
+    read:(b, n) => { const seen = new Set(), r = (Array.isArray(b.win) ? b.win : []).map(w => { const v = w && Number.isInteger(w.t) && w.t >= 0 && w.t < n && !seen.has(w.t) ? TIMEWIN.norm(w) : null; if (!v) return null; seen.add(w.t); return Object.assign({t:w.t}, v); }).filter(Boolean); return n > 1 && r.length ? r : undefined; },
+    remap:(v, ctx) => { const r = v.map(w => { const t = ctx.map(w.t); return t ? Object.assign({}, w, {t}) : null; }).filter(Boolean); return r.length ? r : undefined; }},
   // how the box sits on a portrait screen, or that it is left off it
   {k:"p", dup:false,
     pack:s => s.p ? (s.p.off ? {off:true} : {x:s.p.x, y:s.p.y, w:s.p.w, h:s.p.h}) : undefined,

@@ -169,6 +169,11 @@ async function main() {
     // the icon style in use arrives as data too: a known value sets data-icons on the frame's root, anything else is ignored
     await page.evaluate(() => { THEMEV.emoji = "Accent line"; sbxThemeChanged(); });
     await until(async () => (await hostFrame.evaluate(() => document.documentElement.getAttribute("data-icons"))) === "accent", "the icon style reaches the frame");
+    // the theme's tile style family and the track/scrim colors arrive as data too; an unknown family is ignored
+    await page.evaluate(() => { THEMEV.tileStyle = "Instrument"; sbxThemeChanged(); });
+    await until(async () => (await hostFrame.evaluate(() => document.documentElement.getAttribute("data-family"))) === "instrument", "the tile style family reaches the frame");
+    assert.ok(await hostFrame.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--track").trim().length > 0), "the track color reaches the frame");
+    await page.evaluate(() => { THEMEV.tileStyle = "Standard"; sbxThemeChanged(); });
     console.log("✓ theme tokens and the theme's fonts reach the frame as data; the policy still refuses a font by address");
 
     // --- the four built-ins draw the same in a frame as in the page ---

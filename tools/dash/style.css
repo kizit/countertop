@@ -704,6 +704,11 @@
   #edpanel .stkm .kv.stk{padding-left:6px}
   #edpanel .stkm .kv.sub2{padding-left:30px;color:#a9b2bd}
   #edpanel .stkm .kv.sub2 input.sw{min-height:28px}
+  #edpanel .stkm .winf label{display:inline-flex;align-items:center;gap:6px}
+  #edpanel .stkm .winf input,#edpanel .stkm .winrow select{min-height:44px;box-sizing:border-box}
+  #edpanel .stkm .windays{gap:4px;flex-wrap:wrap}
+  #edpanel .stkm .windays button{min-width:44px;min-height:44px;border-radius:8px}
+  #edpanel .stkm .windays button.on{background:#2a4a73;color:#fff}
   #edpanel .stkm.on .kv.stk span[data-pick]{color:#7cb7ff;font-weight:600}
   #edpanel .stkm span[data-pick]{display:flex;flex-direction:column;align-items:flex-start;text-align:left;justify-content:center;min-height:44px;flex:1}
   #edpanel .grip{flex:none;width:30px;min-height:44px;display:flex;align-items:center;justify-content:center;color:#7b8591;font-size:18px;cursor:grab;touch-action:none;user-select:none}

@@ -59,6 +59,7 @@ Tile("list", {
     .m-groc.ls .add button{background:transparent;border:2px solid var(--accent);color:var(--accent);padding:0}
     .m-groc.ls-ruled .add button{width:44px;border-radius:50%}
     .m-groc.ls-ruled .prog{height:2px;background:var(--line)}
+    .m-groc.ls-ruled .bar,.m-groc.ls-ruled .gi.done > span:not(.rm),.m-groc.ls-ruled h3 small{color:var(--fg)}      /* the tile can sit almost straight on a bright background (the daytime sky), where the dimmed text is too faint */
     .m-groc.ls-compact .gi{padding:.16em 0;gap:.45em}
     .m-groc.ls-compact .gi i.cb{border-radius:.3em}
     .m-groc.ls-compact .lr{column-gap:1.3em}

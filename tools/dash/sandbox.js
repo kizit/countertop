@@ -243,6 +243,8 @@ function sbxTheme(el){
   return {fg:v("--fg"), dim:v("--dim"), accent:v("--accent"), line:v("--line"), font,
     text:v("--text"), textDim:v("--text-dim"), faint:v("--text-faint"), surface:v("--surface"), surfaceLine:v("--surface-line"),
     ok:v("--ok"), info:v("--info"), warn:v("--warn"), bad:v("--bad"), radius:v("--radius"), fontDisplay:v("--font-display") || font,
+    track:v("--track"), scrim:v("--scrim"),      // the empty part of a bar or ring, and the layer under text on a picture
+    family:FAMILYLIB.family(THEMEV.tileStyle).toLowerCase(),      // standard | editorial | instrument: the theme's tile style family
     icons:ICONLIB.mode(THEMEV.emoji)};          // the icon style in use: emoji | symbols | line | accent | color | none (tools/shared/icons.js)
 }
 /* Theme fonts. A frame can't load a font by address (its policy says font-src 'none', and stays that way). Instead this page

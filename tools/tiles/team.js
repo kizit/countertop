@@ -1,6 +1,6 @@
 /* Team: your team's next match, live score and last result */
 Tile("team", {
-  title:"Team", cat:"Sports", cls:"m-team", every:300, size:[12, 8, 8, 6], narrow:400, feeds:["team"],
+  title:"Team", cat:"Sports", cls:"m-team", every:60, size:[12, 8, 8, 6], narrow:400, feeds:["team"],
   takeover:"Take over the box on match day",
   desc:"Your team's next match, the live score during a game and the last result. Narrow boxes list the next few matches. Hides itself when no match is near, so a box can show something else. Set up teams in Setup → Sports teams.",
   settings:{
@@ -78,6 +78,7 @@ Tile("team", {
   urgent(){ const t = this.data(); if (!t || !t.next) return false; return !!t.next.live || Math.abs(new Date(t.next.date) - Date.now()) < 3 * 3600e3; },
   render(el){
     const t = this.data();
+    el.classList.toggle("em", !!t && this.urgent());      // a match is live or within three hours of its start; gone on the next draw once it isn't
     if (!t){ el.innerHTML = '<h3>' + esc(this.name) + '</h3><div class="empty">' + ((SOURCES.teams || []).length ? "Loading…" : "Add your team in Setup → Sports teams") + '</div>'; return; }
     if (el.parentNode && /\b(pair|narrow)\b/.test(el.parentNode.className)) return this.compact(el, t);
     el.classList.remove("up");

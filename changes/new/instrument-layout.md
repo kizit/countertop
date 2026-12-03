@@ -1,0 +1,1 @@
+- **Instrument layout.** A new premade layout and dark theme: a dot-matrix clock, a ring for the next event, a temperature gauge, range-bar forecast, the hours ahead, the sun's arc and a timeline of the day, all following the theme's Instrument tile styles.

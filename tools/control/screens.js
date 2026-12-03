@@ -36,9 +36,13 @@ function rootScreen(){
   return h + setup + settings;
 }
 /* Each box uses the editor's 48 by 32 grid. Extra tile types rotate in the same box. */
-function starterBox(type, x, y, w, h, settings = {}, rotate = [], name = ""){
-  return {type, x, y, w, h, settings, rotate, name};
+function starterBox(type, x, y, w, h, settings = {}, rotate = [], name = "", appearance = null){
+  const b = {type, x, y, w, h, settings, rotate, name};
+  if (appearance) b.appearance = Object.assign({surface:"clear"}, appearance);      // a starter's own frame look (see docs/sharing-layouts.md); only set where it differs from the theme
+  return b;
 }
+// a masthead box: no card, a thick rule across the top
+const mastBox = (type, x, y, w, h, settings = {}) => starterBox(type, x, y, w, h, settings, [], "", {edge:"rule-thick"});
 const fullBox = (type, settings, name) => [starterBox(type, 0, 0, 48, 32, settings, [], name)];
 const STARTERS = {
   everyday: {
@@ -71,6 +75,20 @@ const STARTERS = {
     name:"Family planner", sub:"A full month beside the family agenda, with the next event up top.",
     boxes:[starterBox("clock",0,0,19,7,{style:"Bold",countdowns:false,greeting:false}), starterBox("nextevent",19,0,29,7),
       starterBox("month",0,7,32,25), starterBox("agenda",32,7,16,25,{count:10})]
+  },
+  morning: {
+    name:"Morning Edition", sub:"A typeset household gazette: the date, the time and what is next across the top, then the schedule, dinner and weather, with the hours ahead, the forecast and the grocery list below.",
+    boxes:[mastBox("date",0,0,16,9), mastBox("clock",16,0,16,9,{greeting:false,countdowns:false}), mastBox("nextevent",32,0,16,9),
+      starterBox("agenda",0,9,16,14,{}, [], "", {edge:"rule-bottom", pad:"roomy"}), starterBox("dinner",16,9,20,14,{}, [], "", {edge:"rule-left", pad:"roomy"}),
+      starterBox("weather",36,9,12,14,{}, [], "", {edge:"rule-left", pad:"roomy"}),
+      starterBox("nexthours",0,23,20,9,{}, [], "", {edge:"none"}), starterBox("forecast",20,23,16,9,{days:4}, [], "", {edge:"rule-left"}), starterBox("list",36,23,12,9,{}, [], "", {edge:"rule-left"})]
+  },
+  instrument: {
+    name:"Instrument", sub:"A dark, data-led panel: a dot-matrix clock, a ring for the next event, a temperature gauge, range-bar forecast, the hours ahead, the sun's arc and a timeline of the day.",
+    boxes:[starterBox("clock",0,0,16,7,{greeting:false,countdowns:false}), starterBox("nextevent",16,0,16,7), starterBox("forecast",32,0,16,16,{days:7}),
+      starterBox("weather",0,7,9,9), starterBox("nexthours",9,7,23,9),
+      starterBox("date",0,16,8,8), starterBox("sunmoon",8,16,12,8), starterBox("list",20,16,12,16), starterBox("agenda",32,16,16,16),
+      starterBox("dinner",0,24,20,8)]
   },
   // full-screen pages: one tile across the whole screen. "pageName" is the name the new page gets, "back" its return-to-Main time.
   monthpage:{full:true, name:"Month calendar", pageName:"Month", back:60, sub:"The whole month, with your events and the weather.", boxes:fullBox("month")},

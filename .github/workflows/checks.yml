@@ -110,6 +110,7 @@ jobs:
               node tests/icons-check.js
               node tests/families-browser-check.js
               node tests/nextevent-styles-check.js
+              node tests/emphasis-check.js
               node tests/agenda-styles-check.js
               node tests/list-styles-check.js
               node tests/home-styles-check.js
@@ -119,6 +120,8 @@ jobs:
               node tests/weather-night-styles-check.js
               node tests/date-styles-check.js
               node tests/briefing-styles-check.js
+              node tests/starter-layouts-check.js
+              node tests/designer-follow-check.js
               node tests/sunmoon-styles-check.js
               node tests/nexthours-styles-check.js
               node tests/dinner-photos-styles-check.js

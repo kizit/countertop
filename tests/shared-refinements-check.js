@@ -54,6 +54,7 @@ async function main() {
     }
 
     // Agenda: day periods with icons, emphasise today and tomorrow
+    await page.clock.setFixedTime(new Date(new Date().setHours(10, 0, 0, 0)));      // 10:00 today, so the day periods and "today" do not depend on when the check runs
     await open("agenda", "&w=24&h=20");
     const ag = await run("agenda", `const ev = [[8,"School drop-off"],[14,"Dentist"],[19,"Dinner"],[30,"Trash day"],[54,"Swim class"],[80,"Recital"],[100,"Haircut"],[130,"Road trip"],[160,"Conference"]].map(([h, t]) => ({summary:t, start:new Date(new Date().setHours(0,0,0,0) + h * 3600e3).toISOString(), cal:"x"}));
       STATE.events = ev; m.s.style = "Day periods"; m.s.focus = true; await go(); const on = c().querySelectorAll(".ev.far").length, icons = c().querySelectorAll(".gh .gic").length, shownOn = c().querySelectorAll(".ev").length, more = !!c().querySelector(".more");

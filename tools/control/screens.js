@@ -131,7 +131,7 @@ const STARTERS = {
       starterBox("weather",33,1,14,5,{style:"Compact",sun:false,air:false,rain:false}, [], "", {edge:"none", title:"hide", pad:"compact"}),
       {x:28, y:8, w:19, h:15, appearance:{surface:"clear", edge:"none", title:"hide"}, mode:"ctx", every:30, primary:5, win:[{t:4, from:"06:00", to:"09:00"}],
         tiles:[{type:"hasensor", settings:{takeover:true}}, {type:"nextevent", settings:{takeover:true, soon:30, style:"Plain"}}, {type:"radar", settings:{takeover:true}}, {type:"team", settings:{takeover:true}},
-          {type:"agenda", settings:{count:5, style:"List"}}, {type:"note", settings:{text:["Nothing needs you right now."], big:36}}]}]
+          {type:"agenda", settings:{count:5, style:"List"}}, {type:"note", settings:{text:["Nothing needs you now."], big:36}}]}]
   },
   // full-screen pages: one tile across the whole screen. "pageName" is the name the new page gets, "back" its return-to-Main time.
   monthpage:{full:true, name:"Month calendar", pageName:"Month", back:60, sub:"The whole month, with your events and the weather.", boxes:fullBox("month")},

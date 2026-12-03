@@ -5,10 +5,11 @@ Tile("agenda", {
   title:"Agenda", cat:"Calendar", cls:"m-today", every:300, size:[12, 12, 8, 6], feeds:["events"],
   desc:"Your next events as a list, with the day and time. Repeating events show once, marked \"every Tue\". Uses the calendars you set up in Setup.",
   settings:{
-    style:{type:"choice", label:"Style", choices:["Follow theme", "List", "Day periods", "Timetable", "Timeline"], default:"Follow theme", fam:{standard:"List", editorial:"Timetable", instrument:"Timeline"}, help:"List: the usual list. Day periods: today split into morning, afternoon and evening. Timetable: times in a column with rules. Timeline: a line with the events along it and a marker for now. All but List fill the box with as many events as fit."},
+    style:{type:"choice", label:"Style", choices:["Follow theme", "List", "Day periods", "Timetable", "Timeline"], default:"Follow theme", fam:{standard:"List", editorial:"Timetable", instrument:"Timeline"}, help:"List: the usual list. Day periods: today split into morning, afternoon and evening, each with an icon. Timetable: times in a column with rules. Timeline: a line with the events along it and a marker for now. All but List fill the box with as many events as fit."},
     cals:{type:"source", kind:"calendars", multi:true, label:"Calendars", default:[]},
     count:{type:"int", label:"How many events", default:5, min:1, max:12, help:"For the List style. The other styles show every event that fits."},
-    repeats:{type:"bool", label:"Show repeating events once", default:true}
+    repeats:{type:"bool", label:"Show repeating events once", default:true},
+    focus:{type:"bool", label:"Emphasise today and tomorrow", default:false, help:"For Day periods, Timetable and Timeline. Today and tomorrow come first and stand out; events further ahead are quieter and limited to the next three."}
   },
   css:`.m-today .ag{position:absolute;left:var(--pad-x);right:var(--pad-x);top:calc(var(--pad-y) + 36px * var(--ts,1));bottom:var(--pad-y);overflow:hidden;min-height:0;font-size:var(--au,22px);line-height:1.24;display:grid;grid-template-columns:repeat(var(--ac,1),minmax(0,1fr));column-gap:var(--ag-cg,1.6em);align-items:start}
     html.notitles .m-today .ag{top:var(--pad-y)}
@@ -30,6 +31,9 @@ Tile("agenda", {
     .m-today .ag .more{font-size:max(15px,.82em);color:var(--dim);padding:calc(var(--ag-py,.28em) * 1.1) 0 0}
     .m-today.as-per .ag .ev{border-left:.18em solid var(--ec,transparent);padding-left:.5em}
     .m-today.as-per .ag .gh{letter-spacing:.1em}
+    .m-today.as-per .ag .gic{color:var(--accent);margin-right:.45em;letter-spacing:0;font-size:1.1em;line-height:1}
+    .m-today .ag .gh.near{color:var(--fg)}
+    .m-today .ag .ev.far .tt,.m-today .ag .ev.far .tm{color:var(--dim);font-weight:400}
     .m-today.as-tt .ag .gh{border-bottom:1px solid var(--line);padding:calc(var(--ag-py,.28em) * 2) 0 calc(var(--ag-py,.28em) * .85);margin-bottom:.08em}
     .m-today.as-tt .ag .ag-col>.gh:first-child{padding-top:0}
     .m-today.as-tt .ag .ev{border-bottom:1px solid var(--line);padding:calc(var(--ag-py,.28em) * 1.2) 0}
@@ -95,16 +99,17 @@ Tile("agenda", {
     const now = Date.now(), today = new Date(now).toDateString(), tmr = new Date(now + 86400e3).toDateString();
     const tmOf = e => e.allDay ? tr("All day") : e.date.toLocaleTimeString([], {hour:"numeric", minute:"2-digit"});
     const dayOf = d => { const ds = d.toDateString(); return ds === today ? tr("Today") : ds === tmr ? tr("Tomorrow") : d.toLocaleDateString([], d - now > 6 * 86400e3 ? {month:"short", day:"numeric"} : {weekday:"long"}); };
+    const focus = !!s.focus, nearN = all.filter(e => { const ds = e.date.toDateString(); return ds === today || ds === tmr; }).length;
     const grand = all.length;      // every coming event, however many; only the first 60 are laid out (more than that never fits), the rest are counted in "+N more"
-    const items = all.slice(0, 60).map(e => {
-      const d = e.date, ds = d.toDateString(), isT = ds === today;
+    const items = all.slice(0, focus ? Math.min(60, nearN + 3) : 60).map(e => {
+      const d = e.date, ds = d.toDateString(), isT = ds === today, near = ds === today || ds === tmr;
       const gk = per && isT ? (e.allDay ? "all" : d.getHours() < 12 ? "am" : d.getHours() < 17 ? "pm" : "eve") : ds;
       const gl = per && isT ? (gk === "all" ? tr("All day") : gk === "am" ? tr("Morning") : gk === "pm" ? tr("Afternoon") : tr("Evening")) : dayOf(d);
-      return {e, ms:d.getTime(), isT, gk, gl, ad:per && isT && gk === "all", tm:tmOf(e), sum:e.summary || "", rep:e.rep || "", col:e.color || ""};
+      return {e, ms:d.getTime(), isT, near, ic:per && isT ? ({am:"🌅", pm:"☀️", eve:"🌙"})[gk] || "" : "", gk, gl, ad:per && isT && gk === "all", tm:tmOf(e), sum:e.summary || "", rep:e.rep || "", col:e.color || ""};
     });
     if (el._agRaf && typeof cancelAnimationFrame === "function"){ cancelAnimationFrame(el._agRaf); el._agRaf = 0; }
     el.innerHTML = '<h3>' + esc(this.name) + '</h3><div class="ag" data-keep></div>';
-    el._agData = {items, grand, st, per, tl, now, self:this};
+    el._agData = {items, grand, st, per, tl, now, focus, self:this};
     el._agKey = "";
     const run = () => {
       el._agRaf = 0;
@@ -259,11 +264,11 @@ Tile("agenda", {
     };
     applyMetrics(best.cols, best.stacked, best.wrap, best.au, best.py, best.twPx, best.colGap);
 
-    const mkHead = (text, cont) => {
+    const mkHead = (text, cont, it) => {
       const d = document.createElement("div");
-      d.className = cont ? "gh cont" : "gh";
+      d.className = (cont ? "gh cont" : "gh") + (D.focus && it ? (it.near ? " near" : " far") : "");
       const label = cont ? tr("{t} (cont.)", {t:text}) : text;
-      d.innerHTML = tl ? '<span></span><i class="dt"></i><span class="gl">' + esc(label) + '</span>' : esc(label);
+      d.innerHTML = tl ? '<span></span><i class="dt"></i><span class="gl">' + esc(label) + '</span>' : (it && it.ic ? '<span class="gic">' + it.ic + '</span>' : "") + esc(label);
       return d;
     };
     const mkNow = () => {
@@ -274,7 +279,7 @@ Tile("agenda", {
     };
     const mkEv = it => {
       const d = document.createElement("div");
-      d.className = it.ad ? "ev ad" : "ev";
+      d.className = (it.ad ? "ev ad" : "ev") + (D.focus && !it.near ? " far" : "");
       if (it.col) d.style.setProperty("--ec", it.col);
       const pill = it.rep ? '<span class="rep">' + esc(it.rep) + '</span>' : "", inl = best.stacked && best.wrap > 1;      // wrapping, stacked: the pill sits after the last line of the title
       d.innerHTML = (it.ad ? "" : '<span class="tm">' + esc(it.tm) + '</span>') + (tl ? '<i class="dt"></i>' : "") +
@@ -323,9 +328,9 @@ Tile("agenda", {
         let markHere = false;
         if (tl && !marked && it.ms > now){ const nEl = mkNow(); col.appendChild(nEl); added.push(nEl); markHere = true; }
         if (it.gk !== lastGk){
-          if (!(tl && it.isT && c === 0)){ const hEl = mkHead(it.gl, false); col.appendChild(hEl); added.push(hEl); }
+          if (!(tl && it.isT && c === 0)){ const hEl = mkHead(it.gl, false, it); col.appendChild(hEl); added.push(hEl); }
         } else if (colGk === "" && c > 0){
-          const hEl = mkHead(it.gl, true); col.appendChild(hEl); added.push(hEl);
+          const hEl = mkHead(it.gl, true, it); col.appendChild(hEl); added.push(hEl);
         }
         const eEl = mkEv(it); col.appendChild(eEl); added.push(eEl);
         trimWrap(eEl);

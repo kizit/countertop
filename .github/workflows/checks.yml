@@ -113,6 +113,7 @@ jobs:
               node tests/emphasis-check.js
               node tests/agenda-styles-check.js
               node tests/list-styles-check.js
+              node tests/shared-refinements-check.js
               node tests/home-styles-check.js
               node tests/note-timeline-styles-check.js
               node tests/clock-styles-check.js

@@ -1,0 +1,1 @@
+- **List "Quiet" and Forecast "Cards" styles.** Quiet shows just the items on fine rules and the Add field, with no progress track, pinned note or footer buttons, so a short list on a small screen fits more items. The 10-day forecast can show one card per day, with its icon, high, low and chance of rain, in as many rows and columns as fit.

@@ -62,8 +62,9 @@ Tile("hasensor", {
     html.light .m-hasensor .msg.ask{color:var(--on-accent,#fff)}
     /* Hero reading (Editorial and Instrument themes): the reading grows to the room it has (--sv, chosen in heroFit) */
     .m-hasensor.hs .bv.hero{align-items:stretch;justify-content:flex-start;text-align:left;gap:.2em}
-    .m-hasensor.hs .hn{flex:none;display:flex;align-items:center;gap:.5em;font-size:max(15px,1.05em);color:var(--dim);overflow-wrap:break-word;min-width:0}
+    .m-hasensor.hs .hn{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:.2em .5em;font-size:max(15px,1.05em);color:var(--dim);overflow-wrap:break-word;min-width:0}
     .m-hasensor.hs .hn .ic{font-size:1.3em}
+    .m-hasensor.hs .hn .hl{min-width:0;overflow-wrap:anywhere}
     .m-hasensor.hs .hv{flex:1 1 0;min-height:calc(var(--sv,72px) * 1.04);display:flex;align-items:center;justify-content:flex-start}
     .m-hasensor.hs .hv .v{font-size:var(--sv,72px);font-weight:300;line-height:1.02;max-width:100%;overflow:visible;text-overflow:clip;overflow-wrap:normal;white-space:normal}
     .m-hasensor.hs .hv .v.long{font-size:var(--sv,72px)}

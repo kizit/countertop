@@ -418,17 +418,19 @@ Tile("ha", {
       let n = most(u, c, false);
       if (n === N){ pick = {u, c}; break outer; }
       n = most(u, c, true);      // something is left out: the "+N more" line takes room too
-      if (!best || n > best.n) best = {u, c, n};
+      let nomore = false;
+      if (!n){ n = most(u, c, false); nomore = n > 0; }      // not even one row fits beside that line: the row matters more than the count
+      if (!best || n > best.n) best = {u, c, n, nomore};
     }
     if (!pick) pick = best && best.n ? best : {u:sizes[sizes.length - 1], c:1};      // not even one row fits at any size: the smallest text, one column
     el._hxPick = pick;
     let n = most(pick.u, pick.c, false);
-    if (n < N) n = most(pick.u, pick.c, true);      // something is left out: the "+N more" line takes room too
+    if (n < N && !pick.nomore) n = most(pick.u, pick.c, true);      // something is left out: the "+N more" line takes room too
     n = Math.max(n, 1);
     apply(pick.u, pick.c);
     const show = k => {
       const keep = new Set(prio.slice(0, k)); rows.forEach((r, i) => { r.hidden = !keep.has(i); });
-      more.hidden = k >= N; if (k < N) more.textContent = tr("+{n} more", {n:N - k});
+      more.hidden = k >= N || !!pick.nomore; if (k < N) more.textContent = tr("+{n} more", {n:N - k});
       return hw.scrollHeight <= hw.clientHeight + 1 && hw.scrollWidth <= hw.clientWidth + 1;
     };
     while (!show(n) && n > 1) n--;      // the real layout has the last word

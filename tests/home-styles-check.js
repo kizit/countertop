@@ -96,6 +96,12 @@ async function main() {
         assert.equal(r.over, false, shape + " " + tag + ": no overflow");
       }
     }
+    // a wider font than the one on this machine must not overflow either (small boxes, both tiles)
+    for (const type of ["hasensor", "ha"]) for (const font of ["DejaVu Serif", "Liberation Mono"]) {
+      await open(type, "&w=6&h=6");
+      await page.addStyleTag({ content: '*{font-family:"' + font + '",monospace!important}' });
+      for (const fam of ["Editorial", "Instrument"]) { const r = await D(fam, "mix"); assert.equal(r.over, false, type + " " + font + " " + fam + ": does not overflow in a wider font"); }
+    }
     await open("hasensor", "&w=24&h=20");
     const big = await page.evaluate(`(async () => { ${lib} await draw("Editorial", "mix"); const c = document.querySelector("[data-type=hasensor]:not(.tc)"); return parseFloat(getComputedStyle(c.querySelector(".v")).fontSize); })()`);
     assert.ok(big > 90, "the reading grows with a large box (" + big + "px)");

@@ -109,6 +109,7 @@ jobs:
               node tests/icons-check.js
               node tests/families-browser-check.js
               node tests/nextevent-styles-check.js
+              node tests/emphasis-check.js
               node tests/agenda-styles-check.js
               node tests/list-styles-check.js
               node tests/note-timeline-styles-check.js

@@ -98,7 +98,7 @@ Tile("hasensor", {
     const tone = s.tcolor === false ? "" : this.tone(o, c);
     const v = HA.text(o) || HA.cap(o.state), ago = s.changed !== false && o.changed ? HA.ago(o.changed) : "", nm = HA.namemap(s, s.entity);
     const taps = s.taps !== false, gone = o.state === "unavailable" || o.state === "missing";
-    el.classList.toggle("alert", HA.alert(o)); el.classList.toggle("gone", gone);
+    el.classList.toggle("alert", HA.alert(o)); el.classList.toggle("em", HA.alert(o)); el.classList.toggle("gone", gone);
     // what sits under the big value: the controls of the "controlled by" entity if there is one, else of the entity itself
     const tgt = taps && !gone && c && HA.CTRL[c.domain] && c.state !== "unavailable" && c.state !== "missing" ? c
               : taps && !gone && HA.CTRL[o.domain] ? o : null;

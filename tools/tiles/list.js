@@ -89,7 +89,9 @@ Tile("list", {
       : (d && d.source === "reminders" ? tr("from Reminders")
         : d && (d.source === "pushed" || d.source === "url") ? tr("from {via}", {via: d.via || tr("another app")})
         : tr("add from your phone: {host}/list", {host: location.host}));
-    let h = '<h3><span>' + esc(name) + '</span><small>' + esc(sub) + '</small></h3>';
+    const doneAll = local && daily && rawItems.length > 0 && leftCount === 0;      // a daily checklist with everything ticked; clears when the ticks reset
+    el.classList.toggle("em", doneAll);
+    let h = '<h3><span>' + esc(name) + '</span><small' + (doneAll ? ' class="pill"' : '') + '>' + esc(sub) + '</small></h3>';
     if (!d){ el.innerHTML = h + '<div class="empty">' + esc(tr("Loading…")) + '</div>'; return; }
     if (d.note) h += '<div class="note">📌 ' + esc(d.note) + '</div>';
 

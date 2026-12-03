@@ -1,0 +1,1 @@
+- **Briefing Sentence style.** The Daily briefing can now tell the day as a short note: a greeting, then the weather, what is left on the calendar and your list, and dinner, in plain sentences. Pick it in the tile's Style setting. The events line also stops using the calendar-page emoji, which showed a made-up date.

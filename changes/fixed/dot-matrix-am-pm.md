@@ -1,0 +1,1 @@
+- The Dot matrix clock shows AM and PM as text under the dots instead of drawing the letters in dots, where the M was hard to read, and its 2 and 3 are easier to tell apart. Its small print stays at 15px or larger.

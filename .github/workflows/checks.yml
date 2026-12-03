@@ -104,6 +104,7 @@ jobs:
               node tests/calendar-colors-check.js
               node tests/ha-light-check.js
               node tests/layout-roundtrip-check.js
+              node tests/acceptance-check.js
               node tests/box-fields-check.js
               node tests/compat-fixtures-check.js
               node tests/icons-off-check.js
@@ -113,6 +114,7 @@ jobs:
               node tests/emphasis-check.js
               node tests/agenda-styles-check.js
               node tests/list-styles-check.js
+              node tests/shared-refinements-check.js
               node tests/home-styles-check.js
               node tests/note-timeline-styles-check.js
               node tests/clock-styles-check.js
@@ -121,6 +123,7 @@ jobs:
               node tests/date-styles-check.js
               node tests/briefing-styles-check.js
               node tests/starter-layouts-check.js
+              node tests/photo-scrim-check.js
               node tests/designer-follow-check.js
               node tests/sunmoon-styles-check.js
               node tests/nexthours-styles-check.js

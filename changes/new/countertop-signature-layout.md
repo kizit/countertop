@@ -1,0 +1,1 @@
+- **Countertop Signature layout.** A new premade layout and theme: a steady frame with a large Now box that changes with the day (a briefing in the morning, dinner in the evening, tomorrow's agenda at night, the day's timeline in between), and the next event, rain and match day stepping in when they matter. The Instrument tile styles throughout.

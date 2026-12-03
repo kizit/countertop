@@ -43,11 +43,46 @@ function starterBox(type, x, y, w, h, settings = {}, rotate = [], name = "", app
 }
 // a masthead box: no card, a thick rule across the top
 const mastBox = (type, x, y, w, h, settings = {}) => starterBox(type, x, y, w, h, settings, [], "", {edge:"rule-thick"});
+// a context box: several tiles in one box that rests on one of them (index "primary", or null for empty) and changes only when something matters
+// (tools/dash/stack.js). tiles are [type, settings] pairs; win is [[tile index, "HH:MM", "HH:MM"]]; a tile with "takeover" in its settings takes the box over
+const ctxBox = (x, y, w, h, tiles, primary, win = [], appearance = null) => {
+  const b = {type:tiles[0][0], x, y, w, h, tiles:tiles.map(([type, settings]) => ({type, settings:settings || {}})), mode:"ctx", primary};
+  if (win.length) b.win = win.map(([t, from, to]) => ({t, from, to}));
+  if (appearance) b.appearance = Object.assign({surface:"clear"}, appearance);
+  return b;
+};
 const fullBox = (type, settings, name) => [starterBox(type, 0, 0, 48, 32, settings, [], name)];
 const STARTERS = {
   everyday: {
     name:"Everyday", sub:"The default layout, with the week, radar, hourly forecast, groceries and meal ideas.",
     look:{bg:"Sky", accent:"#7cb7ff"}
+  },
+  everydayrefined: {
+    name:"Everyday, refined", sub:"The familiar dashboard on a calm navy, with a clearer hierarchy: a clock and weather with no frame, the hours ahead with an event overlay, a day-period agenda and a week with today tinted.",
+    look:{bg:"Color", bgColor:"#101a38", accent:"#f2a65a"},
+    boxes:[starterBox("clock",0,0,12,8,{greeting:false,countdowns:false,holiday:false}, [], "", {edge:"none"}), starterBox("weather",0,8,12,8,{sun:false,air:false}, [], "", {edge:"none"}),
+      starterBox("nexthours",12,0,22,8,{style:"Hybrid"}), starterBox("forecast",12,8,22,8,{style:"Cards",days:5}),
+      starterBox("nextevent",34,0,14,7), starterBox("agenda",34,7,14,17,{style:"Day periods",focus:true}),
+      starterBox("week",0,16,34,8,{style:"Today wash"}),
+      starterBox("list",0,24,14,8,{style:"Quiet"}), starterBox("dinner",14,24,18,8), starterBox("sunmoon",32,24,16,8)]
+  },
+  contextualeveryday: {
+    name:"Contextual Everyday", sub:"A calm navy dashboard that changes through the day: the next event, rain and match day take their box over only when they matter, a briefing, dinner and the sun and moon change by the clock, and the agenda and forecast get the room.",
+    look:{bg:"Color", bgColor:"#101a38", accent:"#f2a65a"},
+    boxes:[starterBox("clock",0,0,12,9,{greeting:false,countdowns:false,holiday:false}, [], "", {edge:"none"}), starterBox("weather",12,0,12,9,{sun:false,air:false}, [], "", {edge:"none"}),
+      ctxBox(24,0,24,9, [["nextevent", {takeover:true}], ["team", {takeover:true}], ["countdown"]], 0),
+      ctxBox(0,9,19,23, [["agenda", {style:"Day periods", focus:true}], ["week", {style:"Today wash"}]], 0),
+      ctxBox(19,9,29,10, [["radar", {takeover:true}], ["forecast", {days:5}], ["nexthours", {style:"Hybrid"}]], 1),
+      ctxBox(19,19,14,13, [["briefing"], ["dinner"], ["sunmoon"]], 1, [[0, "05:00", "10:00"]]),
+      starterBox("list",33,19,15,13,{style:"Quiet",max:9})]
+  },
+  signature: {
+    name:"Countertop Signature", sub:"A peach hero and one large Now box that changes with the day: a briefing in the morning, dinner in the evening, tomorrow's agenda at night and the day's timeline in between, with rain, match day and planes stepping in when they matter.",
+    boxes:[starterBox("clock",0,0,14,9,{greeting:false,countdowns:false,holiday:false}, [], "", {edge:"none"}), starterBox("weather",14,0,10,9,{}, [], "", {edge:"none"}),
+      starterBox("nextevent",24,0,24,9,{}, [], "", {surface:"accent", pad:"roomy", edge:"none"}),
+      ctxBox(0,9,24,12, [["team", {takeover:true}], ["planes", {takeover:true}], ["briefing", {style:"Sentence"}], ["dinner", {style:"Feature"}], ["agenda", {focus:true}], ["timeline"]], 5, [[2, "05:00", "11:00"], [3, "15:00", "20:00"], [4, "20:00", "05:00"]], {surface:"solid", edge:"none"}),
+      ctxBox(24,9,24,12, [["radar", {takeover:true}], ["forecast", {days:7}], ["nexthours"]], 1),
+      starterBox("list",0,21,30,11,{style:"Quiet",max:12}), starterBox("sunmoon",30,21,18,11)]
   },
   atmospheric: {
     name:"Atmospheric", sub:"A serif clock over the changing sky, with meal ideas and moon phases.",
@@ -78,10 +113,10 @@ const STARTERS = {
   },
   morning: {
     name:"Morning Edition", sub:"A typeset household gazette: the date, the time and what is next across the top, then the schedule, dinner and weather, with the hours ahead, the forecast and the grocery list below.",
-    boxes:[mastBox("date",0,0,16,9), mastBox("clock",16,0,16,9,{greeting:false,countdowns:false}), mastBox("nextevent",32,0,16,9),
+    boxes:[mastBox("date",0,0,16,9), mastBox("clock",16,0,16,9,{greeting:false,countdowns:false,holiday:false}), mastBox("nextevent",32,0,16,9),
       starterBox("agenda",0,9,16,14,{}, [], "", {edge:"rule-bottom", pad:"roomy"}), starterBox("dinner",16,9,20,14,{}, [], "", {edge:"rule-left", pad:"roomy"}),
       starterBox("weather",36,9,12,14,{}, [], "", {edge:"rule-left", pad:"roomy"}),
-      starterBox("nexthours",0,23,20,9,{}, [], "", {edge:"none"}), starterBox("forecast",20,23,16,9,{days:4}, [], "", {edge:"rule-left"}), starterBox("list",36,23,12,9,{}, [], "", {edge:"rule-left"})]
+      starterBox("nexthours",0,23,20,9,{}, [], "", {edge:"none"}), starterBox("forecast",20,23,16,9,{days:4}, [], "", {edge:"rule-left"}), starterBox("list",36,23,12,9,{style:"Quiet"}, [], "", {edge:"rule-left"})]
   },
   instrument: {
     name:"Instrument", sub:"A dark, data-led panel: a dot-matrix clock, a ring for the next event, a temperature gauge, range-bar forecast, the hours ahead, the sun's arc and a timeline of the day.",
@@ -92,7 +127,7 @@ const STARTERS = {
   },
   ambient: {
     name:"Living Ambient", sub:"Three quiet things at rest: a large clock, a floating weather line and one calm line, over illustrated hills. That last box changes only when something matters: a door left open, an event about to start, rain on the way, match day, or the day's agenda in the morning.",
-    boxes:[Object.assign(starterBox("clock",1,12,30,18,{greeting:false,countdowns:false,style:"Minimal",size:160}, [], "", {edge:"none", title:"hide", align:"bottom"}), {ts:1.25}),
+    boxes:[Object.assign(starterBox("clock",1,12,30,18,{greeting:false,countdowns:false,holiday:false,style:"Minimal",size:160}, [], "", {edge:"none", title:"hide", align:"bottom"}), {ts:1.25}),
       starterBox("weather",33,1,14,5,{style:"Compact",sun:false,air:false,rain:false}, [], "", {edge:"none", title:"hide", pad:"compact"}),
       {x:28, y:8, w:19, h:15, appearance:{surface:"clear", edge:"none", title:"hide"}, mode:"ctx", every:30, primary:5, win:[{t:4, from:"06:00", to:"09:00"}],
         tiles:[{type:"hasensor", settings:{takeover:true}}, {type:"nextevent", settings:{takeover:true, soon:30, style:"Plain"}}, {type:"radar", settings:{takeover:true}}, {type:"team", settings:{takeover:true}},

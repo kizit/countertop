@@ -32,7 +32,7 @@ Contrast: a tint is eased back until text keeps 4.5:1 on it; a scrim is never li
 
 ## Track and scrim
 
-Two optional theme colors, both empty (derived) by default so every existing theme looks the same. `track` is the empty part of a bar, ring or arc; derived from the text color (or black/white) at a strength that gives 3:1 on a solid tile. `scrim` is the layer under text on pictures; derived black, which must give 4.5:1 with white text. The resolver returns both (`THEMELIB.resolve`), the dashboard sets `--track` and `--scrim`, and the editor warns when a chosen color misses its ratio. Built-in tiles do not use them yet.
+Two optional theme colors, both empty (derived) by default so every existing theme looks the same. `track` is the empty part of a bar, ring or arc; derived from the text color (or black/white) at a strength that gives 3:1 on a solid tile. `scrim` is the layer under text on pictures; derived black, which must give 4.5:1 with white text. The resolver returns both (`THEMELIB.resolve`), the dashboard sets `--track` and `--scrim`, and the editor warns when a chosen color misses its ratio. The dashboard also sets `--scrim-rgb` (the scrim as `r,g,b`, so a picture overlay can fade it without `color-mix`). The caption layers on pictures (Photo frame, Meal ideas, Picture and the full-screen stage) use the scrim, fully strong behind the text, which keeps white text at 4.5:1 even on a white picture (`tests/photo-scrim-check.js`). Bars and rings do not use `track` yet.
 
 ## Icons
 

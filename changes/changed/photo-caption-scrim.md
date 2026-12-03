@@ -1,0 +1,1 @@
+- **Captions on pictures stay readable.** The dark layer under captions on photos, meal ideas and full-screen pictures now follows the theme's Picture scrim color and fades in fully behind the text, so white text stays readable even on a very bright picture.

@@ -1,0 +1,1 @@
+- **Daily briefing weather line.** The weather line no longer shows the markup of "Dry for the next 12 hours" as text.

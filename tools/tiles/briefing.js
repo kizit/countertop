@@ -65,7 +65,7 @@ Tile("briefing", {
     const j = STATE.wx;
     if (s.weather !== false && j && j.current && j.daily){
       const c = j.current, d = j.daily, w = wx(c.weather_code, c.is_day === 0);
-      out.weather = {temp:Math.round(c.temperature_2m), g:w.g, t:w.t, hi:Math.round(d.temperature_2m_max[0]), lo:Math.round(d.temperature_2m_min[0]), rain:STATE.rain || ""};
+      out.weather = {code:c.weather_code, temp:Math.round(c.temperature_2m), g:w.g, t:w.t, hi:Math.round(d.temperature_2m_max[0]), lo:Math.round(d.temperature_2m_min[0]), rain:STATE.rain || ""};
     }
     if (s.events !== false){
       const t = now.getTime(), all = calEvents(s.cals).filter(e => { const d = evDate(e); return !isNaN(d) && dayKey(d) === dayKey(now); });
@@ -86,10 +86,10 @@ Tile("briefing", {
   words(x){
     const W = {}, nb = t => esc(t).split(" · ").map(p => '<span style="white-space:nowrap">' + p + '</span>').join(" · ");      // "H 66° · L 47°" breaks between its halves, never inside one
     if (x.weather){
-      const w = x.weather;
+      const w = x.weather, noun = w.code >= 45, unk = w.t === "—";      // "and clear" reads right, "and rain" does not: rain, fog, snow and storms are "with ..."; an unknown sky is left out
       W.weather = {ic:w.g, l:tr("Weather"), big:String(w.temp), unit:"°", v:'<b>' + w.temp + '°</b> ' + esc(w.t), d:nb(tr("H {high} · L {low}", {high:w.hi + "°", low:w.lo + "°"})) + (w.rain ? " · " + esc(w.rain) : ""),
         cap:esc(w.t) + " · " + nb(tr("H {high} · L {low}", {high:w.hi + "°", low:w.lo + "°"})),
-        sf:esc(tr("It's {temp}° and {cond}, with a high of {high}° and a low of {low}°.", {temp:w.temp, cond:w.t.toLowerCase(), high:w.hi, low:w.lo})), ss:esc(tr("It's {temp}° and {cond}.", {temp:w.temp, cond:w.t.toLowerCase()}))};
+        sf:esc(tr(unk ? "It's {temp}°, with a high of {high}° and a low of {low}°." : noun ? "It's {temp}° with {cond}, a high of {high}° and a low of {low}°." : "It's {temp}° and {cond}, with a high of {high}° and a low of {low}°.", {temp:w.temp, cond:w.t.toLowerCase(), high:w.hi, low:w.lo})), ss:esc(tr(unk ? "It's {temp}°." : noun ? "It's {temp}° with {cond}." : "It's {temp}° and {cond}.", {temp:w.temp, cond:w.t.toLowerCase()}))};
     }
     if (x.events){
       const e = x.events, nx = e.next;

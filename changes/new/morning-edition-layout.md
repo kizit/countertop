@@ -1,0 +1,1 @@
+- **Morning Edition layout.** A new premade layout, a typeset household gazette: date, time and next event across the top, then the schedule, dinner and weather, with the hours ahead, forecast and grocery list below. It comes with a Morning Edition theme that follows the Editorial tile styles.

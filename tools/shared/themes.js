@@ -57,6 +57,8 @@ const THEMELIB = (function(){
       fontBody:"Space Grotesk", fontDisplay:"JetBrains Mono", surface:"Outline", shape:"Square", fxPick:["stars"]}),
     T("newspaper", "Newspaper", "Editorial serif type on warm paper, with fine rules", {mode:"Light", bg:"Texture", texture:"Paper", bgColor:"#ece5d6", accent:"#a8231b", textColor:"#221e18",
       fontBody:"Fraunces", fontDisplay:"DM Serif Display", surface:"Outline", shape:"Square", fx:"Off", icons:"Line"}),
+    T("morning-edition", "Morning Edition", "Newspaper paper and type that follow the Editorial tile styles", {mode:"Light", bg:"Texture", texture:"Paper", bgColor:"#ece5d6", accent:"#a8231b", textColor:"#221e18",
+      fontBody:"Fraunces", fontDisplay:"DM Serif Display", surface:"Outline", shape:"Square", fx:"Off", icons:"Line", tileStyle:"Editorial"}, "morning"),
     T("mid-century", "Mid-century", "Walnut and amber, soft corners, vintage type", {mode:"Light", bg:"Color", bgColor:"#c79d72", tiles:"See-through", opacity:78, accent:"#a63f22", textColor:"#2b2019",
       fontBody:"Nunito", fontDisplay:"Fraunces", surface:"Soft", shape:"Soft", fx:"Off"}),
     T("japandi", "Japandi", "Natural linen, no boxes, plenty of quiet space", {mode:"Light", bg:"Texture", texture:"Linen", bgColor:"#e9e2d4", tiles:"Clear", accent:"#52613f", textColor:"#2a2822",

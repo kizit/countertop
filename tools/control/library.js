@@ -246,6 +246,7 @@ function libPack(p, look, name, desc){
       for (const k in t.settings || {}){
         const d = S[k];
         if (k === "design"){ s.design = t.settings.design; continue; }
+        if (k === "takeover"){ if (t.settings.takeover === true && (DEFS[t.type] || {}).takeover) s.takeover = true; continue; }      // the "take over the box" switch is on every tile that can, not in its own settings
         if (!d || k[0] === "@") continue;          // a control tile's devices are this home's own
         if (d.type === "secret") continue;       // an API key is kept by the server; never in a layout
         if (d.type === "source"){ flags.add("src"); continue; }
@@ -381,6 +382,7 @@ function libRead(j){
       for (const k in (t.settings && typeof t.settings === "object" ? t.settings : {})){
         const d = S[k], v = t.settings[k];
         if (k === "design"){ const c = libDesign(v); if (c) s.design = c; continue; }
+        if (k === "takeover"){ if (v === true && def.takeover) s.takeover = true; continue; }
         if (!d || d.share === false) continue;
         const c = libClean(d, v); if (c === undefined) continue;
         s[k] = c; if (d.type === "code" && c) code = true;

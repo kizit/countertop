@@ -12,6 +12,7 @@ Tile("clock", {
     seconds:{type:"bool", label:"Show seconds", default:false},
     date:{part:"date", type:"bool", label:"Show the date", default:true},
     greeting:{part:"greet", type:"bool", label:"Greeting (\"Lunch time? 🥪\")", default:true},
+    holiday:{part:"holiday", type:"bool", label:"Holiday and season symbol", default:true, help:"The small symbol beside the date for the season or a holiday. Off: none."},
     countdowns:{part:"count", type:"bool", label:"Countdown to the next holidays", default:true},
     extra:{type:"list", share:false, label:"Your own countdowns", help:"One per line: Label, YYYY-MM-DD", default:[]}
   },
@@ -154,7 +155,7 @@ Tile("clock", {
   extras(d){
     const s = this.s, sea = season(d), bits = [];
     if (s.greeting) bits.push(esc(hello(d)));
-    if (sea.greet) bits.push('<b data-part="holiday">' + esc(sea.greet) + '</b>');
+    if (sea.greet && s.holiday !== false) bits.push('<b data-part="holiday">' + esc(sea.greet) + '</b>');
     if (STATE.bday.length) bits.push('<b data-part="bday">🎂 ' + STATE.bday.map(e => esc(e.summary)).join(", ") + '</b>');
     return {date:s.date !== false ? d.toLocaleDateString([], {weekday:"long", month:"long", day:"numeric", year:"numeric"}).replace(/^([^,]+),\s*/, "$1 · ") : "", more:bits.join("  ·  "), count:this.countdowns(d)};
   },
@@ -230,7 +231,7 @@ Tile("clock", {
     const bits = [];
     if (s.date !== false) bits.push('<span data-part="date">' + esc(fmtLongDate(d)) + '</span>');
     if (s.greeting) bits.push('<span data-part="greet">' + esc(hello(d)) + '</span>');
-    if (sea.greet) bits.push('<b data-part="holiday">' + esc(sea.greet) + '</b>');
+    if (sea.greet && s.holiday !== false) bits.push('<b data-part="holiday">' + esc(sea.greet) + '</b>');
     if (STATE.bday.length) bits.push('<b data-part="bday">🎂 ' + STATE.bday.map(e => esc(e.summary)).join(", ") + '</b>');
     const html = bits.join("  ·  ");      // the date, greeting, holiday and birthdays each have their own switch (or none)
     const de = el.querySelector(".d"); if (de.innerHTML !== html) de.innerHTML = html;

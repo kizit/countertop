@@ -1,0 +1,1 @@
+- **Clock holiday symbol switch.** The clock has a new switch, "Holiday and season symbol", to turn off the small seasonal or holiday symbol beside the date. The new layouts turn it off.

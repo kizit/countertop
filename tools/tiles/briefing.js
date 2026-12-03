@@ -65,7 +65,7 @@ Tile("briefing", {
     const j = STATE.wx;
     if (s.weather !== false && j && j.current && j.daily){
       const c = j.current, d = j.daily, w = wx(c.weather_code, c.is_day === 0);
-      out.weather = {code:c.weather_code, temp:Math.round(c.temperature_2m), g:w.g, t:w.t, hi:Math.round(d.temperature_2m_max[0]), lo:Math.round(d.temperature_2m_min[0]), rain:STATE.rain || ""};
+      out.weather = {code:c.weather_code, temp:Math.round(c.temperature_2m), g:w.g, t:w.t, hi:Math.round(d.temperature_2m_max[0]), lo:Math.round(d.temperature_2m_min[0]), rain:String(STATE.rain || "").replace(/<[^>]+>/g, "")};
     }
     if (s.events !== false){
       const t = now.getTime(), all = calEvents(s.cals).filter(e => { const d = evDate(e); return !isNaN(d) && dayKey(d) === dayKey(now); });

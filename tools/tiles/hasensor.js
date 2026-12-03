@@ -117,5 +117,14 @@ Tile("hasensor", {
       (d.error ? '<div class="msg">' + esc(d.error) + '</div>' : "") +
       (this._msg && this._msg.until > now ? '<div class="msg' + (this._msg.ask ? " ask" : "") + '">' + esc(this._msg.text) + '</div>' : "");
     HA.bind(el, this);
+    this.fitReading(el);
+  },
+  // a small box: the big reading steps down (then the icon goes) until it and its name fit without touching, instead of being cut across
+  fitReading(el){
+    const bv = el.querySelector(":scope > .bv"), v = bv && bv.querySelector(".v"); if (!v || el.classList.contains("hs")) return;
+    v.style.fontSize = ""; for (const k of bv.children) k.style.flexShrink = "0"; const ic = bv.querySelector(".ic"); if (ic) ic.style.display = "";
+    let u = parseFloat(getComputedStyle(v).fontSize);
+    for (let i = 0; i < 12 && bv.scrollHeight > bv.clientHeight + 1 && u > 28; i++){ u = Math.round(u * .9); v.style.fontSize = u + "px"; }
+    if (ic && bv.scrollHeight > bv.clientHeight + 1) ic.style.display = "none";
   }
 });

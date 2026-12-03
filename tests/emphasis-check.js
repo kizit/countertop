@@ -64,7 +64,7 @@ async function main() {
     const failures = [];
     const note = (cond, msg) => { if (!cond) failures.push(msg); };
 
-    for (const theme of THEMES) for (const [shape, size] of Object.entries(SHAPES)) for (const type of Object.keys(TILES)) {
+    for (const theme of (process.env.THEMES_ONLY ? process.env.THEMES_ONLY.split(",") : THEMES)) for (const [shape, size] of Object.entries(SHAPES)) for (const type of (process.env.TILES_ONLY ? process.env.TILES_ONLY.split(",") : Object.keys(TILES))) {
       const tag = type + " " + theme + " " + shape;
       await page.goto(srv.base + "/dash/content?preview=1&solo=" + type + size + (theme === "dark" ? "" : "&theme=builtin-" + theme) + "&still=1", { waitUntil: "load" });
       await until(() => page.evaluate(() => typeof MODULES === "object" && Object.keys(MODULES).length && document.querySelector("[data-type]:not(.tc)")?.clientWidth), tag, 10000);
@@ -94,7 +94,7 @@ async function main() {
         const info = await page.evaluate(([root]) => {
           const c = document.querySelector(root), v = c.querySelector(".v-radar"), host = v || c;
           const r = c.getBoundingClientRect();
-          return { em: host.classList.contains("em"), over: c.scrollHeight > c.clientHeight + 1 || c.scrollWidth > c.clientWidth + 1, anim: [...c.querySelectorAll("*")].filter(e => getComputedStyle(e).animationName !== "none").length, text: c.textContent };
+          return { em: host.classList.contains("em"), over: c.scrollHeight > c.clientHeight + 1 || c.scrollWidth > c.clientWidth + 1, anim: [...c.querySelectorAll("*")].filter(e => getComputedStyle(e).animationName !== "none").length, text: c.textContent, lc: (c.querySelector(".lx") || {style:{getPropertyValue:()=>""}}).style.getPropertyValue("--lc") + "/" + (c.querySelector(".lx") ? getComputedStyle(c.querySelector(".lr")).columnCount : ""), cut: [...c.querySelectorAll(".gi:not([hidden]) > span:not(.rm)")].filter(t => t.scrollWidth > t.clientWidth + 1).map(t => t.textContent + " " + t.scrollWidth + ">" + t.clientWidth) };
         }, [TILES[type].root]);
         return info;
       };
@@ -105,6 +105,8 @@ async function main() {
       let r = await draw(calm); note(!r.em, tag + ": calm has no emphasis"); const calmOver = r.over; await shoot("calm");
       for (const st of hot) {
         r = await draw(st); note(r.em, tag + " " + st + ": emphasized"); note(calmOver || !r.over, tag + " " + st + ": the emphasis does not make the tile overflow"); note(r.anim === 0, tag + " " + st + ": nothing moves with reduced motion");
+        if (type === "list") note(r.cut.length === 0, tag + " " + st + ": item cut short (cols " + r.lc + "): " + r.cut.join("; "));
+        if (type === "list") note(r.cut.length === 0, tag + " " + st + ": item cut short (cols " + r.lc + "): " + r.cut.join("; "));
         if (type === "team") { note(/Comets/.test(r.text), tag + " " + st + ": keeps the opponent"); note(!/…/.test(r.text), tag + " " + st + ": no ellipsis in the text"); }
         await page.evaluate(() => window.scrollTo(0, 0));
         const shot = "data:image/png;base64," + (await page.screenshot()).toString("base64");

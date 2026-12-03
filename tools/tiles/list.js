@@ -197,6 +197,8 @@ Tile("list", {
     if (gl && el.clientWidth < 600){
       el.classList.add("narrow");
       if (el.scrollHeight > el.clientHeight + 2) el.classList.add("two");
+      // two columns that would cut item names short are no help: stay in one column and use smaller text instead
+      if (el.classList.contains("two") && [...gl.querySelectorAll(".gi > span:not(.rm)")].some(t => t.scrollWidth > t.clientWidth + 1)) el.classList.remove("two");
       if (el.scrollHeight > el.clientHeight + 2) el.classList.add("small");
     } else el.classList.remove("narrow");
     // show only the extras that fit; the list always wins
@@ -279,6 +281,8 @@ Tile("list", {
         if (y + h > H){ col++; y = 0; if (col > c) break; }
         y += h; n++;
       }
+      // more columns never cut an item's words short: a candidate whose columns are too narrow for the longest word is no candidate
+      if (c > 1 && rows.some(r => { const t = r.querySelector(":scope > span:not(.rm)"); return t && t.scrollWidth > t.clientWidth + 1; })) return -1;
       return n;
     };
     let pick = held && el._lxHeld ? el._lxHeld : null;

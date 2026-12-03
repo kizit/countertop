@@ -70,6 +70,11 @@ async function main() {
     }
     assert.equal(await page.locator(".slot .stkpill, .slot .stkmore, .slot .stknav, .slot .stklist, .slot .stkname-b").count(), 0, "no pills, buttons or menus inside boxes");
     assert.equal(await page.locator(".slot.single .stkstrip").count(), 0);
+    // the position dots sit at the top right by default, and along the bottom edge when the setting says Bottom
+    const pos = () => page.evaluate(() => { const d = document.querySelector('.slot[data-slot="usual"]'), r = d.querySelector(".stkstrip").getBoundingClientRect(), b = d.getBoundingClientRect(); return { top: r.top - b.top < 4, right: b.right - r.right < 4, bottom: b.bottom - r.bottom < 4 }; });
+    let dp = await pos(); assert.ok(dp.top && dp.right && !dp.bottom, "dots default to the top right " + JSON.stringify(dp));
+    await page.evaluate(() => { document.documentElement.dataset.stackdots = "bottom"; }); dp = await pos(); assert.ok(dp.bottom && !dp.top, "Bottom puts the dots along the bottom edge " + JSON.stringify(dp));
+    await page.evaluate(() => { document.documentElement.dataset.stackdots = "top"; });
     assert.deepEqual((await info("usual")).dots, ["on", "", ""]);
     const cw = await page.evaluate(() => getComputedStyle(document.querySelector('.slot[data-slot="usual"] .stkchoose')).width); assert.equal(cw, "1px", "the Choose tile button is not drawn until the strip has focus " + cw);
     console.log("✓ the dots are one 132 x 44 px target and nothing else shows at rest");

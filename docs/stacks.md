@@ -30,7 +30,7 @@ Unchanged, except one optional setting: a tile flagged *only show when active or
 
 ## Moving around a box by hand
 
-A box with several tiles shows only its position dots along the bottom edge. The dots are one touch target, about 132 by 44 px, and have nothing to do with the tiles themselves, so a tile keeps all its own touches.
+A box with several tiles shows only its position dots at the top right of the box by default, or along the bottom edge when Screen → Stack dots in Controls says Bottom. The dots are one touch target, about 132 by 44 px, and have nothing to do with the tiles themselves, so a tile keeps all its own touches.
 
 - **Tap** the dots to show the next tile. After the last one it wraps to the first.
 - **Press and hold** the dots for about half a second to open the tile selector, a sheet in the middle of the screen. Letting go of a long press does not also change tile.

@@ -64,7 +64,7 @@ Tile("hasensor", {
     .m-hasensor.hs .bv.hero{align-items:stretch;justify-content:flex-start;text-align:left;gap:.2em}
     .m-hasensor.hs .hn{flex:none;display:flex;align-items:center;gap:.5em;font-size:max(15px,1.05em);color:var(--dim);overflow-wrap:break-word;min-width:0}
     .m-hasensor.hs .hn .ic{font-size:1.3em}
-    .m-hasensor.hs .hv{flex:1 1 0;min-height:40px;display:flex;align-items:center;justify-content:flex-start}
+    .m-hasensor.hs .hv{flex:1 1 0;min-height:calc(var(--sv,72px) * 1.04);display:flex;align-items:center;justify-content:flex-start}
     .m-hasensor.hs .hv .v{font-size:var(--sv,72px);font-weight:300;line-height:1.02;max-width:100%;overflow:visible;text-overflow:clip;overflow-wrap:normal;white-space:normal}
     .m-hasensor.hs .hv .v.long{font-size:var(--sv,72px)}
     .m-hasensor.hs .hv .v .u{font-size:.42em;font-weight:400;margin-left:.15em;color:var(--dim)}
@@ -72,6 +72,20 @@ Tile("hasensor", {
     .m-hasensor.hs .hs2{flex:none;font-size:max(15px,.9em);color:var(--dim)}
     .m-hasensor.hs .modes,.m-hasensor.hs .ctl{justify-content:flex-start}
     .m-hasensor.hs .hc{flex:none}
+    /* a box too small for the reading and its controls together: the reading shrinks first; only then does a Controls / Reading button swap one for the other */
+    .m-hasensor.hs .hcb{display:none;flex:none;margin-left:auto}
+    .m-hasensor.hs.hcm .hcb{display:block}
+    .m-hasensor.hs .hcb button{font:inherit;font-size:max(15px,.9em);min-height:34px;padding:4px 14px;border-radius:999px;border:0;background:rgba(255,255,255,.14);color:var(--fg);cursor:pointer}
+    html.light .m-hasensor.hs .hcb button{background:rgba(0,0,0,.1)}
+    .m-hasensor.hs.hcm:not(.hco) .hc{display:none}
+    .m-hasensor.hs.hcm.hco .hv,.m-hasensor.hs.hcm.hco .hs2{display:none}
+    .m-hasensor.hs.hcm.hco .bv.hero{flex:none}
+    .m-hasensor.hs.hcm .hc .ctl{gap:6px;padding:4px 0 2px}
+    .m-hasensor.hs.hcm .hc .ctl .step button{width:38px;height:38px;font-size:22px}
+    .m-hasensor.hs.hcm .hc .ctl .step b{min-width:3.2em;font-size:22px}
+    .m-hasensor.hs.hcm .hc .ctl .cbtn{padding:6px 14px}
+    .m-hasensor.hs.hcm .hc .modes{padding:0}
+    .m-hasensor.hs.hcm .hc .modes .chip{padding:5px 14px}
     .m-hasensor.hs .bv.hero{flex:1 1 0;min-height:auto}
     /* a wide box puts the controls beside the reading instead of under it, so the reading keeps the height */
     .m-hasensor.hs.ad-wide{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:minmax(0,1fr) auto auto;column-gap:1.4em;align-items:center}
@@ -134,13 +148,16 @@ Tile("hasensor", {
     const tapId = tgt && !HA.held(tgt, s) && HA.TAP[tgt.domain] ? tgt.id : (taps && !HA.held(o, s) && HA.TAP[o.domain] ? o.id : null);
     const hero = styleOf(this) === "Hero reading", label = esc(nm[o0.id] || this.it.name || o.name);
     el.classList.toggle("hs", hero);
+    const open = !!(this._hcOpen || (this._msg && this._msg.ask && this._msg.until > now));      // the compact view's controls: opened by the button, and always while a second tap is pending
+    el.classList.toggle("hco", hero && open);
+    if (hero && !el._hcBound){ el._hcBound = true; el.addEventListener("click", e => { if (e.target.closest("[data-hcb]")){ this._hcOpen = !this._hcOpen; render(this.id); } }); }
     const num = hero && /^(-?[\d.,]+)\s*(\S.*)?$/.exec(v), vh = num && num[2] ? '<span>' + esc(num[1]) + '</span><span class="u">' + esc(num[2]) + '</span>' : esc(v);
     el.innerHTML = (hero
-      ? '<div class="bv hero' + (tone ? " " + tone : "") + '"><div class="hn">' + (s.icon !== false ? '<span class="ic">' + HA.icon(o) + '</span>' : "") + '<span>' + label + '</span></div>' +
+      ? '<div class="bv hero' + (tone ? " " + tone : "") + '"><div class="hn">' + (s.icon !== false ? '<span class="ic">' + HA.icon(o) + '</span>' : "") + '<span class="hl">' + label + '</span>' + (modes || ctl ? '<span class="hcb"><button type="button" data-hcb>' + esc(tr(open ? "Reading" : "Controls")) + '</button></span>' : "") + '</div>' +
         '<div class="hv"><div data-keep class="v">' + vh + '</div></div>' + (ago ? '<div class="hs2">' + esc(ago) + '</div>' : "") + '</div>'
       : '<div class="bv' + (tone ? " " + tone : "") + '">' + (s.icon !== false ? '<div class="ic">' + HA.icon(o) + '</div>' : "") + '<div data-keep class="v' + (v.length > 9 ? " long" : "") + '">' + esc(v) + '</div>' +
       '<div class="n">' + label + (ago ? '<small>' + esc(ago) + '</small>' : "") + '</div></div>') +
-      (hero && (modes || ctl) ? '<div class="hc">' : "") +
+      (hero && (modes || ctl) ? '<div' + (open ? ' data-keep' : '') + ' class="hc">' : "") +
       (modes ? '<div class="modes">' + modes + '</div>' : "") +
       (ctl ? '<div class="ctl"' + (tapId ? ' data-ha="' + esc(tapId) + '"' : "") + '>' + ctl + '</div>' : "") +
       (hero && (modes || ctl) ? '</div>' : "") +
@@ -155,7 +172,7 @@ Tile("hasensor", {
     if (el._hrObs){ el._hrObs.disconnect(); el._hrObs = null; }
   },
   heroStart(el){
-    const run = () => { el._hrRaf = 0; if (!el.isConnected){ this.heroStop(el); return; } this.heroFit(el); };
+    const run = () => { el._hrRaf = 0; if (!el.isConnected){ this.heroStop(el); return; } this.heroFit(el); if (typeof cardFit === "function" && el.classList.contains("card") && !el.hidden) cardFit(el); };      // the dashboard's own fit then looks at what this one left
     run();
     const sched = () => { if (!el.isConnected){ this.heroStop(el); return; } if (!el._hrRaf && typeof requestAnimationFrame === "function") el._hrRaf = requestAnimationFrame(run); };
     sched();
@@ -163,13 +180,25 @@ Tile("hasensor", {
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(sched);
   },
   heroFit(el){
-    const hv = el.querySelector(".hv"), v = hv && hv.querySelector(".v"); if (!v || !hv.clientHeight || !hv.clientWidth) return;
-    const W = hv.clientWidth, H = hv.clientHeight;
-    const ok = px => { v.style.setProperty("--sv", px + "px"); return v.scrollWidth <= W + 1 && v.offsetHeight <= H + 1; };
-    let lo = 24, hi = Math.max(lo, Math.min(H * .95, 420));
-    if (ok(hi)) return;
-    if (!ok(lo)) return;
-    for (let i = 0; i < 9; i++){ const mid = (lo + hi) / 2; if (ok(mid)) lo = mid; else hi = mid; }
-    v.style.setProperty("--sv", Math.floor(lo) + "px");
+    const hv = el.querySelector(".hv"), v = hv && hv.querySelector(".v"); if (!v) return;
+    el.classList.remove("hcm"); v.style.removeProperty("--sv");
+    if (!hv.clientHeight || !hv.clientWidth) return;
+    const W = hv.clientWidth, H = hv.clientHeight, has = !!el.querySelector(".hc");
+    // the reading, its name and its controls all have to fit: the reading is the one that gives
+    const ok = px => { v.style.setProperty("--sv", px + "px"); return v.scrollWidth <= W + 1 && el.scrollHeight <= el.clientHeight + 1 && el.scrollWidth <= el.clientWidth + 1; };
+    const best = hi0 => {
+      let lo = 24, hi = Math.max(lo, hi0);
+      if (ok(hi)) return hi;
+      if (!ok(lo)) return 0;
+      for (let i = 0; i < 9; i++){ const mid = (lo + hi) / 2; if (ok(mid)) lo = mid; else hi = mid; }
+      return Math.floor(lo);
+    };
+    let s = best(Math.min(H * .95, 420));
+    if (!s && has){      // not even a small reading fits with the controls: a Controls button swaps one for the other
+      el.classList.add("hcm");
+      s = best(Math.min(H * .95, 420));
+    }
+    v.style.setProperty("--sv", (s || 24) + "px");
   }
+
 });

@@ -101,6 +101,24 @@ async function main() {
       const b = document.querySelector("[data-type=hasensor]:not(.tc) [data-act=inc]"); if (b) b.click(); await new Promise(r => setTimeout(r, 100)); return calls; })()`);
     assert.deepEqual([sc[0].entity, sc[0].action, sc[0].data.temperature], ["climate.living_room", "set_temperature", 70.5], "Hero reading's + sends the same call");
 
+    // a thermostat's controls are never lost: the reading shrinks first (tall box), and a box that truly cannot hold both gets a Controls button that swaps one for the other
+    for (const [size, compact] of [["&w=8&h=24", false], ["&w=6&h=6", true]]) {
+      await open("hasensor", size, "", true);
+      const r = await page.evaluate(`(async () => { ${lib}
+        const calls = []; m.act = (op, a) => { calls.push(a); return Promise.resolve({ state: null }); };
+        fit("Editorial"); setup("mix", "Follow theme", false); m.s.entity = "binary_sensor.back_door"; m.s.control = "climate.living_room"; render(m.id); await new Promise(r => setTimeout(r, 300));
+        const c = document.querySelector("[data-type=hasensor]:not(.tc)"), q = s => c.querySelector(s), shown = s => { const e = q(s); return !!(e && e.offsetParent && e.getBoundingClientRect().height > 0); };
+        const out = { compact: c.classList.contains("hcm"), btn: shown("[data-hcb]"), incBefore: shown("[data-act=inc]"), readingBefore: shown(".hv .v") };
+        if (out.btn){ q("[data-hcb]").click(); await new Promise(r => setTimeout(r, 300)); }
+        out.btnText = q("[data-hcb]") && q("[data-hcb]").textContent; out.incAfter = shown("[data-act=inc]"); out.readingAfter = shown(".hv .v"); const b = q("[data-act=inc]"); if (b && b.offsetParent) b.click(); await new Promise(r => setTimeout(r, 100));
+        out.over = c.scrollHeight > c.clientHeight + 1 || c.scrollWidth > c.clientWidth + 1; out.calls = calls; return out; })()`);
+      assert.equal(r.compact, compact, size + ": compact view only when the box cannot hold both");
+      assert.equal(r.over, false, size + ": no overflow");
+      if (compact) { assert.equal(r.btn, true); assert.equal(r.incBefore, false); assert.equal(r.readingBefore, true); assert.equal(r.incAfter, true, "the button reveals the controls"); assert.equal(r.readingAfter, false); }
+      else { assert.equal(r.btn, false); assert.equal(r.incBefore, true, size + ": controls and reading together"); assert.equal(r.readingBefore, true); }
+      assert.equal(r.calls.length, 1, size); assert.deepEqual([r.calls[0].entity, r.calls[0].action], ["climate.living_room", "set_temperature"], size + ": + sends the same call");
+    }
+
     // the second-tap prompt stays on screen in small and wide boxes, in both tiles and both styles (the lock's two taps in Hero reading too)
     for (const [type, size] of [["hasensor", "&w=6&h=6"], ["hasensor", "&w=24&h=8"], ["ha", "&w=8&h=10"], ["ha", "&w=24&h=8"]]) for (const style of [type === "ha" ? "Whole rows" : "Hero reading"]) {
       await open(type, size, "", true);

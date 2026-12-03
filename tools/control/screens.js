@@ -113,7 +113,7 @@ const STARTERS = {
   },
   morning: {
     name:"Morning Edition", sub:"A typeset household gazette: the date, the time and what is next across the top, then the schedule, dinner and weather, with the hours ahead, the forecast and the grocery list below.",
-    boxes:[mastBox("date",0,0,16,9), mastBox("clock",16,0,16,9,{greeting:false,countdowns:false,holiday:false}), mastBox("nextevent",32,0,16,9),
+    boxes:[mastBox("date",0,0,16,9), mastBox("clock",16,0,16,9,{greeting:false,countdowns:false,holiday:false,size:85}), mastBox("nextevent",32,0,16,9),
       starterBox("agenda",0,9,16,14,{}, [], "", {edge:"rule-bottom", pad:"roomy"}), starterBox("dinner",16,9,20,14,{}, [], "", {edge:"rule-left", pad:"roomy"}),
       starterBox("weather",36,9,12,14,{}, [], "", {edge:"rule-left", pad:"roomy"}),
       starterBox("nexthours",0,23,20,9,{}, [], "", {edge:"none"}), starterBox("forecast",20,23,16,9,{days:4}, [], "", {edge:"rule-left"}), starterBox("list",36,23,12,9,{style:"Quiet"}, [], "", {edge:"rule-left"})]

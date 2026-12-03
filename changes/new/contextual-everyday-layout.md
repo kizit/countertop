@@ -1,0 +1,1 @@
+- **Contextual Everyday layout.** A new premade layout for a calmer, more purposeful sky dashboard: the next event, rain and match day take their box over only when they matter, a briefing in the morning, dinner in the evening and the sun and moon the rest of the day, with the agenda and the forecast given the room. The original Everyday is unchanged.

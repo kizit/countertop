@@ -43,6 +43,14 @@ function starterBox(type, x, y, w, h, settings = {}, rotate = [], name = "", app
 }
 // a masthead box: no card, a thick rule across the top
 const mastBox = (type, x, y, w, h, settings = {}) => starterBox(type, x, y, w, h, settings, [], "", {edge:"rule-thick"});
+// a context box: several tiles in one box that rests on one of them (index "primary", or null for empty) and changes only when something matters
+// (tools/dash/stack.js). tiles are [type, settings] pairs; win is [[tile index, "HH:MM", "HH:MM"]]; a tile with "takeover" in its settings takes the box over
+const ctxBox = (x, y, w, h, tiles, primary, win = [], appearance = null) => {
+  const b = {type:tiles[0][0], x, y, w, h, tiles:tiles.map(([type, settings]) => ({type, settings:settings || {}})), mode:"ctx", primary};
+  if (win.length) b.win = win.map(([t, from, to]) => ({t, from, to}));
+  if (appearance) b.appearance = Object.assign({surface:"clear"}, appearance);
+  return b;
+};
 const fullBox = (type, settings, name) => [starterBox(type, 0, 0, 48, 32, settings, [], name)];
 const STARTERS = {
   everyday: {
@@ -57,6 +65,15 @@ const STARTERS = {
       starterBox("nextevent",34,0,14,7,{}, [], "", {surface:"solid", edge:"outline"}), starterBox("agenda",34,7,14,17,{style:"Day periods"}),
       starterBox("week",0,16,34,8,{style:"Today wash"}, [], "", {surface:"clear", edge:"hairline"}),
       starterBox("list",0,24,14,8), starterBox("dinner",14,24,18,8), starterBox("sunmoon",32,24,16,8)]
+  },
+  contextualeveryday: {
+    name:"Contextual Everyday", sub:"A calmer sky dashboard that changes through the day: the next event, rain and match day take their box over only when they matter, a briefing, dinner and the sun and moon take turns by the clock, and the agenda and forecast get the room.",
+    look:{bg:"Sky", accent:"#7cb7ff"},
+    boxes:[starterBox("clock",0,0,12,8,{greeting:false,countdowns:false,size:80}, [], "", {edge:"none"}), starterBox("weather",0,8,12,8,{}, [], "", {edge:"none"}), starterBox("list",0,16,12,16),
+      ctxBox(12,0,22,8, [["nextevent", {takeover:true}], ["team", {takeover:true}], ["countdown"]], 0, [], {surface:"solid", edge:"outline"}),
+      ctxBox(12,8,22,24, [["agenda", {style:"Day periods"}], ["week", {style:"Today wash"}]], 0),
+      ctxBox(34,0,14,16, [["radar", {takeover:true}], ["forecast", {days:7}], ["nexthours"]], 1),
+      ctxBox(34,16,14,16, [["briefing"], ["dinner"], ["sunmoon"]], 2, [[0, "05:00", "11:00"], [1, "15:00", "21:00"]])]
   },
   atmospheric: {
     name:"Atmospheric", sub:"A serif clock over the changing sky, with meal ideas and moon phases.",

@@ -4,7 +4,7 @@
 // Run with: node tests/starter-layouts-check.js
 const assert = require("node:assert/strict");
 const { until, makeDataDir, startServer, runSuite } = require("./pw-helper");
-const WANT = { everydayrefined: { landscapeOnly: true, families: ["Standard"], boxes: 10, explicit: { nexthours: "Hybrid", agenda: "Day periods", week: "Today wash" } },  morning: { theme: "builtin-morning-edition", family: "Editorial", boxes: 9 }, instrument: { theme: "builtin-instrument", family: "Instrument", boxes: 10 } };
+const WANT = { contextualeveryday: { ctx: 4, wins: 2, takes: ["nextevent", "radar", "team"], landscapeOnly: true, families: ["Standard"], boxes: 7, explicit: { agenda: "Day periods", week: "Today wash" } }, everydayrefined: { landscapeOnly: true, families: ["Standard"], boxes: 10, explicit: { nexthours: "Hybrid", agenda: "Day periods", week: "Today wash" } },  morning: { theme: "builtin-morning-edition", family: "Editorial", boxes: 9 }, instrument: { theme: "builtin-instrument", family: "Instrument", boxes: 10 } };
 
 (async () => {
   await runSuite("starter-layouts-check", async ({ openContext, watchErrors, onCleanup }) => {
@@ -17,9 +17,9 @@ const WANT = { everydayrefined: { landscapeOnly: true, families: ["Standard"], b
         await ctl.goto(srv.base + "/control");
         await until(() => ctl.evaluate(() => typeof installStarter === "function" && !!mods.tiles && typeof LIB !== "undefined"), "Controls");
         if (w === 1920) {
-          const info = await ctl.evaluate(k => ({ theme: STARTERS[k].theme, tileStyle: STARTERS[k].look && STARTERS[k].look.tileStyle, boxes: STARTERS[k].boxes.map(b => ({ type: b.type, style: (b.settings || {}).style || null })) }), key);
+          const info = await ctl.evaluate(k => ({ theme: STARTERS[k].theme, tileStyle: STARTERS[k].look && STARTERS[k].look.tileStyle, boxes: STARTERS[k].boxes.flatMap(b => (b.tiles || [b]).map(t => ({ type: t.type, style: (t.settings || {}).style || null }))) }), key);
           if (W.theme) { assert.equal(info.theme, W.theme); assert.equal(info.tileStyle, W.family); }
-          assert.equal(info.boxes.length, W.boxes);
+          assert.equal(await ctl.evaluate(k => STARTERS[k].boxes.length, key), W.boxes);
           // only the styles a starter names itself are explicit; every other tile follows the theme's tile style
           const explicit = Object.fromEntries(info.boxes.filter(b => b.style).map(b => [b.type, b.style]));
           assert.deepEqual(explicit, W.explicit || {}, key + ": explicit tile styles");
@@ -27,6 +27,11 @@ const WANT = { everydayrefined: { landscapeOnly: true, families: ["Standard"], b
         }
         await ctl.evaluate(k => { installStarter(k, true, true); save(true); }, key);
         await ctl.waitForTimeout(2500);
+        if (W.ctx) {      // the context boxes arrive as context boxes, resting on the tile named, with their windows on the right tiles
+          const st = await ctl.evaluate(() => { const m = gpAll().find(p => p.id === "main").slots.filter(s => s.mode === "ctx"); return { n: m.length, wins: m.reduce((a, s) => a + (s.win || []).length, 0), ok: m.every(s => s.primary === null || s.primary === s.mod || (s.more || []).includes(s.primary)), takes: [...new Set(tileList().filter(t => t.settings && t.settings.takeover).map(t => t.type))].sort() }; });
+          assert.equal(st.n, W.ctx, key + ": context boxes"); assert.equal(st.wins, W.wins, key + ": time windows"); assert.ok(st.ok, key + ": every primary is a tile of its box");
+          assert.deepEqual(st.takes, W.takes, key + ": takeover tiles");
+        }
         for (const fam of W.families || ["Editorial", "Standard", "Instrument"]) {
           const p = await ctx.newPage(); watchErrors(p, errs, { prefix: "dash" });
           await p.goto(srv.base + "/dash/content?still=1");

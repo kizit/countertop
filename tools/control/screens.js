@@ -83,6 +83,13 @@ const STARTERS = {
       starterBox("weather",36,9,12,14,{}, [], "", {edge:"rule-left", pad:"roomy"}),
       starterBox("nexthours",0,23,20,9,{}, [], "", {edge:"none"}), starterBox("forecast",20,23,16,9,{days:4}, [], "", {edge:"rule-left"}), starterBox("list",36,23,12,9,{}, [], "", {edge:"rule-left"})]
   },
+  instrument: {
+    name:"Instrument", sub:"A dark, data-led panel: a dot-matrix clock, a ring for the next event, a temperature gauge, range-bar forecast, the hours ahead, the sun's arc and a timeline of the day.",
+    boxes:[starterBox("clock",0,0,16,7,{greeting:false,countdowns:false}), starterBox("nextevent",16,0,16,7), starterBox("forecast",32,0,16,16,{days:7}),
+      starterBox("weather",0,7,9,9), starterBox("nexthours",9,7,23,9),
+      starterBox("date",0,16,8,8), starterBox("sunmoon",8,16,12,8), starterBox("list",20,16,12,16), starterBox("agenda",32,16,16,16),
+      starterBox("dinner",0,24,20,8)]
+  },
   // full-screen pages: one tile across the whole screen. "pageName" is the name the new page gets, "back" its return-to-Main time.
   monthpage:{full:true, name:"Month calendar", pageName:"Month", back:60, sub:"The whole month, with your events and the weather.", boxes:fullBox("month")},
   hourspage:{full:true, name:"Next hours", pageName:"Hours", back:60, sub:"A big chart of the temperature and rain for the hours ahead.", boxes:fullBox("nexthours")},

@@ -27,10 +27,10 @@ const countdown = { choices: [FOLLOW, "Number", "Ring"], default: FOLLOW, fam: {
 const tip = { choices: [FOLLOW, "Text"], default: FOLLOW };
 const clock = { choices: ["Classic", "Bold", "Serif"], default: "Classic" };
 
-t("the families are Standard, Editorial and Instrument, and every theme is Standard except Morning Edition, which recommends Editorial", () => {
+t("the families are Standard, Editorial and Instrument, and every theme is Standard except Morning Edition (Editorial) and Instrument (Instrument)", () => {
   assert.equal(JSON.stringify(F.FAMILIES), JSON.stringify(["Standard", "Editorial", "Instrument"]));
   assert.equal(T.BASE.tileStyle, "Standard");
-  for (const th of T.L) assert.equal(th.values.tileStyle === undefined ? "Standard" : th.values.tileStyle, th.id === "builtin-morning-edition" ? "Editorial" : "Standard", th.id + " keeps its tile style");
+  for (const th of T.L) assert.equal(th.values.tileStyle === undefined ? "Standard" : th.values.tileStyle, ({ "builtin-morning-edition": "Editorial", "builtin-instrument": "Instrument" })[th.id] || "Standard", th.id + " keeps its tile style");
 });
 t("the theme editor's Tile styles row stays hidden until a built-in tile offers Follow theme", () => {
   const offered = fs.readdirSync(path.join(root, "tiles")).some(f => fs.readFileSync(path.join(root, "tiles", f), "utf8").includes(FOLLOW));

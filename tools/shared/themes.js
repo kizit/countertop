@@ -61,7 +61,10 @@ const THEMELIB = (function(){
       fontBody:"Fraunces", fontDisplay:"DM Serif Display", surface:"Outline", shape:"Square", fx:"Off", icons:"Line", tileStyle:"Editorial"}, "morning"),
     T("instrument", "Instrument", "Near-black panels with orange data, and the Instrument tile styles", {mode:"Dark", bg:"Color", bgColor:"#0b0e12", tiles:"Solid", accent:"#ff6a3d", textColor:"#e8ecf1", bigColor:"#ffffff",
       fontBody:"Space Grotesk", fontDisplay:"Space Grotesk", surface:"Classic", shape:"Soft", fx:"Off", icons:"Accent line", tileStyle:"Instrument"}, "instrument"),
-    T("signature", "Countertop Signature", "The changing sky with the Instrument tile styles, for a dashboard that follows the day", {mode:"Dark", bg:"Sky", tiles:"Solid", accent:"#7cb7ff", fx:"Off", icons:"Accent line", tileStyle:"Instrument"}, "signature"),
+    T("signature", "Signature dusk", "Aubergine dusk with a peach accent and the Instrument tile styles", {mode:"Dark", bg:"Gradient", gradient:"Dusk", tiles:"Solid", opacity:60, accent:"#ffb27a", bigColor:"#ffb27a", fx:"Off",
+      fontBody:"Space Grotesk", fontDisplay:"Fraunces", surface:"Classic", shape:"Soft", icons:"Accent line", tileStyle:"Instrument"}, "signature"),
+    T("calm-navy", "Calm navy", "A flat navy with see-through cards, one warm accent and no effects", {mode:"Dark", bg:"Color", bgColor:"#101a38", tiles:"See-through", opacity:42, accent:"#f2a65a", fx:"Off",
+      fontBody:"Outfit", fontDisplay:"Outfit", surface:"Classic", shape:"Rounded", icons:"Accent line"}, ["everydayrefined", "contextualeveryday"]),
     T("mid-century", "Mid-century", "Walnut and amber, soft corners, vintage type", {mode:"Light", bg:"Color", bgColor:"#c79d72", tiles:"See-through", opacity:78, accent:"#a63f22", textColor:"#2b2019",
       fontBody:"Nunito", fontDisplay:"Fraunces", surface:"Soft", shape:"Soft", fx:"Off"}),
     T("japandi", "Japandi", "Natural linen, no boxes, plenty of quiet space", {mode:"Light", bg:"Texture", texture:"Linen", bgColor:"#e9e2d4", tiles:"Clear", accent:"#52613f", textColor:"#2a2822",
@@ -146,5 +149,5 @@ const THEMELIB = (function(){
   for (const t of L) t.classic = CLASSIC.includes(t.id);
   // the themes to list: all but the classic ones, plus any in useIds (on the screen or on the schedule), plus all of them when showAll
   const listed = (useIds, showAll) => L.filter(t => showAll || !t.classic || (useIds || []).includes(t.id));
-  return {L, listed, BASE, LOCAL, FONTS, BODY_FONTS, DISPLAY_FONTS, DENSITY, SHAPES, SURFACES, GRADIENTS, TEXTURES, BG_CHOICES, CATEGORIES, resolve, onAccent, tokens, spacing, background, portable, rgba, get, has: id => !!get(id), forStarter: key => L.find(t => t.starter === key) || null};
+  return {L, listed, BASE, LOCAL, FONTS, BODY_FONTS, DISPLAY_FONTS, DENSITY, SHAPES, SURFACES, GRADIENTS, TEXTURES, BG_CHOICES, CATEGORIES, resolve, onAccent, tokens, spacing, background, portable, rgba, get, has: id => !!get(id), forStarter: key => L.find(t => [].concat(t.starter || []).includes(key)) || null};
 })();

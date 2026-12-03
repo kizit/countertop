@@ -1,0 +1,1 @@
+- **Agenda: day-period icons and "Emphasise today and tomorrow".** The Day periods style marks morning, afternoon and evening with icons. A new option puts today and tomorrow first and makes events further ahead quieter, limited to the next three.

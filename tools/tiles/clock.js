@@ -41,10 +41,10 @@ Tile("clock", {
     .ed.tall .t .ap,.ed.tall .t .ss{font-size:.22em;margin:.3em 0 0}
     .cs-dots .dm{height:100%;box-sizing:border-box;padding:0 6px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:calc(var(--S,16px) * .6);min-height:0}
     .cs-dots .dm .mx{flex:0 0 auto;display:block}
-    .cs-dots .dm .dt{font-size:var(--S,16px);letter-spacing:.14em;text-transform:uppercase;color:var(--fg2);text-align:center;line-height:1.25;font-family:var(--mono,"JetBrains Mono",ui-monospace,monospace)}
-    .cs-dots .dm .gr{font-size:calc(var(--S,16px) * .95);color:var(--fg2);text-align:center;line-height:1.25}
+    .cs-dots .dm .dt{font-size:max(15px,var(--S,16px));letter-spacing:.14em;text-transform:uppercase;color:var(--fg2);text-align:center;line-height:1.25;font-family:var(--mono,"JetBrains Mono",ui-monospace,monospace)}
+    .cs-dots .dm .gr{font-size:max(15px,calc(var(--S,16px) * .95));color:var(--fg2);text-align:center;line-height:1.25}
     .cs-dots .dm .gr b{font-weight:400;color:var(--accent)}
-    .cs-dots .dm .c{font-size:calc(var(--S,16px) * .85);color:var(--fg2);text-align:center;line-height:1.25}
+    .cs-dots .dm .c{font-size:max(15px,calc(var(--S,16px) * .85));color:var(--fg2);text-align:center;line-height:1.25}
     .cs-dots .dm .c:empty,.cs-dots .dm .gr:empty{display:none}`,
   // the parts of the clock, for the tile designer: what each would show right now
   parts(){
@@ -85,8 +85,8 @@ Tile("clock", {
   // 5x7 dot-matrix glyphs, one string of 7 rows of 5 columns per character
   dotGlyph(ch){
     const G = {
-      "0":"01110 10001 10011 10101 11001 10001 01110", "1":"00100 01100 00100 00100 00100 00100 01110", "2":"01110 10001 00001 00010 00100 01000 11111",
-      "3":"11110 00001 00001 01110 00001 00001 11110", "4":"00010 00110 01010 10010 11111 00010 00010", "5":"11111 10000 11110 00001 00001 10001 01110",
+      "0":"01110 10001 10011 10101 11001 10001 01110", "1":"00100 01100 00100 00100 00100 00100 01110", "2":"01110 10001 00001 00110 01000 10000 11111",
+      "3":"01110 10001 00001 00110 00001 10001 01110", "4":"00010 00110 01010 10010 11111 00010 00010", "5":"11111 10000 11110 00001 00001 10001 01110",
       "6":"00110 01000 10000 11110 10001 10001 01110", "7":"11111 00001 00010 00100 01000 01000 01000", "8":"01110 10001 10001 01110 10001 10001 01110",
       "9":"01110 10001 10001 01111 00001 00010 01100", ":":"0 0 1 0 1 0 0".replace(/ /g, " "), "A":"01110 10001 10001 11111 10001 10001 10001",
       "P":"11110 10001 10001 11110 10000 10000 10000", "M":"10001 11011 10101 10101 10001 10001 10001", " ":"00 00 00 00 00 00 00"};
@@ -111,7 +111,7 @@ Tile("clock", {
     el._k = null;
     return this.sized(el, "dm", key, null, (W, H) => {
       if (W < 80 || H < 50) return false;
-      const one = [P.h + ":" + P.m + (P.s ? ":" + P.s : "") + (ap ? " " + ap : "")];
+      const one = [P.h + ":" + P.m + (P.s ? ":" + P.s : "")];      // AM/PM is set as text under the dots: an A, P or M drawn in 5x7 dots is hard to read
       const two = [P.h, P.m].concat(P.s ? [P.s] : []);
       const arr = {one, two};
       const label = (P.h + ":" + P.m + (P.s ? ":" + P.s : "") + (ap ? " " + ap : ""));
@@ -136,7 +136,7 @@ Tile("clock", {
       };
       const Sof = p => Math.max(12, Math.min(p * 1.5, 36));
       const best = [], tallish = W < H * 1.05;      // a box taller than wide stacks hours over minutes; otherwise one line of dots
-      for (const [name, lines, apLine] of tallish ? [["two", two, ap], ["one", one, ""]] : [["one", one, ""], ["two", two, ap]]) {
+      for (const [name, lines, apLine] of tallish ? [["two", two, ap], ["one", one, ap]] : [["one", one, ap], ["two", two, ap]]) {
         const cols = Math.max(...lines.map(l => this.dotLine(l).w));
         let lo = 0, up = Math.min(W * .94 / cols, 44);
         if (up < 2) continue;

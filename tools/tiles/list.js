@@ -1,14 +1,14 @@
 /* List: a shopping list, to-do list or daily checklist kept on this dashboard, or mirrored from another app.
-   Styles: Classic (the usual look), Ruled (Editorial) and Compact (Instrument). The two newer styles wrap long items instead of cutting them,
+   Styles: Classic (the usual look), Ruled (Editorial), Compact (Instrument) and Quiet (Ruled without the progress track, pin note and footer; the Add field stays). The newer styles wrap long items instead of cutting them,
    fit as many columns and as much text as the box allows, and say "+N more" when something had to be left out. */
 Tile("list", {
   title:"List", cat:"Lists & food", cls:"m-groc", size:[12, 12, 8, 6], feeds:["notes", "sales"],
   desc:"A shopping list, to-do list or daily checklist. Lists kept on this dashboard can be added to and ticked right on the tile, in Controls → Lists, or from your phone at /list. Turn on the daily reset in Controls → Lists to use any list as a daily checklist whose ticks clear every morning at 00:00 while the items stay.",
   settings:{
-    style:{type:"choice", label:"Style", choices:["Follow theme", "Classic", "Ruled", "Compact"], default:"Follow theme", fam:{standard:"Classic", editorial:"Ruled", instrument:"Compact"}, help:"Classic: the usual list. Ruled: items on fine rules, with long ones wrapped. Compact: tighter rows and a progress track, in as many columns as fit. Ruled and Compact show \"+N more\" when items had to be left out."},
+    style:{type:"choice", label:"Style", choices:["Follow theme", "Classic", "Ruled", "Compact", "Quiet"], default:"Follow theme", fam:{standard:"Classic", editorial:"Ruled", instrument:"Compact"}, help:"Classic: the usual list. Ruled: items on fine rules, with long ones wrapped. Compact: tighter rows and a progress track, in as many columns as fit. Quiet: just the items on fine rules and the Add field, with no progress track, pinned note or footer buttons. Ruled, Compact and Quiet show \"+N more\" when items had to be left out."},
     list:{type:"source", kind:"lists", label:"List", default:""},
     max:{type:"int", label:"Items to show", default:20, min:2, max:40},
-    addBox:{type:"bool", label:"Add box on the tile", default:true, help:"Off: the tile only shows the items; add and edit them in Controls → Lists instead."},
+    addBox:{type:"bool", label:"Add box on the tile", default:true, help:"Off: the tile only shows the items; add and edit them in Controls → Lists instead. The Quiet style always keeps the Add field."},
     done:{type:"choice", label:"Ticked items", choices:["Stay in place", "Move to the bottom"], default:"Move to the bottom"},
     saleTag:{type:"bool", label:"Tag items that are on sale this week", default:true, needs:"deals"},
     deals:{type:"bool", label:"Fill spare room with deals on things you usually buy", default:false, needs:"deals", help:"Classic style only."}
@@ -60,6 +60,7 @@ Tile("list", {
     .m-groc.ls-ruled .add button{width:44px;border-radius:50%}
     .m-groc.ls-ruled .prog{height:2px;background:var(--line)}
     .m-groc.ls-ruled .bar,.m-groc.ls-ruled .gi.done > span:not(.rm),.m-groc.ls-ruled h3 small{color:var(--fg)}      /* the tile can sit almost straight on a bright background (the daytime sky), where the dimmed text is too faint */
+    .m-groc.ls-quiet h3 small,.m-groc.ls-quiet .note,.m-groc.ls-quiet .prog,.m-groc.ls-quiet .bar{display:none}
     .m-groc.ls-compact .gi{padding:.16em 0;gap:.45em}
     .m-groc.ls-compact .gi i.cb{border-radius:.3em}
     .m-groc.ls-compact .lr{column-gap:1.3em}
@@ -68,8 +69,8 @@ Tile("list", {
     .m-groc.ls-compact .prog{height:8px;background:var(--track,var(--line))}`,
 
   render(el){
-    const s = this.s, max = s.max || 12, sty = styleOf(this), styled = sty === "Ruled" || sty === "Compact";
-    el.classList.toggle("ls", styled); el.classList.toggle("ls-ruled", sty === "Ruled"); el.classList.toggle("ls-compact", sty === "Compact");
+    const s = this.s, max = s.max || 12, sty = styleOf(this), quiet = sty === "Quiet", styled = sty === "Ruled" || sty === "Compact" || quiet;
+    el.classList.toggle("ls", styled); el.classList.toggle("ls-ruled", sty === "Ruled" || quiet); el.classList.toggle("ls-quiet", quiet); el.classList.toggle("ls-compact", sty === "Compact");
     if (!styled) this.lxStop(el);
     else el.classList.remove("two", "small");
     const src = (SOURCES.lists || []).find(x => x.id === s.list);
@@ -94,26 +95,26 @@ Tile("list", {
     el.classList.toggle("em", doneAll);
     let h = '<h3><span>' + esc(name) + '</span><small' + (doneAll ? ' class="pill"' : '') + '>' + esc(sub) + '</small></h3>';
     if (!d){ el.innerHTML = h + '<div class="empty">' + esc(tr("Loading…")) + '</div>'; return; }
-    if (d.note) h += '<div class="note">📌 ' + esc(d.note) + '</div>';
+    if (d.note && !quiet) h += '<div class="note">📌 ' + esc(d.note) + '</div>';
 
     if (local){
       const oldForm = el.querySelector(":scope > form.add");      // the live field is kept, not rebuilt: what someone is typing, the cursor and a keyboard stay where they are
       let items = rawItems.slice();
       if (s.done !== "Stay in place") items = items.filter(i => !i.done).concat(items.filter(i => i.done));
-      const addBox = s.addBox !== false, cap = styled ? Math.max(1, max) : max;
+      const addBox = s.addBox !== false || quiet, cap = styled ? Math.max(1, max) : max;
       const row = i => {
         const dl = !daily && !i.done && s.saleTag !== false && dealFor(i.text);
         return '<div class="gi' + (i.done ? " done" : "") + '" data-id="' + esc(i.id) + '"><i class="cb">' + (i.done ? "✓" : "") + '</i><span>' + esc(i.text) + '</span>' +
           (dl ? '<u>🏷 ' + esc(dl.price) + ' ' + esc(dl.store) + '</u>' : "") +
           '<span class="rm" data-rm="' + esc(i.id) + '" title="' + esc(tr("Delete")) + '">×</span></div>';
       };
-      if (items.length && (daily || sty === "Compact")){
+      if (items.length && !quiet && (daily || sty === "Compact")){
         const pct = Math.round(100 * doneCount / items.length);
         h += '<div class="prog' + (leftCount === 0 ? " all" : "") + '"><i style="width:' + pct + '%"></i></div>';
       }
       if (addBox) h += '<form class="add"><input type="text" maxlength="80" placeholder="' + esc(tr(daily ? "Add something for today…" : "Add something…")) + '" autocomplete="off" autocapitalize="sentences"><button type="button" class="addbtn" title="' + esc(tr("Add")) + '">+</button></form>';
       let bar = "";
-      if (items.length){
+      if (items.length && !quiet){
         const btn = daily
           ? '<button data-op="reset" title="' + esc(tr("Untick everything now")) + '">' + esc(tr("Untick all")) + '</button>'
           : (doneCount ? '<button data-op="clear_done" title="' + esc(tr("Remove ticked items")) + '">' + esc(tr("Clear checked")) + '</button>' : "");

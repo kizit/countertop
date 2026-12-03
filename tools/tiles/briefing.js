@@ -1,11 +1,11 @@
 /* Daily briefing: the day at a glance, from what the dashboard already knows: the weather, today's events, what is left on a list and, if you type it, dinner.
-   Styles: Rows (the usual look), Edition (Editorial) and Glance (Instrument). Every style sizes itself to the box; the lowest-priority lines (dinner, then the list,
+   Styles: Rows (the usual look), Edition (Editorial), Glance (Instrument) and Sentence (the day in a few plain sentences, built from the same facts). Every style sizes itself to the box; the lowest-priority lines (dinner, then the list,
    then the small print) go before any text is cut or made smaller than 15px. */
 Tile("briefing", {
   title:"Daily briefing", cat:"Time", card:false, noFit:true, every:60, size:[14, 12, 8, 5], feeds:["wx", "events", "notes"],
-  desc:"The day at a glance: the weather, how many events are left today and what is next, what is left on a list and, if you type it in, what is for dinner. Rows reads like a short list, Edition like a newspaper front page, Glance shows one big number per part.",
+  desc:"The day at a glance: the weather, how many events are left today and what is next, what is left on a list and, if you type it in, what is for dinner. Rows reads like a short list, Edition like a newspaper front page, Glance shows one big number per part, Sentence reads like a short note.",
   settings:{
-    style:{type:"choice", label:"Style", choices:["Follow theme", "Rows", "Edition", "Glance"], default:"Follow theme", fam:{standard:"Rows", editorial:"Edition", instrument:"Glance"}, help:"Rows: an icon and a line for each part of the day. Edition: a masthead with the parts set in a serif between fine rules. Glance: a grid with one big number for each part. All three fill the box and follow the theme by default."},
+    style:{type:"choice", label:"Style", choices:["Follow theme", "Rows", "Edition", "Glance", "Sentence"], default:"Follow theme", fam:{standard:"Rows", editorial:"Edition", instrument:"Glance"}, help:"Rows: an icon and a line for each part of the day. Edition: a masthead with the parts set in a serif between fine rules. Glance: a grid with one big number for each part. Sentence: a greeting and the day told in a few sentences. All four fill the box and follow the theme by default."},
     weather:{type:"bool", label:"Weather", default:true},
     events:{type:"bool", label:"Events today", default:true},
     cals:{type:"source", kind:"calendars", multi:true, label:"Calendars", default:[], when:{events:true}},
@@ -42,6 +42,10 @@ Tile("briefing", {
     .m-brief.bs-edition.bf-row .bf-s{border-bottom:0;border-left:1px solid var(--fg3);padding:0 calc(var(--U,24px) * .6)}
     .m-brief.bs-edition.bf-row .bf-s:first-child{border-left:0;padding-left:0}
     .m-brief.bs-edition.bf-row .bf-t{display:flex;flex-direction:column}
+    .m-brief.bs-sentence{gap:calc(var(--U,24px) * .45);justify-content:center}
+    .m-brief.bs-sentence .bf-g{font-size:calc(var(--U,24px) * 1.5);font-weight:300}
+    .m-brief.bs-sentence .bf-ss{flex:0 1 auto;justify-content:flex-start}
+    .m-brief.bs-sentence .bf-p{font-size:var(--U,24px);line-height:1.32;color:var(--fg);overflow-wrap:break-word;font-weight:300}
     .m-brief.bs-glance{gap:calc(var(--U,24px) * .35)}
     .m-brief.bs-glance .bf-h{flex-direction:row;align-items:baseline;justify-content:space-between;gap:calc(var(--U,24px) * .6);flex-wrap:wrap}
     .m-brief.bs-glance .bf-g{font-size:max(15px,calc(var(--U,24px) * .8));font-weight:500}
@@ -61,7 +65,7 @@ Tile("briefing", {
     const j = STATE.wx;
     if (s.weather !== false && j && j.current && j.daily){
       const c = j.current, d = j.daily, w = wx(c.weather_code, c.is_day === 0);
-      out.weather = {temp:Math.round(c.temperature_2m), g:w.g, t:w.t, hi:Math.round(d.temperature_2m_max[0]), lo:Math.round(d.temperature_2m_min[0]), rain:STATE.rain || ""};
+      out.weather = {code:c.weather_code, temp:Math.round(c.temperature_2m), g:w.g, t:w.t, hi:Math.round(d.temperature_2m_max[0]), lo:Math.round(d.temperature_2m_min[0]), rain:STATE.rain || ""};
     }
     if (s.events !== false){
       const t = now.getTime(), all = calEvents(s.cals).filter(e => { const d = evDate(e); return !isNaN(d) && dayKey(d) === dayKey(now); });
@@ -82,28 +86,32 @@ Tile("briefing", {
   words(x){
     const W = {}, nb = t => esc(t).split(" · ").map(p => '<span style="white-space:nowrap">' + p + '</span>').join(" · ");      // "H 66° · L 47°" breaks between its halves, never inside one
     if (x.weather){
-      const w = x.weather;
+      const w = x.weather, noun = w.code >= 45, unk = w.t === "—";      // "and clear" reads right, "and rain" does not: rain, fog, snow and storms are "with ..."; an unknown sky is left out
       W.weather = {ic:w.g, l:tr("Weather"), big:String(w.temp), unit:"°", v:'<b>' + w.temp + '°</b> ' + esc(w.t), d:nb(tr("H {high} · L {low}", {high:w.hi + "°", low:w.lo + "°"})) + (w.rain ? " · " + esc(w.rain) : ""),
-        cap:esc(w.t) + " · " + nb(tr("H {high} · L {low}", {high:w.hi + "°", low:w.lo + "°"}))};
+        cap:esc(w.t) + " · " + nb(tr("H {high} · L {low}", {high:w.hi + "°", low:w.lo + "°"})),
+        sf:esc(tr(unk ? "It's {temp}°, with a high of {high}° and a low of {low}°." : noun ? "It's {temp}° with {cond}, a high of {high}° and a low of {low}°." : "It's {temp}° and {cond}, with a high of {high}° and a low of {low}°.", {temp:w.temp, cond:w.t.toLowerCase(), high:w.hi, low:w.lo})), ss:esc(tr(unk ? "It's {temp}°." : noun ? "It's {temp}° with {cond}." : "It's {temp}° and {cond}.", {temp:w.temp, cond:w.t.toLowerCase()}))};
     }
     if (x.events){
       const e = x.events, nx = e.next;
       const v = !e.n ? tr(e.any ? "No more events today" : "Nothing on today") : tr(e.n === 1 ? "{n} event left today" : "{n} events left today", {n:e.n});
-      W.events = {ic:"📅", l:tr("Today"), big:String(e.n), v:esc(v), vs:!e.n, d:nx ? esc(tr("Next: {title} at {time}", {title:nx.title, time:nx.time})) : "",
+      W.events = {ic:"🔔", l:tr("Today"), big:String(e.n), v:esc(v), vs:!e.n, d:nx ? esc(tr("Next: {title} at {time}", {title:nx.title, time:nx.time})) : "",
         cap:nx ? esc(tr("Next: {title} at {time}", {title:nx.title, time:nx.time})) : esc(tr(e.any ? "left today" : "Nothing on today"))};
+      const cnt = !e.n ? tr(e.any ? "Nothing more is on today." : "Nothing is on today.") : tr(e.n === 1 ? "You have {n} event left today." : "You have {n} events left today.", {n:e.n});
+      W.events.ss = esc(cnt); W.events.sf = nx ? esc(cnt) + " " + esc(tr("Next is {title} at {time}.", {title:nx.title, time:nx.time})) : esc(cnt);
     }
     if (x.todo){
       const t = x.todo, v = t.left ? tr(t.left === 1 ? "{n} thing left" : "{n} things left", {n:t.left}) : tr("All done");
       W.todo = {ic:t.left ? "✅" : "🎉", l:tr("To do"), big:String(t.left), v:esc(v), d:t.name ? esc(t.name) : "", cap:esc(t.name ? tr("left on {list}", {list:t.name}) : tr("left to do"))};
+      W.todo.ss = W.todo.sf = esc(t.left ? (t.name ? tr(t.left === 1 ? "{n} thing is left on {list}." : "{n} things are left on {list}.", {n:t.left, list:t.name}) : tr(t.left === 1 ? "{n} thing is left to do." : "{n} things are left to do.", {n:t.left})) : tr("Everything on your list is done."));
     }
-    if (x.dinner) W.dinner = {ic:"🍽️", l:tr("Dinner"), big:"", v:esc(x.dinner), d:"", cap:"", sm:true};
+    if (x.dinner) W.dinner = {ic:"🍽️", l:tr("Dinner"), big:"", v:esc(x.dinner), d:"", cap:"", sm:true, ss:esc(tr("Dinner tonight: {meal}.", {meal:x.dinner})), sf:esc(tr("Dinner tonight: {meal}.", {meal:x.dinner}))};
     return W;
   },
   // true when something drawn in `root` sticks out of it
   over(root){
     const R = root.getBoundingClientRect();
     if (root.scrollHeight > root.clientHeight + 1 || root.scrollWidth > root.clientWidth + 1) return true;
-    return [...root.querySelectorAll(".bf-g, .bf-dt, .bf-s, .bf-l, .bf-v, .bf-d, .bf-ic")].some(e => {
+    return [...root.querySelectorAll(".bf-g, .bf-dt, .bf-s, .bf-l, .bf-v, .bf-d, .bf-ic, .bf-p")].some(e => {
       const r = e.getBoundingClientRect();
       if (!(r.width > 0)) return false;
       const p = e.closest(".bf-s");      // inside a cell, text may not leave the cell either
@@ -123,6 +131,11 @@ Tile("briefing", {
     return L;
   },
   markup(st, x, W, lv, mode){
+    if (st === "sentence"){      // the day told as a short note: one sentence per part, the weather and events first
+      const body = lv.secs.map(k => '<span data-sec="' + k + '">' + (lv.sub ? W[k].sf : W[k].ss) + '</span>').join(" ");
+      const g = '<div class="bf-h"><div class="bf-g">' + esc(x.greet) + '.</div>' + (lv.date ? '<div class="bf-dt">' + esc(mode === "row" ? x.dateShort : x.date) + '</div>' : "") + '</div>';
+      return '<div class="m-brief bs-sentence">' + g + '<div class="bf-ss"><div class="bf-p" data-keep>' + body + '</div></div></div>';
+    }
     const P = (id, h) => '<span data-part="' + id + '">' + h + '</span>';
     const secs = lv.secs.map(k => {
       const w = W[k], glance = st === "glance";
@@ -149,7 +162,7 @@ Tile("briefing", {
     const lvls = this.levels(x);
     const tries = lvls.map(lv => {
       // the box's shape picks the arrangement before anything is fitted: a wide strip puts the parts side by side
-      const n = lv.secs.length, row = n > 1 && w >= h * 1.9 && st !== "glance";
+      const n = lv.secs.length, row = n > 1 && w >= h * 1.9 && st !== "glance" && st !== "sentence";
       const cols = st !== "glance" ? 1 : n === 1 ? 1 : w >= h * 1.9 ? n : h >= w * 1.3 ? 1 : 2;
       el.innerHTML = this.markup(st, x, W, lv, row ? "row" : "col");
       const root = el.firstChild;

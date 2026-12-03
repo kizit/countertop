@@ -90,7 +90,9 @@ Tile("list", {
       : (d && d.source === "reminders" ? tr("from Reminders")
         : d && (d.source === "pushed" || d.source === "url") ? tr("from {via}", {via: d.via || tr("another app")})
         : tr("add from your phone: {host}/list", {host: location.host}));
-    let h = '<h3><span>' + esc(name) + '</span><small>' + esc(sub) + '</small></h3>';
+    const doneAll = local && daily && rawItems.length > 0 && leftCount === 0;      // a daily checklist with everything ticked; clears when the ticks reset
+    el.classList.toggle("em", doneAll);
+    let h = '<h3><span>' + esc(name) + '</span><small' + (doneAll ? ' class="pill"' : '') + '>' + esc(sub) + '</small></h3>';
     if (!d){ el.innerHTML = h + '<div class="empty">' + esc(tr("Loading…")) + '</div>'; return; }
     if (d.note) h += '<div class="note">📌 ' + esc(d.note) + '</div>';
 
@@ -195,6 +197,8 @@ Tile("list", {
     if (gl && el.clientWidth < 600){
       el.classList.add("narrow");
       if (el.scrollHeight > el.clientHeight + 2) el.classList.add("two");
+      // two columns that would cut item names short are no help: stay in one column and use smaller text instead
+      if (el.classList.contains("two") && [...gl.querySelectorAll(".gi > span:not(.rm)")].some(t => t.scrollWidth > t.clientWidth + 1)) el.classList.remove("two");
       if (el.scrollHeight > el.clientHeight + 2) el.classList.add("small");
     } else el.classList.remove("narrow");
     // show only the extras that fit; the list always wins
@@ -277,6 +281,8 @@ Tile("list", {
         if (y + h > H){ col++; y = 0; if (col > c) break; }
         y += h; n++;
       }
+      // more columns never cut an item's words short: a candidate whose columns are too narrow for the longest word is no candidate
+      if (c > 1 && rows.some(r => { const t = r.querySelector(":scope > span:not(.rm)"); return t && t.scrollWidth > t.clientWidth + 1; })) return -1;
       return n;
     };
     let pick = held && el._lxHeld ? el._lxHeld : null;

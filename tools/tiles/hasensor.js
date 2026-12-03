@@ -98,7 +98,7 @@ Tile("hasensor", {
     const tone = s.tcolor === false ? "" : this.tone(o, c);
     const v = HA.text(o) || HA.cap(o.state), ago = s.changed !== false && o.changed ? HA.ago(o.changed) : "", nm = HA.namemap(s, s.entity);
     const taps = s.taps !== false, gone = o.state === "unavailable" || o.state === "missing";
-    el.classList.toggle("alert", HA.alert(o)); el.classList.toggle("gone", gone);
+    el.classList.toggle("alert", HA.alert(o)); el.classList.toggle("em", HA.alert(o)); el.classList.toggle("gone", gone);
     // what sits under the big value: the controls of the "controlled by" entity if there is one, else of the entity itself
     const tgt = taps && !gone && c && HA.CTRL[c.domain] && c.state !== "unavailable" && c.state !== "missing" ? c
               : taps && !gone && HA.CTRL[o.domain] ? o : null;
@@ -117,5 +117,14 @@ Tile("hasensor", {
       (d.error ? '<div class="msg">' + esc(d.error) + '</div>' : "") +
       (this._msg && this._msg.until > now ? '<div class="msg' + (this._msg.ask ? " ask" : "") + '">' + esc(this._msg.text) + '</div>' : "");
     HA.bind(el, this);
+    this.fitReading(el);
+  },
+  // a small box: the big reading steps down (then the icon goes) until it and its name fit without touching, instead of being cut across
+  fitReading(el){
+    const bv = el.querySelector(":scope > .bv"), v = bv && bv.querySelector(".v"); if (!v || el.classList.contains("hs")) return;
+    v.style.fontSize = ""; for (const k of bv.children) k.style.flexShrink = "0"; const ic = bv.querySelector(".ic"); if (ic) ic.style.display = "";
+    let u = parseFloat(getComputedStyle(v).fontSize);
+    for (let i = 0; i < 12 && bv.scrollHeight > bv.clientHeight + 1 && u > 28; i++){ u = Math.round(u * .9); v.style.fontSize = u + "px"; }
+    if (ic && bv.scrollHeight > bv.clientHeight + 1) ic.style.display = "none";
   }
 });

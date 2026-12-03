@@ -94,6 +94,16 @@ class SettingsFixture(unittest.TestCase):
         self.assertTrue(list(ct.BACKUP_DIR.glob("dashboard-*.json")), "the old file is copied to work/backups first")
         self.assertEqual(json.loads(sorted(ct.BACKUP_DIR.glob("dashboard-*.json"))[0].read_text(encoding="utf-8"))["schema"], 5)
 
+    def test_upgrade_leaves_pages_tiles_and_look_as_they_were(self):
+        # the upgrade of an install from before the visual update adds nothing to a page, a tile or the look: no box appearance, no style, no theme
+        old = json.loads(fixture("dashboard.json"))["modules"]
+        new = load_settings_fixture()["modules"]
+        self.assertEqual(new["pages"]["settings"]["items"], old["pages"]["settings"]["items"])
+        self.assertEqual(new["tiles"]["settings"]["items"], old["tiles"]["settings"]["items"])
+        self.assertEqual(new["look"]["settings"]["items"], old["look"]["settings"]["items"])
+        self.assertEqual(new["look"]["settings"]["rules"], old["look"]["settings"]["rules"])
+        self.assertEqual(new["look"]["settings"].get("use", ""), old["look"]["settings"].get("use", ""))
+
     def test_loading_twice_changes_nothing(self):
         first = load_settings_fixture()
         again = ct.config_load()

@@ -1,0 +1,1 @@
+- **Shared layouts keep each tile's "take over the box" switch.** Sharing a layout, or saving one to the Library, used to drop the switch, so a box that took over for a door left open, rain or an event on one screen just rotated on the next. It now goes with the layout.

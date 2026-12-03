@@ -4,13 +4,13 @@
 // Run with: node tests/starter-layouts-check.js
 const assert = require("node:assert/strict");
 const { until, makeDataDir, startServer, runSuite } = require("./pw-helper");
-const WANT = { everydayrefined: { families: ["Standard"], boxes: 10, explicit: { nexthours: "Hybrid", agenda: "Day periods", week: "Today wash" } },  morning: { theme: "builtin-morning-edition", family: "Editorial", boxes: 9 }, instrument: { theme: "builtin-instrument", family: "Instrument", boxes: 10 } };
+const WANT = { everydayrefined: { landscapeOnly: true, families: ["Standard"], boxes: 10, explicit: { nexthours: "Hybrid", agenda: "Day periods", week: "Today wash" } },  morning: { theme: "builtin-morning-edition", family: "Editorial", boxes: 9 }, instrument: { theme: "builtin-instrument", family: "Instrument", boxes: 10 } };
 
 (async () => {
   await runSuite("starter-layouts-check", async ({ openContext, watchErrors, onCleanup }) => {
     for (const [key, W] of Object.entries(WANT)) {
       const srv = await startServer(makeDataDir("starter-" + key, {})); onCleanup(() => srv.stop());
-      for (const [w, h] of [[1920, 1080], [1280, 800]]) {
+      for (const [w, h] of [[1920, 1080], [1280, 800]].concat(W.landscapeOnly ? [] : [[1080, 1920]])) {
         const ctx = await openContext({ base: srv.base, viewport: { width: w, height: h }, useFixtures: true, realSaves: true, label: key + w });
         const errs = [];
         const ctl = await ctx.newPage(); watchErrors(ctl, errs, { prefix: "ctl" });
@@ -43,7 +43,7 @@ const WANT = { everydayrefined: { families: ["Standard"], boxes: 10, explicit: {
         }
         assert.deepEqual(errs, [], "page errors");
       }
-      console.log("✓ " + key + " draws without overflow in " + (W.families ? "its own family" : "all three families") + " at 1920x1080 and 1280x800");
+      console.log("✓ " + key + " draws without overflow in " + (W.families ? "its own family" : "all three families") + " at 1920x1080, 1280x800" + (W.landscapeOnly ? "" : " and in portrait (1080x1920)"));
     }
   });
 })().catch(e => { console.error(e); process.exit(1); });

@@ -78,6 +78,20 @@ async function main() {
     console.log("✓ box appearance survives a code and a file, an older file has none, odd values are dropped, copies carry it");
     assert.equal(r.shared, false, "a copy shares its portrait position with the original");
     console.log("✓ odd values are cleaned and copies don't share a position");
+    // the theme fields from the visual update ride along in the layout's look, and odd values are dropped
+    const lk = await ctl.evaluate(() => {
+      const page = { id: "lkp", name: "Look", cols: 48, on: true, slots: [{ id: "l1", mod: tileList()[0].id, x: 0, y: 0, w: 24, h: 16 }] };
+      const want = { tileStyle: "Instrument", track: "#334455", scrim: "#101010", icons: "Line" };
+      const { pkg } = libPack(page, Object.assign({ mode: "Dark" }, want), "Look", "");
+      const good = libRead(libParse(libCode(pkg))).look;
+      const bad = JSON.parse(JSON.stringify(pkg));
+      Object.assign(bad.look, { tileStyle: "Fancy", track: "red", scrim: "#12", icons: "Hologram" });
+      const odd = libRead(bad).look;
+      return { want, good: Object.fromEntries(Object.keys(want).map(k => [k, good[k]])), odd: Object.fromEntries(Object.keys(want).map(k => [k, odd[k] === undefined ? null : odd[k]])) };
+    });
+    assert.deepEqual(lk.good, lk.want, "tile style family, track, scrim and icon style survive a share code");
+    assert.deepEqual(lk.odd, { tileStyle: null, track: null, scrim: null, icons: null }, "unknown family, bad colors and unknown icon style are dropped");
+    console.log("✓ the theme's tile style family, track, scrim and icons survive sharing; odd values are checked");
     assert.deepEqual(errors, [], "page errors");
   });
 }

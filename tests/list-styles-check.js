@@ -19,8 +19,15 @@ async function main() {
     const srv = await startServer(data); onCleanup(() => srv.stop());
     const ctx = await openContext({ base: srv.base, viewport: { width: 1920, height: 1080 }, useFixtures: true, label: "liststyles", trace: false });
     const page = await ctx.newPage(); const errors = []; watchErrors(page, errors, { prefix: "liststyles" });
-    const open = async (size, theme) => {
-      await page.goto(srv.base + "/dash/content?preview=1&solo=list" + size + (theme ? "&theme=" + theme : "") + "", { waitUntil: "load" });
+    // the dashboard's clock can be set with &clock=HH (a test-only init script): the default dark theme's Sky background follows the time of day
+    await page.addInitScript(() => {
+      const h = new URLSearchParams(location.search).get("clock"); if (h == null) return;
+      const RealDate = Date, t = new RealDate(); t.setHours(+h, 0, 0, 0); const off = t.getTime() - RealDate.now();
+      class FakeDate extends RealDate { constructor(...a) { if (a.length) super(...a); else super(RealDate.now() + off); } static now() { return RealDate.now() + off; } }
+      window.Date = FakeDate;
+    });
+    const open = async (size, theme, clock) => {
+      await page.goto(srv.base + "/dash/content?preview=1&solo=list" + size + (theme ? "&theme=" + theme : "") + (clock != null ? "&clock=" + clock : "") + "", { waitUntil: "load" });
       await until(() => page.evaluate(() => typeof MODULES === "object" && Object.keys(MODULES).length && document.querySelector("[data-type=list]:not(.tc)")?.clientWidth), "list", 10000);
     };
     const lib = `
@@ -112,8 +119,9 @@ async function main() {
 
     // contrast in the five light themes and dark: each colour is checked against what is really drawn behind it (every translucent layer, texture or gradient),
     // found by drawing the tile with its own colours made invisible and looking at the pixels where the text and controls are
-    for (const theme of ["", "builtin-light", "builtin-newspaper", "builtin-japandi", "builtin-nordic", "builtin-mid-century"]) {
-      await open("", theme);
+    // (dark is checked at night and in daylight, because its Sky background is bright blue at midday)
+    for (const [theme, clock] of [["", 3], ["", 13], ["builtin-light"], ["builtin-newspaper"], ["builtin-japandi"], ["builtin-nordic"], ["builtin-mid-century"]]) {
+      await open("", theme, clock);
       for (const fam of ["Editorial", "Instrument"]) {
         const probes = await page.evaluate(`(async () => { ${lib}
           await draw(${JSON.stringify(fam)}, ${JSON.stringify(mk(6))});
@@ -145,7 +153,7 @@ async function main() {
             return { label: p.label, min: p.min, got: Math.min(ratio(over(lo), lo), ratio(over(hi), hi)), dbg: JSON.stringify({ fg: p.fg, lo, hi }) };
           });
         }, [shot.toString("base64"), probes]);
-        for (const r of res) assert.ok(r.got >= r.min, (theme || "dark") + " " + fam + " " + r.label + " contrast " + r.got.toFixed(2) + " >= " + r.min + " " + r.dbg);
+        for (const r of res) assert.ok(r.got >= r.min, (theme || "dark " + clock + ":00") + " " + fam + " " + r.label + " contrast " + r.got.toFixed(2) + " >= " + r.min + " " + r.dbg);
       }
       if (theme) assert.equal(await page.evaluate(() => document.documentElement.classList.contains("light")), true, theme + " is a light theme");
     }

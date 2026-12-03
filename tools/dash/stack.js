@@ -28,6 +28,8 @@
 //   pass     true for a deliberate switch (the dots), which ignores busy
 //   turn     optional memory for a box that takes turns ({} to start, kept by the caller between calls; updated here).
 //            Without it every call follows the wall clock alone.
+//   open     optional: open(id, now) is true inside the tile's time window, false outside it, undefined when it has none. A
+//            tile in a closed window is left out of the turns; in a box that takes turns an open window changes nothing.
 //   rest     tiles flagged "only show when active or scheduled": left out of the turns (and of resting), but still
 //            shown by a takeover, an open window or a pick. Absent: every tile that has something to show takes turns.
 // returns {id, why}; why is one of: edit, manual, urgent, turns, none, hold (context boxes add window, rest, and
@@ -42,7 +44,7 @@ function stackSelect(c){
     const urg = ids.find(c.urgent);
     if (urg){ id = urg; why = "urgent"; }
     else {
-      const show = ids.filter(id => c.has(id) && !(c.rest && c.rest.includes(id)));
+      const show = ids.filter(id => c.has(id) && !(c.rest && c.rest.includes(id)) && !(c.open && c.open(id, c.now) === false));
       if (!show.length){ id = c.editing ? ids[0] : null; why = "none"; }
       else {
         const slot = Math.floor(c.now / every), t = c.turn;
@@ -106,7 +108,7 @@ function ctxSelect(c){
   }
   const live = ids.filter(id => info[id].on);
   const resting = () => {
-    const closed = id => c.open && c.open(id) === false;
+    const closed = id => c.open && c.open(id, now) === false;
     const p = c.primary === null ? null : c.primary !== undefined && ids.includes(c.primary) ? c.primary : ids[0];
     if (p === null) return null;
     if (c.has(p)) return p;
@@ -119,7 +121,8 @@ function ctxSelect(c){
     let t;
     if (live.length) t = {id:live[0], why:"urgent"};
     else {
-      const w = c.open ? ids.find(x => x !== c.primary && c.open(x) === true && c.has(x)) : null;
+      const prim = c.primary === null ? null : c.primary !== undefined && ids.includes(c.primary) ? c.primary : ids[0];     // a window on the resting tile is ignored
+      const w = c.open ? ids.find(x => x !== prim && c.open(x, now) === true && c.has(x)) : null;
       if (w) t = {id:w, why:"window"};
       else { const r = resting(); t = r ? {id:r, why:"rest"} : {id:c.editing ? ids[0] : null, why:"none"}; }
     }

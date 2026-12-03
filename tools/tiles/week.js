@@ -29,7 +29,7 @@ Tile("week", {
     .m-week.cs-wash.tight .day .ev,.m-week.cs-wash.tight .day.today .ev{font-size:15px;padding:2px 3px 2px 7px;border-left-width:3px}
     .m-week.cs-wash .day .more{font-size:15px;color:var(--fg2)}
     .m-week.cs-wash .day .pp{font-size:15px;color:var(--fg2)}
-    .m-week.cs-wash .day .w small{color:var(--fg2)}
+    .m-week.cs-wash .day .w small{color:var(--fg)}
     .col .m-week.cs-wash .day .ev,.m-week.cs-wash.col .day .ev{font-size:15px}
     html.light .m-week.cs-wash .day.today,html.light .m-week.cs-wash .day .ev{background:none}
     html.light .m-week.cs-wash .day.today{background:var(--card)}

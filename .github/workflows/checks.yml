@@ -76,7 +76,7 @@ jobs:
 
   pages:
     name: Browser checks (${{ matrix.label }})
-    timeout-minutes: 20
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -110,8 +110,10 @@ jobs:
               node tests/icons-check.js
               node tests/families-browser-check.js
               node tests/nextevent-styles-check.js
+              node tests/emphasis-check.js
               node tests/agenda-styles-check.js
               node tests/list-styles-check.js
+              node tests/home-styles-check.js
               node tests/note-timeline-styles-check.js
               node tests/clock-styles-check.js
               node tests/calendar-styles-check.js

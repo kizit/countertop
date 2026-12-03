@@ -57,6 +57,17 @@ async function main() {
     assert.ok((await chk(JSON.stringify({ mode: "Light", bg: "Color", bgColor: "#f4f0e8", accent: "#f0eee8" }))).notes.some(n => /close to the background/.test(n)));
     assert.ok((await chk(JSON.stringify({ mode: "Dark", bg: "Color", bgColor: "#fdfdfd" }))).notes.some(n => /hard to read/.test(n)), "light text on a pale color is flagged");
 
+    // ----- the newer look settings: tile style family, icons, track and scrim colors are accepted, checked, and in the prompt
+    r = await chk(JSON.stringify({ mode: "Light", tileStyle: "Editorial", icons: "Line", track: "#d8d2c4", scrim: "#101010" }));
+    assert.deepEqual(r.values, { mode: "Light", tileStyle: "Editorial", icons: "Line", track: "#d8d2c4", scrim: "#101010" }, "family, icons, track and scrim come through");
+    r = await chk(JSON.stringify({ mode: "light", tileStyle: "instrument", track: "", scrim: "" }));
+    assert.equal(r.values.tileStyle, "Instrument", "a family name matches whatever the case"); assert.equal(r.values.track, "", "derived track is allowed"); assert.equal(r.values.scrim, "", "derived scrim is allowed");
+    r = await chk(JSON.stringify({ mode: "Light", tileStyle: "Fancy", icons: "Clipart", track: "red", scrim: "dark" }));
+    assert.deepEqual(r.values, { mode: "Light" }, "unknown family, icon style and bad colors are left out");
+    for (const k of ["tileStyle", "icons", "track", "scrim"]) assert.ok(r.problems.some(p => p.startsWith(k + ":")), k + " is reported");
+    const promptText = await ctl.evaluate(() => thsPrompt());
+    for (const w of ["tileStyle", "Editorial", "Instrument", "icons", "track", "scrim"]) assert.ok(promptText.includes(w), "the prompt mentions " + w);
+
     // ----- hostile input: refused outright, everything above stays unbroken
     const hostile = [
       { name: "x", mode: "Dark", description: "url(https://evil.example/x.png)" },

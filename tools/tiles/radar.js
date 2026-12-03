@@ -154,6 +154,7 @@ viewTile("radar", {
   },
   headline(){
     const r = rainSoon(this.s), b = this.box.querySelector(".rk"), t = this.box.querySelector(".rt");
+    this.box.classList.toggle("em", !!r); this.box.classList.toggle("now", !!r && r.inMin <= 10);     // emphasis while rain or snow is near; gone on the next tick once it isn't
     if (!r){ b.textContent = "Radar"; t.textContent = "Nothing nearby right now"; return; }
     b.textContent = r.inMin <= 10 ? (r.kind === "Snow" ? "Snowing" : r.kind === "Storms" ? "Storms" : "Raining") + " now" :
       r.kind + " in about " + (r.inMin < 90 ? Math.round(r.inMin / 5) * 5 + " min" : Math.round(r.inMin / 60) + " hours");

@@ -254,6 +254,27 @@
   .m-team.up .g .t{color:#c9d3e3;font-size:15px;white-space:nowrap}
   .m-team.up .lst{margin-top:6px;font-size:15px;color:#c9d3e3}
   .m-team.up .lst b.w{color:#7ff0a0} .m-team.up .lst b.l{color:#ff9a9a} .m-team.up .lst b.d{color:#ffe08a}
+  /* In-tile alert emphasis. A tile reads its own signal and adds .em while it holds; the next draw drops it once the trigger clears.
+     Shapes carry it as well as color (a ring, bigger or bolder type, a mark), nothing moves, and the text keeps its contrast on every theme. */
+  .m-hasensor.em{box-shadow:inset 0 0 0 4px var(--warn)}
+  .m-hasensor.em .bv .v{font-weight:500;color:var(--warn)}
+  .m-hasensor.em .bv.heat .v,.m-hasensor.em .bv.ok .v,.m-hasensor.em .bv.cool .v,.m-hasensor.em .bv.off .v{color:var(--warn)}
+  .m-hasensor.em .n::before,.m-hasensor.em .hn::before{content:"\26A0\FE0E ";color:var(--warn)}
+  .m-hasensor.em .n{color:var(--fg)}
+  .m-team.em{box-shadow:inset 0 0 0 3px var(--teamh,#ffd6dc)}
+  .m-team.em .when{font-size:28px;font-weight:600;color:#fff}
+  .m-team.em .badge{font-size:16px}
+  .m-team.em .badge.live{background:#d92d2d}
+  .m-team.up.em .g.next .o{font-size:24px}
+  .m-team.up.em .g.next .t{font-size:19px;font-weight:700;color:#fff}
+  .m-team.up.em .g.next .d{color:#fff;font-weight:700}
+  .v-radar.em .tl{background:rgba(10,14,20,.88);padding:10px 18px 12px;border-radius:14px;border-left:6px solid #ffbe6b;max-width:calc(100% - 44px)}
+  .v-radar.em .tl b{font-size:40px;line-height:1.1;color:#fff;text-shadow:none}
+  .v-radar.em .tl span{font-size:24px;color:#fff;text-shadow:none}
+  .v-radar.em.now .tl{border-left-color:#ff8a7a}
+  .m-groc.em h3 small.pill{font-size:18px;color:var(--fg);border:2px solid var(--ok);border-radius:999px;padding:1px 14px;line-height:1.3}
+  .m-groc.em .prog{height:8px}
+  @media (prefers-reduced-motion:reduce){.m-team .badge.live{animation:none}}
   .m-groc .filler{flex:1 1 0;min-height:0;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;gap:14px;padding-top:12px}
   .m-groc .fb[hidden]{display:none}
   .m-groc .fb small{display:block;font-size:13px;letter-spacing:.8px;text-transform:uppercase;color:var(--faint);margin-bottom:6px}

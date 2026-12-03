@@ -62,9 +62,9 @@ const STARTERS = {
     look:{bg:"Color", bgColor:"#101a38", accent:"#f2a65a"},
     boxes:[starterBox("clock",0,0,12,8,{greeting:false,countdowns:false,holiday:false}, [], "", {edge:"none"}), starterBox("weather",0,8,12,8,{sun:false,air:false}, [], "", {edge:"none"}),
       starterBox("nexthours",12,0,22,8,{style:"Hybrid"}), starterBox("forecast",12,8,22,8,{style:"Cards",days:5}),
-      starterBox("nextevent",34,0,14,7), starterBox("agenda",34,7,14,17,{style:"Day periods",focus:true}),
-      starterBox("week",0,16,34,8,{style:"Today wash"}),
-      starterBox("list",0,24,14,8,{style:"Quiet"}), starterBox("dinner",14,24,18,8), starterBox("sunmoon",32,24,16,8)]
+      starterBox("nextevent",34,0,14,7), starterBox("agenda",34,7,14,16,{style:"Day periods",focus:true}),
+      starterBox("week",0,16,34,7,{style:"Today wash"}),
+      starterBox("list",0,23,20,9,{style:"Quiet"}), starterBox("dinner",20,23,16,9), starterBox("sunmoon",36,23,12,9)]
   },
   contextualeveryday: {
     name:"Contextual Everyday", sub:"A calm navy dashboard that changes through the day: the next event, rain and match day take their box over only when they matter, a briefing, dinner and the sun and moon change by the clock, and the agenda and forecast get the room.",
@@ -114,9 +114,9 @@ const STARTERS = {
   morning: {
     name:"Morning Edition", sub:"A typeset household gazette: the date, the time and what is next across the top, then the schedule, dinner and weather, with the hours ahead, the forecast and the grocery list below.",
     boxes:[mastBox("date",0,0,16,9), mastBox("clock",16,0,16,9,{greeting:false,countdowns:false,holiday:false,size:85}), mastBox("nextevent",32,0,16,9),
-      starterBox("agenda",0,9,16,14,{}, [], "", {edge:"rule-bottom", pad:"roomy"}), starterBox("dinner",16,9,20,14,{}, [], "", {edge:"rule-left", pad:"roomy"}),
-      starterBox("weather",36,9,12,14,{}, [], "", {edge:"rule-left", pad:"roomy"}),
-      starterBox("nexthours",0,23,20,9,{}, [], "", {edge:"none"}), starterBox("forecast",20,23,16,9,{days:4}, [], "", {edge:"rule-left"}), starterBox("list",36,23,12,9,{style:"Quiet"}, [], "", {edge:"rule-left"})]
+      starterBox("agenda",0,9,16,12,{}, [], "", {edge:"rule-bottom", pad:"roomy"}), starterBox("dinner",16,9,20,12,{}, [], "", {edge:"rule-left", pad:"roomy"}),
+      starterBox("weather",36,9,12,12,{}, [], "", {edge:"rule-left", pad:"roomy"}),
+      starterBox("nexthours",0,21,16,11,{}, [], "", {edge:"none"}), starterBox("forecast",16,21,16,11,{days:4}, [], "", {edge:"rule-left"}), starterBox("list",32,21,16,11,{style:"Quiet"}, [], "", {edge:"rule-left"})]
   },
   instrument: {
     name:"Instrument", sub:"A dark, data-led panel: a dot-matrix clock, a ring for the next event, a temperature gauge, range-bar forecast, the hours ahead, the sun's arc and a timeline of the day.",

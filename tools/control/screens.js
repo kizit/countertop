@@ -289,6 +289,10 @@ function themeFromLayout(key, c){
   if (T.from) t.from = T.from;
   looks().push(t); LS().use = id;
 }
+// Where the position dots of a box with several tiles sit: top right (the default) or along the bottom edge
+function stackDotsSec(){
+  return sec("Stack dots", field("general", "stackDots", schema.general.settings.stackDots, mods.general.settings.stackDots), "The dots that switch the tiles in a box. Applies to every display using this dashboard.");
+}
 function displayScreen(){ return CT.input === "desktop" ? displayScreenDesktop() : displayScreenTouch(); }
 function displayScreenTouch(){
 const inputSec = () => ECHO ? "" : sec("This browser only", '<div class="row col"><label class="t" for="display-input">Controls layout</label><select id="display-input">' + inputOptions() + '</select></div>',
@@ -302,6 +306,7 @@ const inputSec = () => ECHO ? "" : sec("This browser only", '<div class="row col
     sec("Screen size", '<div class="row col"><label class="t" for="display-screen">Size of the dashboard screen</label><select id="display-screen">' + screenOptions() + '</select></div>' +
       (ECHO ? '<button class="btnrow blue" data-act="screenmatch">Use this screen: ' + thisScreen().replace("x", "×") + '</button>' : ""),
       ECHO ? "Echo Shows list their panel size. Press the button to use what this screen really reports." : "Echo Show sizes are the panel resolution. If Controls is open on the Echo itself, a button there uses its real size.") +
+    stackDotsSec() +
     reopenSection() +
     (ECHO ? "" : inputSec() + '<p class="intro">By default /dash on this computer fills the browser window, so it changes shape when you resize it. To test a particular screen, pick a size. The dashboard then keeps that layout, and shrinks to fit if the window is smaller.</p>' +
       sec("This browser only", '<div class="row col"><label class="t" for="display-size">How /dash looks in this browser</label><select id="display-size">' + sizeOptions() + '</select></div>' +
@@ -316,6 +321,7 @@ function displayScreenDesktop(){
     (ECHO ? '<button class="btnrow blue" data-act="screenmatch">Use this screen: ' + thisScreen().replace("x", "×") + '</button>' : "") +
     '<div class="row col"><label class="t" for="display-orientation">Orientation<small>Automatic adapts to each screen. Pick Portrait if mounted vertically.</small></label><select id="display-orientation">' + options + '</select></div>',
     "Applies to every display using this dashboard.") +
+    stackDotsSec() +
     reopenSection() +
     (ECHO ? "" :
       sec("This computer only",

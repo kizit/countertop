@@ -412,6 +412,7 @@ async function boot(){
   Object.assign(FXCFG, {any: ON("effects") && !SOLO, front: S("effects").front !== false, sky:true});
   lookSetup();
   $("gear").hidden = !S("general").gear;
+  document.documentElement.dataset.stackdots = S("general").stackDots === "Bottom" ? "bottom" : "top";
   layout();
   render();
   sbxBoot();

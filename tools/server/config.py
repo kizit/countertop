@@ -30,6 +30,7 @@ SCHEMA = {
         "weekStart": {"type": "choice", "label": "Weeks start on", "choices": ["Sunday", "Monday"], "default": "Sunday"},
         "emoji": {"type": "choice", "label": "Icons (Follow theme: the style the theme recommends)", "choices": ["Follow theme", "Emoji", "Simple symbols", "Line", "Accent line", "Selective color", "No emoji"], "default": "Follow theme"},
         "swap": {"type": "list", "label": "Swap emoji, one per line as old = new (leave new empty to remove it), e.g. ⚽ = 🥅", "default": []},
+        "stackDots": {"type": "choice", "label": "Position dots of a box with several tiles", "choices": ["Top right", "Bottom"], "default": "Top right"},
         "gear": {"type": "bool", "label": "Show a ⚙ settings button on the screen", "default": True},
         "updates": {"type": "bool", "label": "Check GitHub for new versions", "default": True},
         "setupDone": {"type": "bool", "label": "First-run setup finished", "default": False},

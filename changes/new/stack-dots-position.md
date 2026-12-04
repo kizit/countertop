@@ -1,0 +1,1 @@
+- **Stack dots position.** The dots that switch the tiles in a box now stay at the top right of the box, as before. Screen → Stack dots in Controls can move them along the bottom edge instead, for every display using the dashboard.

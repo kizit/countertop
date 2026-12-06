@@ -358,7 +358,7 @@ function stackBox(s, d){
 }
 function stackPick(s, ids){
   return stackSelect(Object.assign({ids, every:s.every, now:Date.now(), editing:EDIT.on, editTile:EDIT.sel === s.id ? EDIT.tile : null,
-    manual:STKPICK[s.id], has:tileHas, urgent:tileUrgent}, stackBox(s))).id;
+    manual:STKPICK[s.id], has:tileHasTurn, urgent:tileUrgent}, stackBox(s))).id;
 }
 // A box is left alone while someone is using it: a finger on it, a scroll, a field with the cursor or unsent text in it,
 // a "tap again" question waiting for its answer. Neither the timed turns nor "take over" swap the tile under them
@@ -369,7 +369,7 @@ function stackTick(){
     const s = slotById(d.dataset.slot); if (!s) return;
     const ids = live(s).filter(id => MOUNTED[id] && MOUNTED[id].parentNode === d);
     const r = stackSelect(Object.assign({ids, every:s.every, now:Date.now(), editing:EDIT.on, editTile:EDIT.sel === s.id ? EDIT.tile : null,
-      manual:STKPICK[s.id], has:tileHas, urgent:tileUrgent, current:d._cur, busy:() => stackBusy(d, ids), pass:d._pass}, stackBox(s, d)));
+      manual:STKPICK[s.id], has:tileHasTurn, urgent:tileUrgent, current:d._cur, busy:() => stackBusy(d, ids), pass:d._pass}, stackBox(s, d)));
     const cur = r.id;
     d.dataset.why = r.why; d.dataset.live = r.live ? "1" : ""; d.classList.toggle("stk-alert", !!r.alert);
     if (d._cur !== cur || d._cur === undefined){
@@ -433,7 +433,7 @@ function stkTags(s, ids, id, cur){
   if (rest) t.push(tr("Resting tile"));
   if (g.urgent && id !== cur) t.push(tr("Alert waiting") + (g.reason ? ": " + g.reason : ""));
   else if (g.urgent && g.reason) t.push(g.reason);
-  if (!tileHas(id)) t.push(tr("Nothing right now"));
+  if (!tileHasTurn(id)) t.push(tr("Nothing right now"));
   return t;
 }
 // the selector: one sheet in the middle of the screen, for whichever box opened it
@@ -481,7 +481,7 @@ function stackSheetDraw(force){
     d._menuSig = sig;
     el.querySelector(".stkpanel").innerHTML = '<h2 id="stksheet-t">' + esc(tr("Tiles in this box")) + '</h2>' +
       (manual || head ? '<div class="stkmh"><span class="stkmt"></span>' + (manual ? '<button type="button" class="stkmenu-auto">' + esc(tr("Auto")) + '</button>' : "") + '</div>' : "") +
-      ids.map(id => { const tg = stkTags(s, ids, id, r.id); return '<button type="button" class="stkopt' + (tileHas(id) ? "" : " quiet") + '" data-id="' + esc(id) + '"' + (id === r.id ? ' aria-current="true"' : "") + '>' +
+      ids.map(id => { const tg = stkTags(s, ids, id, r.id); return '<button type="button" class="stkopt' + (tileHasTurn(id) ? "" : " quiet") + '" data-id="' + esc(id) + '"' + (id === r.id ? ' aria-current="true"' : "") + '>' +
         '<span class="stkrn">' + esc(stkName(id)) + '</span>' + (tg.length ? '<small>' + esc(tg.join(" · ")) + '</small>' : "") + '</button>'; }).join("") +
       '<div class="stkft"><button type="button" class="stkdone">' + esc(tr("Done")) + '</button></div>';
     if (fid && !force){ const b = [...el.querySelectorAll("button")].find(x => x.dataset.id === fid || x.className === fid); if (b) b.focus(); }
@@ -540,7 +540,7 @@ function stackStep(d, n){
   const s = slotById(d.dataset.slot); if (!s) return;
   const ids = live(s).filter(id => MOUNTED[id] && MOUNTED[id].parentNode === d); if (ids.length < 2) return;
   // a context box is reached by hand whatever it has to show (it may be empty at rest), and a pick holds for a minute
-  const ctx = s.mode === "ctx", show = ids.filter(tileHas), L = !ctx && show.length > 1 ? show : ids, i = L.indexOf(d._cur);
+  const ctx = s.mode === "ctx", show = ids.filter(tileHasTurn), L = !ctx && show.length > 1 ? show : ids, i = L.indexOf(d._cur);
   stackHold(d, L[((i < 0 ? (n > 0 ? -1 : 0) : i) + n + L.length) % L.length]);
 }
 const stackNext = d => stackStep(d, 1);

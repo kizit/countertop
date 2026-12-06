@@ -133,6 +133,16 @@ const STARTERS = {
         tiles:[{type:"hasensor", settings:{takeover:true}}, {type:"nextevent", settings:{takeover:true, soon:30, style:"Plain"}}, {type:"radar", settings:{takeover:true}}, {type:"team", settings:{takeover:true}},
           {type:"agenda", settings:{count:5, style:"List"}}, {type:"note", settings:{text:["Nothing needs you now."], big:36}}]}]
   },
+  athome: {
+    name:"At Home", sub:"A warm, readable overview of the day: a large greeting sentence, the agenda by part of the day, today's routine, tonight's dinner, the grocery list and a corner for the house that shows your home devices when Home Assistant is set up, and a countdown or the sun and moon when it is not.",
+    boxes:[starterBox("clock",0,0,10,9,{greeting:false,countdowns:false,holiday:false,size:70}, [], "", {edge:"none"}), starterBox("weather",10,0,10,9,{sun:false,air:false}, [], "", {edge:"none"}),
+      starterBox("briefing",20,0,28,9,{style:"Sentence"}),
+      starterBox("agenda",0,9,20,23,{style:"Day periods",focus:true}),
+      Object.assign(starterBox("list",20,9,14,13,{style:"Classic",max:12}, [], "Today's routine"), {routine:true}),
+      starterBox("dinner",34,9,14,13,{style:"Feature"}),
+      starterBox("list",20,22,14,10,{style:"Classic",max:12}, [], "Grocery"),
+      ctxBox(34,22,14,10, [["ha", {style:"Whole rows"}], ["countdown"], ["sunmoon"]], 0)]
+  },
   // full-screen pages: one tile across the whole screen. "pageName" is the name the new page gets, "back" its return-to-Main time.
   monthpage:{full:true, name:"Month calendar", pageName:"Month", back:60, sub:"The whole month, with your events and the weather.", boxes:fullBox("month")},
   hourspage:{full:true, name:"Next hours", pageName:"Hours", back:60, sub:"A big chart of the temperature and rain for the hours ahead.", boxes:fullBox("nexthours")},
@@ -227,6 +237,19 @@ function keepMain(why){
   if (!main.slots.length) return;
   gpAll().push({id:newUid(), name:uniqueName(why ? "Main before " + why : mainDated()), cols:GC, slots:main.slots, on:false, saved:true, look:lookSnap(), theme:usedLook(), at:Date.now()});
 }
+// A starter's routine box is a daily checklist (its ticks clear at 00:00): use one the household already has, else make one (as Library → Daily checklist does);
+// until it exists the box shows the first list
+function starterRoutineList(tile){
+  const have = (SRC.lists || []).find(l => l.daily && (l.kind || "This dashboard") === "This dashboard");
+  if (have){ tile.settings.list = have.id; return; }
+  const name = (SRC.lists || []).some(l => l.name === tile.name) ? tile.name + " 2" : tile.name || "Today's routine", before = new Set((SRC.lists || []).map(l => l.id));
+  fetch("/sources", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({kind:"lists", op:"add", item:{name, kind:"This dashboard", daily:true}})})
+    .then(r => r.ok ? r.json() : null).then(src => {
+      if (!src || !Array.isArray(src.lists)) return; SRC = src;
+      const added = (SRC.lists || []).find(l => !before.has(l.id)); if (!added) return;
+      tile.settings.list = added.id; save(true);
+    }).catch(() => {});
+}
 function installStarter(key, onMain, withLook = onMain){
   const c = choiceOf(key); if (!c) return;
   const pages = gpAll(), main = pages.find(p => p.id === "main"), uid = newUid();
@@ -247,13 +270,14 @@ function installStarter(key, onMain, withLook = onMain){
       const values = JSON.parse(JSON.stringify(t.settings || {}));
       if (c.imported) libFill(t.type, values);
       else {
-        if (t.type === "list" && firstList()) values.list = firstList().id;
+        if (t.type === "list"){ const own = (SRC.lists || []).find(l => !l.daily) || firstList(); if (own) values.list = own.id; }
         if (t.type === "photos" && (SRC.albums || [])[0]) values.album = SRC.albums[0].id;
       }
       const tile = {id:tid, type:t.type, settings:values};
       if (t.name) tile.name = t.name;
       if (c.imported && t.type === "custom" && String(values.html || "").trim()) tile.review = true;      // shared code waits for Run on the screen
       tileList().push(tile);
+      if (box.routine && !c.imported) starterRoutineList(tile);
       return tid;
     });
     const slot = {id, x, y, w, h, mod:ids[0] || null};

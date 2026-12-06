@@ -8,7 +8,7 @@ const path = require("node:path");
 const assert = require("node:assert/strict");
 const { until, makeDataDir, startServer, startFakeHA, runSuite } = require("./pw-helper");
 
-const LIGHT = ["light", "kitchen-table", "family-planner", "minimal", "newspaper", "mid-century", "japandi", "nordic"];
+const LIGHT = ["light", "kitchen-table", "family-planner", "minimal", "newspaper", "mid-century", "japandi", "nordic", "at-home"];
 const DARK = [];       // dark themes are untouched by this fix and not measured here
 
 // runs in the page: measures every control it finds in the picture (a data URL of the page)

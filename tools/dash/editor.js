@@ -389,7 +389,7 @@ const stkWhy = (r, name) => r.why === "urgent" ? name + " is taking over" + (r.r
 function stackNow(s, L){
   const d = document.querySelector('.slot[data-slot="' + s.id + '"]'); if (!d) return "";
   const copy = o => o ? JSON.parse(JSON.stringify(o)) : o;     // read-only look: the box's own memory is left alone
-  let r; try{ r = stackSelect(Object.assign({ids:L, every:s.every, now:Date.now(), editing:false, editTile:null, manual:STKPICK[s.id], has:tileHas, urgent:tileUrgent, current:d._cur, busy:() => false},
+  let r; try{ r = stackSelect(Object.assign({ids:L, every:s.every, now:Date.now(), editing:false, editTile:null, manual:STKPICK[s.id], has:tileHasTurn, urgent:tileUrgent, current:d._cur, busy:() => false},
     stackBox(s, null), s.mode === "ctx" ? {state:copy(d._stk) || {}} : {turn:copy(d._turn) || {}})); }catch(e){ return ""; }
   if (!r.id) return "Right now this box would be empty: " + (s.mode === "ctx" ? "nothing matters at the moment and it has no resting tile to show." : "nothing in it has anything to show.");
   return "Right now it would show " + titleOf(r.id) + ": " + stkWhy(r, titleOf(r.id)) + ".";
@@ -430,7 +430,7 @@ function panelStack(s, L, id){
   h += '<div class="stklist" role="list">' + L.map((t, i) => {
     const m = MODULES[t], fl = rest.includes(t);
     return '<div class="stkm' + (t === id ? " on" : "") + '" role="listitem" data-m="' + t + '"><div class="kv stk"><span class="grip" data-grip="' + t + '" title="Drag to reorder" aria-hidden="true">⠿</span><span data-pick="' + t + '" tabindex="0" role="button">' + esc(titleOf(t)) +
-      (!tileHas(t) ? '<small>Nothing to show right now</small>' : tileUrgent(t) ? '<small>Taking over the box now</small>' : "") + '</span><span class="ord">' +
+      (!tileHasTurn(t) ? '<small>Nothing to show right now</small>' : tileUrgent(t) ? '<small>Taking over the box now</small>' : "") + '</span><span class="ord">' +
       '<button data-act="up" data-id="' + t + '"' + (i ? "" : " disabled") + ' title="Move earlier" aria-label="Move ' + esc(titleOf(t)) + ' earlier">↑</button>' +
       '<button data-act="dn" data-id="' + t + '"' + (i < L.length - 1 ? "" : " disabled") + ' title="Move later" aria-label="Move ' + esc(titleOf(t)) + ' later">↓</button></span></div>' +
       (m && m.takeover ? '<label class="kv sub2"><span>' + esc(m.takeover) + '<small>Keeps the box while it matters</small></span><input type="checkbox" class="sw" data-stk="take" data-id="' + t + '"' + (m.s.takeover ? " checked" : "") + '></label>' : "") +

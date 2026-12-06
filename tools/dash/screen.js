@@ -23,6 +23,8 @@ function layout(){
 }
 // has(): something to show (a stack skips it otherwise); urgent(): wants the box now (if its takeover is on)
 function tileHas(id){ const m = MODULES[id]; try{ return !m.has || !!m.has(); }catch(e){ return true; } }
+// the same for a tile in a box that takes turns or rests on one tile: a tile may also say (hasTurn) that it has nothing to show there, which a lone tile does not
+function tileHasTurn(id){ const m = MODULES[id]; try{ return tileHas(id) && (!m.hasTurn || !!m.hasTurn()); }catch(e){ return true; } }
 function tileUrgent(id){ const m = MODULES[id]; try{ return !!(m.urgent && m.s.takeover && m.urgent()); }catch(e){ return false; } }
 // signal(): the contract a stack reads, {urgent, reason}. A tile that has urgent() is adapted; a tile may define signal() itself.
 function tileSignal(id){

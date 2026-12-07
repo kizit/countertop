@@ -164,11 +164,12 @@ function libTileItem(t){
 const libHasLook = key => { const c = choiceOf(key); return !!(c && c.look && Object.keys(c.look).length); };
 function libTrialBody(key){
   const real = mods; mods = JSON.parse(JSON.stringify(real));
+  STARTER_TRIAL = true;
   try{
     installStarter(key, true, LIB.look && libHasLook(key));
     const look = Object.assign(lookVals(usedLook()), {use:""});        // the theme it would show, as the trial's own colors
     return {pages:gpAll(), tiles:tileList(), look, name:(choiceOf(key) || {}).name || "Layout"};
-  }finally{ mods = real; }
+  }finally{ mods = real; STARTER_TRIAL = false; }
 }
 async function libPreview(key){
   const box = libEl().querySelector(".lbig"); if (!box || ECHO) return;

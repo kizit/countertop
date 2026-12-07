@@ -123,6 +123,7 @@ jobs:
               node tests/date-styles-check.js
               node tests/briefing-styles-check.js
               node tests/starter-layouts-check.js
+              node tests/starter-preview-check.js
               node tests/photo-scrim-check.js
               node tests/designer-follow-check.js
               node tests/sunmoon-styles-check.js

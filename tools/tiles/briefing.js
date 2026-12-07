@@ -148,7 +148,8 @@ Tile("briefing", {
   },
   render(el){
     const x = this.info(), W = this.words(x), st = slug(styleOf(this));
-    const w = el.clientWidth || 520, h = el.clientHeight || 260;
+    const cs = getComputedStyle(el), px = k => parseFloat(cs[k]) || 0;      // a box frame's padding is not room for the text
+    const w = el.clientWidth - px("paddingLeft") - px("paddingRight") || 520, h = el.clientHeight - px("paddingTop") - px("paddingBottom") || 260;
     const key = [st, JSON.stringify(x), w, h, FITGEN].join("|");
     if (el._bk === key && el.querySelector(".m-brief")) return;
     if (document.fonts && document.fonts.addEventListener && !el._bfl){      // a font arriving changes the text's width: draw again when it is here

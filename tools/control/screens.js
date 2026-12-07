@@ -135,8 +135,8 @@ const STARTERS = {
   },
   athome: {
     name:"At Home", sub:"A warm, readable overview of the day: a large greeting sentence, the agenda by part of the day, today's routine, tonight's dinner, the grocery list and a corner for the house that shows your home devices when Home Assistant is set up, and a countdown or the sun and moon when it is not.",
-    boxes:[starterBox("clock",0,0,10,9,{greeting:false,countdowns:false,holiday:false,size:70}, [], "", {edge:"none"}), starterBox("weather",10,0,10,9,{sun:false,air:false}, [], "", {edge:"none"}),
-      starterBox("briefing",20,0,28,9,{style:"Sentence"}),
+    boxes:[starterBox("clock",0,0,10,9,{style:"Serif",align:"Center",greeting:false,countdowns:false,holiday:false,size:80}, [], "", {edge:"none"}), starterBox("weather",10,0,10,9,{style:"Classic",align:"Center",sun:false,air:false,rain:false}, [], "", {edge:"none"}),
+      starterBox("briefing",20,0,28,9,{style:"Sentence"}, [], "", {surface:"solid"}),
       starterBox("agenda",0,9,20,23,{style:"Day periods",focus:true}),
       Object.assign(starterBox("list",20,9,14,13,{style:"Classic",max:12}, [], "Today's routine"), {routine:true}),
       starterBox("dinner",34,9,14,13,{style:"Feature"}),

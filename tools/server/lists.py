@@ -333,8 +333,14 @@ def _view_for_source(L):
     return dict(d, id=L.get("id") or "", list=L.get("name") or "List", daily=False, readonly=False)
 
 
+PREVIEW_LIST = "preview-"
+
+
 def list_view(list_id=None):
     """View a list by id (local or external), or the default list when list_id is empty."""
+    if list_id and str(list_id).startswith(PREVIEW_LIST):
+        # a layout preview's routine list that doesn't exist yet: empty, so the preview never shows another list's items
+        return {"id": str(list_id), "list": "", "items": [], "daily": True, "readonly": True}
     L = list_source(list_id) if list_id else None
     if L is not None:
         return _view_for_source(L)

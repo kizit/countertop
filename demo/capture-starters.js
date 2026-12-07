@@ -8,7 +8,7 @@ const { chromium } = require('playwright');
 const root = path.join(__dirname, '..');
 const OUT = process.env.OUT || path.join(root, 'tools', 'starters');
 const FIX = fs.readFileSync(path.join(__dirname, 'fixtures', 'demo-data.js'), 'utf8');
-const ALL = ['everyday', 'atmospheric', 'minimal', 'kitchen', 'weather', 'planner'];
+const ALL = ['everyday', 'atmospheric', 'minimal', 'kitchen', 'weather', 'planner', 'everydayrefined', 'contextualeveryday', 'signature', 'morning', 'ambient', 'athome'];
 const which = process.argv.slice(2).length ? process.argv.slice(2) : ALL;
 const TIME = '2026-11-19T09:24:00-07:00';
 const AT = { atmospheric: '2026-11-19T16:32:00-07:00' };   // the evening look is shown in the evening
@@ -39,6 +39,7 @@ const AT = { atmospheric: '2026-11-19T16:32:00-07:00' };   // the evening look i
       await control.evaluate(async key => {
         if (key === 'everyday') { const main = gpAll().find(p => p.id === 'main'); main.slots = []; }
         installStarter(key, true);
+        tileList().filter(t => t.name === "Today's routine").forEach(t => { t.settings.list = "routine"; });      // the demo has no server to make the routine list; its fixture answers for this one
         const r = await fetch('/config', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ modules: mods }) });
         const j = await r.json();
         if (!r.ok || j.error) throw new Error('save failed ' + (j.error || r.status));

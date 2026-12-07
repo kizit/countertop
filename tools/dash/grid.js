@@ -398,6 +398,7 @@ function stackNav(d, sl, L){
   d.insertAdjacentHTML("beforeend", '<div class="stkhold" aria-hidden="true"></div>' +
     '<div class="stkstrip" role="button" tabindex="0" aria-haspopup="dialog"><div class="stkdots" aria-hidden="true">' + L.map(() => "<i></i>").join("") + '</div></div>' +
     '<button type="button" class="stkchoose">' + esc(tr("Choose tile")) + '</button><div class="stk-sr" aria-live="polite" role="status"></div>');
+  d.style.setProperty("--stkw", (L.length * 17 + 44) + "px");      // the width of the dots, so a heading's right-hand text stops short of them when they sit top right
   const st = d.querySelector(".stkstrip"); let timer, down = false, fired = false, sx = 0, sy = 0, t0 = 0;
   st.addEventListener("pointerdown", e => {
     if (EDIT.on || e.button) return;

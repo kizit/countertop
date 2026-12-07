@@ -88,6 +88,8 @@
     items:["Milk", "Eggs", "Sourdough bread", "Coffee beans", "Bananas", "Spinach", "Greek yogurt", "Chicken thighs", "Sparkling water", "Parmesan"]
       .map((t, i) => ({id:"d" + i, text:t, done:false}))};
 
+  const routine = {list:"Today's routine", source:"dashboard", daily:true, items:["Pack lunches", "Feed the dog", "Water the plants", "Take out the recycling", "Practice piano"].map((t, i) => ({id:"r" + i, text:t, done:i < 2}))};
+
   const prod = (e, c) => svg('<rect width="1200" height="900" fill="' + c + '"/><circle cx="600" cy="450" r="330" fill="#fff" opacity=".35"/><text x="600" y="560" font-size="340" text-anchor="middle" font-family="Noto Color Emoji">' + e + '</text>');
   const sales = {watching:42, at:Math.floor(now / 1000), deals:[
     {want:"Chicken thighs", why:"onlist", img:prod("🍗","#e9a46a"), name:"Chicken thighs, family pack", store:"Corner Market", price:"$1.99/lb", now:1.99, usual:3.29},
@@ -171,7 +173,12 @@
     if (/icanhazdadjoke/.test(u)) return JOKE;
     const p = u.replace(/^https?:\/\/[^/]+/, "");
     if (/^\/events/.test(p)) return events();
-    if (/^\/notes/.test(p)) return window.__DEMO_REAL_NOTES ? undefined : notes;   // the phone recording uses the demo server's list
+    if (/^\/notes/.test(p)){
+      if (window.__DEMO_REAL_NOTES) return undefined;      // the phone recording uses the demo server's list
+      const lid = (p.match(/[?&]list=([^&]*)/) || [])[1];
+      if (lid && lid !== "groc") return routine;      // a daily routine list is a list of its own, not the grocery list
+      return notes;
+    }   // the phone recording uses the demo server's list
     if (/^\/sales/.test(p)) return sales;
     if (/^\/team/.test(p)) return team();
     if (/^\/meals/.test(p)) return meals(p);

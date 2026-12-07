@@ -367,7 +367,7 @@ Tile("ha", {
     html[data-family=editorial] .m-ha.hs .hr:last-child{border-bottom-color:transparent}`,
   cls:"m-ha",
   has(){ return true; },
-  hasTurn(){ return !HA.setup(this); },      // in a box that takes turns or rests on a tile: with no Home Assistant set up there is nothing to show, so the box moves on to its next tile
+  hasTurn(){ return !HA.setup(this) && (this.s.entities || []).some(Boolean); },      // in a box that takes turns or rests on a tile: with no Home Assistant set up, or no devices picked yet, there is nothing to show, so the box moves on to its next tile
   // Whole rows: fit the rows to the box. Text size and column count are chosen so that every row shows; when they cannot all show, the rows that
   // need a look (a door left open, a lock left unlocked) stay and the rest are counted in "+N more". Nothing is cut with "…". Controls are never changed here.
   hxStop(el){

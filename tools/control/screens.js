@@ -120,13 +120,6 @@ const STARTERS = {
       starterBox("weather",36,9,12,12,{}, [], "", {edge:"rule-left", pad:"roomy"}),
       starterBox("nexthours",0,21,16,11,{}, [], "", {edge:"none"}), starterBox("forecast",16,21,16,11,{days:4}, [], "", {edge:"rule-left"}), starterBox("list",32,21,16,11,{style:"Quiet"}, [], "", {edge:"rule-left"})]
   },
-  instrument: {
-    name:"Instrument", sub:"A dark, data-led panel: a dot-matrix clock, a ring for the next event, a temperature gauge, range-bar forecast, the hours ahead, the sun's arc and a timeline of the day.",
-    boxes:[starterBox("clock",0,0,16,7,{greeting:false,countdowns:false}), starterBox("nextevent",16,0,16,7), starterBox("forecast",32,0,16,16,{days:7}),
-      starterBox("weather",0,7,9,9), starterBox("nexthours",9,7,23,9),
-      starterBox("date",0,16,8,8), starterBox("sunmoon",8,16,12,8), starterBox("list",20,16,12,16), starterBox("agenda",32,16,16,16),
-      starterBox("dinner",0,24,20,8)]
-  },
   ambient: {
     name:"Living Ambient", sub:"Three quiet things at rest: a large clock, a floating weather line and one calm line, over illustrated hills. That last box changes only when something matters: a door left open, an event about to start, rain on the way, match day, or the day's agenda in the morning.",
     boxes:[Object.assign(starterBox("clock",1,12,30,18,{greeting:false,countdowns:false,holiday:false,style:"Minimal",size:160}, [], "", {edge:"none", title:"hide", align:"bottom"}), {ts:1.25}),
@@ -241,9 +234,11 @@ function keepMain(why){
 }
 // A starter's routine box is a daily checklist (its ticks clear at 00:00): use one the household already has, else make one (as Library → Daily checklist does);
 // until it exists the box shows the first list
+let STARTER_TRIAL = false;       // true while a layout preview builds its trial copy: nothing may be created for it
 function starterRoutineList(tile){
   const have = (SRC.lists || []).find(l => l.daily && (l.kind || "This dashboard") === "This dashboard");
   if (have){ tile.settings.list = have.id; return; }
+  if (STARTER_TRIAL){ tile.settings.list = "preview-routine"; return; }      // an empty routine, not the first list, and no list is made just for looking
   const name = (SRC.lists || []).some(l => l.name === tile.name) ? tile.name + " 2" : tile.name || "Today's routine", before = new Set((SRC.lists || []).map(l => l.id));
   fetch("/sources", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({kind:"lists", op:"add", item:{name, kind:"This dashboard", daily:true}})})
     .then(r => r.ok ? r.json() : null).then(src => {

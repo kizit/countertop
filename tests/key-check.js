@@ -51,7 +51,13 @@ async function main() {
     const dash = () => page.frames().find(f => /\/dash\/content/.test(f.url()));
     const D = async fn => (await until(dash, "the dashboard")).evaluate(fn);
     const tileFrame = () => page.frames().find(f => f.url().includes("/tile-frame/key-check?"));
-    const inTile = async sel => (await until(tileFrame, "the tile's frame")).evaluate(s => (document.querySelector(s) || {}).innerText || "", sel);
+    // the tile's frame is rebuilt when the editor saves, so a read that lands on the old frame is tried again on the new one
+    const inTile = async sel => {
+      for (let n = 0; ; n++) {
+        try { return await (await until(tileFrame, "the tile's frame")).evaluate(s => (document.querySelector(s) || {}).innerText || "", sel); }
+        catch (e) { if (n >= 20 || !/detached|destroyed|closed/i.test(String(e.message))) throw e; await new Promise(r => setTimeout(r, 100)); }
+      }
+    };
     // everything the page and the tile's frame hold: their HTML, input values and the dashboard's state
     const everything = async () => {
       let all = "";

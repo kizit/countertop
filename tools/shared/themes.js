@@ -67,6 +67,8 @@ const THEMELIB = (function(){
     T("calm-navy", "Calm navy", "A flat navy with see-through cards, one warm accent and no effects", {mode:"Dark", bg:"Color", bgColor:"#101a38", tiles:"See-through", opacity:42, accent:"#f2a65a", fx:"Off",
       fontBody:"Outfit", fontDisplay:"Outfit", surface:"Classic", shape:"Rounded", icons:"Accent line"}, ["everydayrefined", "contextualeveryday"]),
     T("living-ambient", "Living Ambient", "Layered dusk hills under a low sun, with frameless tiles", {mode:"Dark", bg:"Gradient", gradient:"Dusk hills", tiles:"Clear", accent:"#ffcc91", fontBody:"Outfit", fontDisplay:"Outfit", surface:"Flat", shape:"Soft", fx:"Off", icons:"Accent line"}, "ambient"),
+    T("at-home", "At Home", "Warm cream paper with soft cards and a serif voice", {mode:"Light", bg:"Color", bgColor:"#f2e8dc", tiles:"See-through", opacity:88, accent:"#b4532b", textColor:"#2c231d",
+      fontBody:"Outfit", fontDisplay:"Fraunces", surface:"Flat", shape:"Soft", fx:"Off", icons:"Accent line"}, "athome"),
     T("mid-century", "Mid-century", "Walnut and amber, soft corners, vintage type", {mode:"Light", bg:"Color", bgColor:"#c79d72", tiles:"See-through", opacity:78, accent:"#a63f22", textColor:"#2b2019",
       fontBody:"Nunito", fontDisplay:"Fraunces", surface:"Soft", shape:"Soft", fx:"Off"}),
     T("japandi", "Japandi", "Natural linen, no boxes, plenty of quiet space", {mode:"Light", bg:"Texture", texture:"Linen", bgColor:"#e9e2d4", tiles:"Clear", accent:"#52613f", textColor:"#2a2822",

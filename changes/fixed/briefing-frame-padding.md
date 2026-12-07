@@ -1,0 +1,1 @@
+- **Daily Briefing in a framed box.** The Briefing now sizes its text to the room inside the box's frame, so a box with a card around it no longer shrinks the text.

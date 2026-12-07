@@ -42,7 +42,7 @@ for (const t of T.L) {
     if (tr < 3) bad.push(t.id + " track " + tr.toFixed(2) + " (needs 3)");
     if (sw < 4.5) bad.push(t.id + " scrim " + sw.toFixed(2) + " (needs 4.5)");
     rows.push([t.id, ...Object.keys(NEED).map(k => worst[k].toFixed(1))]);
-    for (const k in NEED) if (got[k] < NEED[k] && /^builtin-(retro-digital|newspaper|mid-century|japandi|nordic|after-hours)$/.test(t.id)) bad.push(t.id + " " + k + " " + got[k].toFixed(2) + " (needs " + NEED[k] + ")");
+    for (const k in NEED) if (got[k] < NEED[k] && /^builtin-(retro-digital|newspaper|mid-century|japandi|nordic|after-hours|at-home)$/.test(t.id)) bad.push(t.id + " " + k + " " + got[k].toFixed(2) + " (needs " + NEED[k] + ")");
   }
 }
 if (process.env.CONTRAST_TABLE) console.log("theme, text, dim, big, accent\n" + rows.map(r => r.join("  ")).join("\n"));

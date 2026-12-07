@@ -52,6 +52,8 @@ const ctxBox = (x, y, w, h, tiles, primary, win = [], appearance = null) => {
   return b;
 };
 const fullBox = (type, settings, name) => [starterBox(type, 0, 0, 48, 32, settings, [], name)];
+// At Home's cards: a warm tint over the theme's card, like paper that is a little lighter and creamier than the page
+const AHCARD = {surface:"tint", tint:"#fff1e0", opacity:70};
 const STARTERS = {
   everyday: {
     name:"Everyday", sub:"The default layout, with the week, radar, hourly forecast, groceries and meal ideas.",
@@ -136,12 +138,12 @@ const STARTERS = {
   athome: {
     name:"At Home", sub:"A warm, readable overview of the day: a large greeting sentence, the agenda by part of the day, today's routine, tonight's dinner, the grocery list and a corner for the house that shows your home devices when Home Assistant is set up, and a countdown or the sun and moon when it is not.",
     boxes:[starterBox("clock",0,0,10,9,{style:"Serif",align:"Center",greeting:false,countdowns:false,holiday:false,size:80}, [], "", {edge:"none", align:"middle"}), starterBox("weather",10,0,10,9,{style:"Classic",align:"Center",sun:false,air:false,rain:false}, [], "", {edge:"none", align:"middle"}),
-      starterBox("briefing",20,0,28,9,{style:"Sentence"}, [], "", {surface:"solid"}),
-      starterBox("agenda",0,9,20,23,{style:"Day periods",focus:true}),
-      Object.assign(starterBox("list",20,9,14,13,{style:"Classic",max:12}, [], "Today's routine"), {routine:true}),
-      starterBox("dinner",34,9,14,13,{style:"Feature"}),
-      starterBox("list",20,22,14,10,{style:"Classic",max:12}, [], "Grocery"),
-      ctxBox(34,22,14,10, [["ha", {style:"Whole rows"}], ["countdown"], ["sunmoon"]], 0)]
+      starterBox("briefing",20,0,28,9,{style:"Sentence"}, [], "", AHCARD),
+      starterBox("agenda",0,9,20,23,{style:"Day periods",focus:true}, [], "", AHCARD),
+      Object.assign(starterBox("list",20,9,14,13,{style:"Classic",max:12}, [], "Today's routine", AHCARD), {routine:true}),
+      starterBox("dinner",34,9,14,13,{style:"Feature"}, [], "", AHCARD),
+      starterBox("list",20,22,14,10,{style:"Classic",max:12}, [], "Grocery", AHCARD),
+      ctxBox(34,22,14,10, [["ha", {style:"Whole rows"}], ["countdown"], ["sunmoon"]], 0, [], AHCARD)]
   },
   // full-screen pages: one tile across the whole screen. "pageName" is the name the new page gets, "back" its return-to-Main time.
   monthpage:{full:true, name:"Month calendar", pageName:"Month", back:60, sub:"The whole month, with your events and the weather.", boxes:fullBox("month")},

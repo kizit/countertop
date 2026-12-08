@@ -34,6 +34,11 @@ SOURCE_KINDS = {
                         "help": "Made for you when you save. Paste it into Reminders Sync in the Mac app or your Shortcut; anyone on your network with this key can replace the list."},
             "url": {"label": "Address of the list", "type": "text", "secret": True, "when": {"kind": FROM_URL},
                     "help": "A link that shows the list: plain text with one item per line, a Markdown checklist, JSON, or an iCal (.ics) file of to-dos. Checked-off items are skipped. It stays on the server and is never shown again."}}},
+    "members": {"title": "People", "one": "person",
+        "desc": "The people in your home, so lists and chores can show who an item is for and who did it. These are names to pick from, not accounts: anyone on your home network can choose any of them.",
+        "fields": {
+            "name": {"label": "Name", "type": "text", "help": "Shown on lists and chores, e.g. Sam"},
+            "color": {"label": "Color", "type": "color", "help": "Their badge color"}}},
     "teams": {"title": "Sports teams", "one": "team",
         "desc": "Teams whose matches show on the Team, Week ahead and Month tiles. Soccer only for now.",
         "fields": {
@@ -198,6 +203,16 @@ def sources_public():
             continue
         sec = [f for f, v in SOURCE_KINDS[k]["fields"].items() if v.get("secret")]
         out[k] = [dict({f: v for f, v in it.items() if f not in sec}, **{f + "Set": bool(it.get(f)) for f in sec}) for it in items]
+    return out
+
+
+def members_public():
+    """The household's people for phones and tiles: id, name, color and the letter for a badge. Nothing private."""
+    out = []
+    for m in sources_load().get("members") or []:
+        name = str(m.get("name") or "").strip()
+        if m.get("id") and name:
+            out.append({"id": m["id"], "name": name, "color": m.get("color") or "", "initial": name[0].upper()})
     return out
 
 

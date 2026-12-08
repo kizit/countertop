@@ -1,0 +1,1 @@
+- **People in Setup.** Add the people in your home under Setup → People. Lists can now remember who an item is for and who ticked it. These are names to pick from, not accounts, and they stay out of shared layouts and diagnostics. List edits can also be sent safely more than once, which the coming phone companion uses for edits made offline.

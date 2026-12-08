@@ -284,6 +284,8 @@ def diagnostics_zip():
         fields = _secret_fields(kind)
         for it in items or []:
             o = {k: v for k, v in it.items() if k not in fields}
+            if kind == "members":              # people's names stay home
+                o["name"] = "Person %d" % (len(srcs[kind]) + 1)
             if it.get("url"):
                 o["url"] = "set (%s)" % (urlparse(it["url"].replace("webcal://", "https://")).hostname or "?")
             for f in fields:

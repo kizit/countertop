@@ -43,7 +43,7 @@ The [Unraid XML template](../docker/unraid/countertop.xml) defines the same sett
 
 - Open `http://SERVER-IP:8090/control`. A short setup guide asks for your location, a calendar and where your grocery list lives.
 - Open `http://SERVER-IP:8090/dash` in Silk on the Echo Show. Tap once to start the full-screen keep-alive.
-- Open `http://SERVER-IP:8090/list` on a phone to use the shared grocery list. To show an Apple Reminders list instead, send it with an iPhone Shortcut or the Mac helper, or point Countertop at a list that's online. See [list sync](list-sync.md).
+- Open `http://SERVER-IP:8090/companion` on a phone for your lists, calendar and meals (see [Countertop on your phone](companion.md)). To show an Apple Reminders list instead, send it with an iPhone Shortcut or the Mac helper, or point Countertop at a list that's online. See [list sync](list-sync.md).
 
 **Controls → Status** shows whether everything is working and tells you when a new version is out. On Unraid, update from the Docker tab with **Check for Updates**, then **Apply Update**. Your settings stay in appdata.
 

@@ -53,7 +53,7 @@ Use the IP address printed by the server in place of `SERVER-IP`.
 | --- | --- | --- |
 | Echo Show or other display | `http://SERVER-IP:8090/dash` | The full-screen dashboard |
 | Computer | `http://SERVER-IP:8090/control` | Setup and a live preview |
-| Phone | `http://SERVER-IP:8090/list` | The shared grocery list |
+| Phone | `http://SERVER-IP:8090/companion` | Lists, calendar and meals on your phone ([guide](companion.md)) |
 
 On an Echo Show, open Silk, bookmark the dashboard, and tap the page once to start the full-screen keep-alive. Alexa still works. If Amazon returns to its home screen after an update or power outage, reopen Silk.
 

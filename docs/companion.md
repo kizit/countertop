@@ -1,6 +1,6 @@
 # Countertop on your phone
 
-Open `http://<your-countertop-address>:8090/companion` on a phone (the old `/list` address opens it too). It has three tabs:
+Open `http://<your-countertop-address>:8090/companion` on a phone (the old `/list` address opens it too). It has four tabs: Today, Calendar, Lists and Meals.
 
 - **Today:** what's on the calendar today, items assigned to you, and your lists.
 - **Calendar:** the next two weeks from the calendars set up in Controls.

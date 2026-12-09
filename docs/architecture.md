@@ -30,7 +30,7 @@ The server starts from `tools/countertop.py`, which holds `VERSION` and loads th
 
 It does four jobs:
 
-1. **Serves the pages.** `/dash`, `/control`, `/list`, and `/tiles.js`, which is every file in `tools/tiles/` joined together.
+1. **Serves the pages.** `/dash`, `/control`, `/companion` (the phone page), and `/tiles.js`, which is every file in `tools/tiles/` joined together.
 2. **Gathers data.** Calendars (ICS links), grocery and to-do lists, weather, Home Assistant, recipes and sales, and the feeds some tiles use (sports, stocks, planes, space and so on). Results are cached so screens can ask often without hitting outside services every time.
 3. **Saves settings and data.** See [Where data lives](#where-data-lives).
 4. **Reports health.** Controls → Status and the diagnostics zip, with secrets removed.
@@ -64,7 +64,7 @@ One file per area, in `tools/server/`:
 
 | Route | Used by | What it does |
 | --- | --- | --- |
-| `GET /dash`, `/control`, `/list` | Browsers | The dashboard, Controls and phone list pages |
+| `GET /dash`, `/control`, `/companion` | Browsers | The dashboard, Controls and phone pages (`/list` redirects to `/companion#lists`) |
 | `GET /tiles.js` | Dashboard, Controls | Every tile definition |
 | `GET`/`POST /config` | Dashboard, Controls | The saved dashboard settings (`dashboard.json`) |
 | `GET`/`POST /sources` | Controls | Calendars, lists, Home Assistant and other connections. Secrets are never sent back to the page |
@@ -92,7 +92,7 @@ The dashboard and Controls are each a folder of plain files in `tools/`. There's
 | `sandbox/` | `/tile-frame/<id>` | The page a community tile runs in (`frame.html`) and the runtime that gives its code `this` (`runtime.js`) |
 | `control/` | `/control` | Controls: `index.html`, `style.css` and scripts for the setup guide, sources, lists, status, layout editing, looks, emoji, the Library and the preview |
 | `shared/` | | Code both pages use, such as the effects library |
-| `list.html` | `/list` | A phone-friendly grocery list |
+| `companion/` | `/companion` | The phone page: Today, Calendar, Lists and Meals, assembled from includes |
 | `shell.html` | | A thin wrapper for the Echo Show browser that keeps the dashboard loaded and refreshes it gently |
 | `tiles/*.js` | `/tiles.js` | One file per tile |
 | `lang/*.json` | | Translations, one file per language |

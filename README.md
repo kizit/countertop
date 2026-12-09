@@ -116,6 +116,7 @@ Pick a theme for the colors, background and tiles, and schedule others by time o
 
 - **You need a computer that stays on.** Countertop runs on a Mac, a Linux computer, or a Docker or Unraid server on your home network.
 - **Designed for the Echo Show 15.** Layouts are made for its 1920×1080 screen in the Silk browser. A tablet or monitor with a modern browser works too.
+- **Countertop on your phone.** Open `/companion` for Today, Calendar, Lists and Meals: tick and assign items (even offline), plan meals, cook from recipes with timers, and add events. It can be added to your home screen. See [the phone guide](docs/companion.md).
 - **Your grocery list can live where you like.** Use the built-in list from any phone, send an Apple Reminders list with an iPhone Shortcut or the Countertop Mac app, or point Countertop at a list that's online. See [list sync](docs/list-sync.md).
 - **Works with Home Assistant.** Show lights, doors and sensors, and switch lights or run scenes from the screen. See [Home Assistant](docs/home-assistant.md).
 - **Save and share layouts.** The Library keeps earlier layouts to switch back to, lets you try one on the screen for two minutes, and shares any layout as a small file with your calendars and personal text left out. Tiles, themes and your own emoji effects can be shared as files too, and Library → Community has layouts, tiles, themes and effects other people made, downloaded only when you choose. See [sharing and the community gallery](docs/sharing-layouts.md).

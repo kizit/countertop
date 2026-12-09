@@ -5,6 +5,7 @@ Open `http://<your-countertop-address>:8090/companion` on a phone (the old `/lis
 - **Today:** what's on the calendar today, items assigned to you, and your lists.
 - **Calendar:** the next two weeks from the calendars set up in Controls.
 - **Meals:** this week's plan, your saved recipes, and ideas you can save. Open a recipe to scale it to how many are eating and add what's missing to a list (an item already on the list is left alone, or raised if you need more). Recipes and the plan are kept on this Countertop, in the data folder.
+- **Cook mode:** from a recipe, **Start cooking** shows one step at a time in large type, keeps the screen on where the browser allows it, and starts timers for steps that mention a time. Timers keep running if the phone sleeps or the page reloads, and ring (sound and vibration where available) when they finish. Your place in the recipe is remembered.
 - **Lists:** add, tick, edit, remove and assign items, filter by person, repeat chores on chosen days, and keep the note that shows on the dashboard. Lists that live in another app or on the web are view-only here.
 
 ## People

@@ -1,0 +1,1 @@
+- **Cook mode on your phone.** Open a recipe and tap Start cooking to see one step at a time in large type, with one-tap timers for steps that mention a time. Timers keep running if the phone sleeps or the page reloads, and the screen stays on while you cook.

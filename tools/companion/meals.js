@@ -37,6 +37,7 @@ function subTabs(sub){
 function viewMeals(){
   const [, sub, id] = route();
   if (sub === "recipe") return viewRecipe(id);
+  if (sub === "cook") return viewCook(id);
   const s = ["plan","recipes","ideas"].includes(sub) ? sub : "plan";
   let h = subTabs(s), after = null;
   if (s === "plan"){
@@ -84,7 +85,7 @@ function viewRecipe(id){
   h += '<div class="serv"><span>Servings</span><button type="button" class="chip" data-act="serv" data-by="-1" aria-label="Fewer servings">−</button><b aria-live="polite">' + k + '</b><button type="button" class="chip" data-act="serv" data-by="1" aria-label="More servings">+</button></div>';
   h += '<h2>Ingredients</h2><div class="card">' + (r.ingredients.length ? r.ingredients.map(i => '<div class="item"><span class="t">' + esc(ingLine(i, f)) + '</span></div>').join("") : '<div class="empty">No ingredients yet.</div>') + '</div>';
   h += '<h2>Steps</h2><div class="card">' + (r.steps.length ? r.steps.map((s, n) => '<div class="item" style="align-items:flex-start"><b style="min-width:24px">' + (n + 1) + '</b><span class="t">' + esc(s.text) + (s.timerMinutes ? '<div class="s">⏲ ' + s.timerMinutes + ' min</div>' : '') + '</span></div>').join("") : '<div class="empty">No steps yet.</div>') + '</div>';
-  h += '<div class="tools"><button type="button" class="btn" data-act="add-missing" data-id="' + esc(id) + '">Add to a list</button><button type="button" class="btn ghost" data-act="plan-it" data-id="' + esc(id) + '">Plan it</button></div>';
+  h += '<div class="tools"><a class="btn" href="#meals/cook/' + esc(id) + '" style="text-decoration:none;display:inline-flex;align-items:center">Start cooking</a><button type="button" class="btn ghost" data-act="add-missing" data-id="' + esc(id) + '">Add to a list</button><button type="button" class="btn ghost" data-act="plan-it" data-id="' + esc(id) + '">Plan it</button></div>';
   h += '<div class="tools"><button type="button" class="btn ghost" data-act="fav" data-id="' + esc(id) + '">' + (r.favorite ? "★ Favorite" : "☆ Favorite") + '</button><button type="button" class="btn ghost" data-act="edit-recipe" data-id="' + esc(id) + '">Edit</button>' +
     '<button type="button" class="btn ghost danger" data-act="del-recipe" data-id="' + esc(id) + '">Delete</button></div>';
   if (r.link || r.source) h += '<p class="reason">' + (r.source ? "From " + esc(r.source) + ". " : "") + (r.link ? '<a href="' + esc(r.link) + '" target="_blank" rel="noopener noreferrer">Original recipe</a>' : "") + '</p>';

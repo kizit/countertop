@@ -181,6 +181,28 @@ async function main() {
     await mp.locator('nav button[data-tab="meals"]').click();
     await mp.locator('a[href="#meals/plan"]').click();
     await until(() => mp.locator("main").innerText().then(t => /Lemon chicken/.test(t)), "the plan to show the recipe");
+    // cook mode: one step at a time, a timer that survives a reload, and an alert when it ends
+    await mp.evaluate(() => { location.hash = "#meals/recipes"; });
+    await mp.locator("a", { hasText: "Lemon chicken" }).first().click();
+    await mp.locator("a", { hasText: "Start cooking" }).click();
+    await until(() => mp.locator(".cook .sub").innerText().then(t => /Step 1 of 2/.test(t)), "step 1");
+    assert.match(await mp.locator(".bigstep").innerText(), /Heat the oven/);
+    assert.ok((await mp.locator(".bigstep").evaluate(e => parseFloat(getComputedStyle(e).fontSize))) >= 24, "step text is large");
+    await mp.locator('[data-act="cook-go"][data-by="1"]').click();
+    await until(() => mp.locator(".bigstep").innerText().then(t => /Roast for 35 minutes/.test(t)), "step 2");
+    await mp.locator('[data-act="cook-timer"]').click();
+    await until(() => mp.locator("#timers").innerText().then(t => /3[45]:\d\d/.test(t)), "the timer to count");
+    await mp.reload();
+    await until(() => mp.locator("#timers").innerText().then(t => /3[45]:\d\d/.test(t)), "the timer after a reload");
+    assert.match(await mp.locator(".cook .sub").innerText(), /Step 2 of 2/, "the step is remembered");
+    await mp.evaluate(() => { const t = JSON.parse(localStorage.getItem("ct.timers")); t[0].endsAt = Date.now() + 1500; localStorage.setItem("ct.timers", JSON.stringify(t)); window.dispatchEvent(new Event("storage")); });
+    await until(() => mp.locator("#timers .tm.done").isVisible(), "the timer to ring");
+    await mp.locator("#timers [data-tm]").click();
+    await until(async () => (await mp.locator("#timers").isHidden()), "the alert to be dismissed");
+    await mp.locator("a", { hasText: "All done" }).click();
+    await until(() => mp.locator("#title").innerText().then(t => t === "Lemon chicken"), "back on the recipe");
+    await mp.locator('nav button[data-tab="meals"]').click();
+    await mp.locator('a[href="#meals/plan"]').click();
     const mover = await mp.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     assert.ok(mover <= 0, "meals tab scrolls sideways by " + mover + "px");
     assert.deepEqual(merrs, []);

@@ -84,3 +84,22 @@ nav button{font-size:14px}
 #toast{position:fixed;left:16px;right:16px;bottom:calc(72px + env(safe-area-inset-bottom));background:var(--fg);color:var(--bg);padding:12px 16px;border-radius:12px;z-index:5;font-size:15px}
 #pickerbody .fld input,textarea{margin-top:4px}
 #picker{max-height:88vh;overflow:auto}
+
+#timers{position:fixed;left:0;right:0;bottom:calc(56px + env(safe-area-inset-bottom));z-index:4;display:flex;flex-direction:column;gap:6px;padding:0 12px 8px}
+.tm{display:flex;align-items:center;gap:12px;background:var(--fg);color:var(--bg);border-radius:12px;padding:6px 6px 6px 14px;min-height:48px}
+.tm span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tm b{font-size:20px;font-variant-numeric:tabular-nums}
+.tm button{min-width:44px;min-height:44px;border:0;border-radius:10px;background:rgba(127,127,127,.3);color:inherit;font-weight:650;padding:0 12px}
+.tm.done{background:#b42318;color:#fff}
+body.hastimers{padding-bottom:calc(140px + env(safe-area-inset-bottom))}
+.cookbar{display:flex;justify-content:space-between;gap:8px;margin:4px 0 14px}
+.dots{display:flex;gap:6px;margin:8px 0 14px;flex-wrap:wrap}
+.dots i{width:10px;height:10px;border-radius:50%;background:var(--line)}
+.dots i.on{background:var(--accent);transform:scale(1.3)}
+.dots i.past{background:var(--faint)}
+.bigstep{font-size:26px;line-height:1.35;font-weight:600;margin:6px 0 20px;overflow-wrap:anywhere}
+.btn.big{width:100%;min-height:60px;font-size:20px;margin-bottom:16px}
+.cookbtns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cookbtns .btn{min-height:60px;font-size:20px}
+.btn:disabled{opacity:.4}
+#timers[hidden],#waiting[hidden],#me[hidden]{display:none}

@@ -1,0 +1,1 @@
+- **Add events from your phone.** The phone page's Calendar tab can add, change and delete events in a household calendar kept on Countertop, with repeats and single days changed or skipped. They show on the dashboard next to your other calendars.

@@ -118,6 +118,8 @@ async function draw(){
   document.querySelectorAll("nav button").forEach(b => b.toggleAttribute("aria-current", false) || (b.dataset.tab === tab && b.setAttribute("aria-current", "page")));
   if (v.after) v.after();
   if (tab !== "meals") toast("");
+  if (!(tab === "meals" && route()[1] === "cook") && typeof keepAwake === "function") keepAwake(false);
+  document.body.classList.toggle("cooking", tab === "meals" && route()[1] === "cook");
 }
 document.querySelector("nav").addEventListener("click", e => { const b = e.target.closest("button[data-tab]"); if (b){ location.hash = "#" + b.dataset.tab; $("main").focus(); } });
 addEventListener("hashchange", () => { draw(); scrollTo(0, 0); });

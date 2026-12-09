@@ -6,7 +6,7 @@ Start:
 
 On the Echo Show (Silk):    http://<server-ip>:8090/dash
 Controls (any computer):    http://<server-ip>:8090/control
-Grocery list (phone):       http://<server-ip>:8090/list
+Phone (lists, calendar):    http://<server-ip>:8090/companion
 
 The dashboard posts heartbeats and page errors to /report; they are appended to work/heartbeat.log.
 Controls shows the server's health from /status and offers a redacted bug-report bundle at /diagnostics.

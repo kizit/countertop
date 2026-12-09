@@ -77,6 +77,51 @@ async function main() {
       console.log("✓ phone " + w + "px: tabs, fit at 100% and 115%, person, appearance and offline");
       await ctx.close();
     }
+
+    // lists: add, tick, change things offline, and see them arrive once the phone is back; assign and filter by person
+    const ctx = await openContext({ base, viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, label: "phone-lists" });
+    const page = await ctx.newPage();
+    const errors = [];
+    watchErrors(page, errors, { prefix: "lists" });
+    await page.goto(base + "/companion#lists");
+    const rows = () => page.locator("#lbody .li");
+    await until(() => page.locator("#addform").isVisible(), "the add form");
+    const add = async t => { await page.locator("#additem").fill(t); await page.locator("#addform button").click(); };
+    await add("Milk");
+    await until(() => rows().count().then(c => c === 1), "Milk added");
+    const serverItems = async () => (await (await fetch(base + "/notes?list=groc")).json()).items;
+    await until(async () => (await serverItems()).length === 1, "Milk saved on the server");
+
+    await ctx.setOffline(true);
+    await add("Eggs");
+    await rows().filter({ hasText: "Milk" }).locator(".tick").click();
+    await until(() => page.locator("#waiting").isVisible(), "the waiting count");
+    assert.match(await page.locator("#waiting").innerText(), /2 waiting/);
+    assert.equal(await rows().count(), 2, "offline changes show at once");
+    await ctx.setOffline(false);
+    await page.evaluate(() => window.dispatchEvent(new Event("online")));
+    await until(async () => !(await page.locator("#waiting").isVisible()), "the queue to empty");
+    const sv = await serverItems();
+    assert.deepEqual(sv.map(i => [i.text, i.done]).sort(), [["Eggs", false], ["Milk", true]], "each change arrived once");
+    console.log("✓ lists: changes made offline are kept, shown at once and sent once");
+
+    // assign Eggs to Alex through the editor, filter by person, and see it on Today
+    await page.locator("#me").click(); await page.locator('[data-me="m2"]').click(); await page.locator("#closesheet").click();
+    await rows().filter({ hasText: "Eggs" }).locator(".edit").click();
+    await page.locator("#edqty").fill("1"); await page.locator("#edunit").fill("dozen");
+    await page.locator('#edpeople [data-who="m2"]').click();
+    await page.locator("#edsave").click();
+    await until(() => rows().filter({ hasText: "1 dozen" }).count().then(c => c === 1), "the edit to show");
+    await until(async () => (await serverItems()).some(i => i.assignee === "m2" && i.qty === "1" && i.unit === "dozen"), "the edit on the server");
+    await page.locator('[data-act="filter"][data-f="m2"]').click();
+    assert.equal(await rows().count(), 1);
+    await page.locator('[data-act="filter"][data-f="m1"]').click();
+    assert.equal(await rows().count(), 0);
+    await page.locator('nav button[data-tab="today"]').click();
+    await until(() => page.locator("main").innerText().then(t => /for you/i.test(t) && /Eggs/.test(t)), "Eggs under For you");
+    assert.deepEqual(errors, []);
+    await ctx.close();
+    console.log("✓ lists: edit, assign, filter by person and For you on Today");
   });
 }
 main().catch(e => { console.error(e); process.exit(1); });

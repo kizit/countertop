@@ -1,6 +1,6 @@
 // Controls, Library, Phone list and Night-mode UI/UX journeys end to end in Chromium:
 //   - First-run Setup Guide walkthrough (location search, calendar, list, starter, finish)
-//   - Controls → Lists + phone /list touch flow (comma-separated add, toggle, delete, clear, dirty note, readonly)
+//   - Controls → Lists + phone Lists (/companion, opened by /list) touch flow (comma-separated add, toggle, delete, clear, dirty note, readonly)
 //   - Theme customize & New Custom Effect: emoji preview redraw + typing then immediate tap Save (regressions b732808, ff7b5f3)
 //   - Library → Add tile on a page with room vs a full page (regression ada87d5)
 //   - Share → Import round-trip verifying share:false, sources and Home Assistant lock/rename settings stay out
@@ -336,72 +336,75 @@ async function main() {
     await ctlCtx.close();
     console.log("✓ Controls → Lists adds, ticks, resets and deletes items");
 
-    // 3. Phone list (/list) at mobile viewport (390x844, touch) + dirty note + readonly + touch-target audit
+    // 3. Phone lists (/companion, which /list now opens) at mobile viewport (390x844, touch) + dirty note + readonly + touch-target audit
     const mobCtx = await openContext({ base: srv.base, viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, label: "phone-list" });
     const mobErrs = [];
     const mob = await mobCtx.newPage();
     watchErrors(mob, mobErrs, { prefix: "list" });
     const MT = await touchSession(mobCtx, mob);
     await mob.goto(srv.base + "/list", { waitUntil: "load" });
-    await until(() => mob.locator("#items").textContent().then(t => /Nothing on the list/.test(t)), "empty phone list");
+    assert.match(mob.url(), /\/companion#lists/, "/list opens the companion's Lists tab");
+    await until(() => mob.locator("#lbody").textContent().then(t => /Nothing on this list/.test(t)), "empty phone list");
 
-    // Touch-target size & viewport reachability audit on phone /list
-    const mobButtons = await mob.evaluate(() => [...document.querySelectorAll("button, input, textarea")]
-      .filter(el => el.offsetParent !== null)
+    // Touch-target size & viewport reachability audit on the phone Lists tab
+    const mobButtons = await mob.evaluate(() => [...document.querySelectorAll("button, input, textarea, a.chip")]
+      .filter(el => el.offsetParent !== null || getComputedStyle(el).position === "fixed")
       .map(el => {
         const r = el.getBoundingClientRect();
         const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
         return { tag: el.tagName, id: el.id, w: r.width, h: r.height, x: r.x, right: r.right, reachable: !!(hit && (el === hit || el.contains(hit))) };
       }));
     for (const b of mobButtons) {
-      assert.ok(b.h >= 38, "phone control too short for touch: " + JSON.stringify(b));
+      assert.ok(b.h >= 40, "phone control too short for touch: " + JSON.stringify(b));
       assert.ok(b.x >= 0 && b.right <= 390 + 2, "phone control overflows viewport: " + JSON.stringify(b));
       assert.ok(b.reachable, "phone control covered by another element: " + JSON.stringify(b));
     }
 
-    // Comma-separated add -> toggle -> delete -> clear checked
-    await mob.locator("#item").fill("Milk, Eggs, Bread");
-    await MT.tap(...await MT.centre(mob.locator("#add button")));
-    await until(() => mob.locator("#items li[data-id]").count().then(c => c === 3), "3 items added");
-    await MT.tap(...await MT.centre(mob.locator('#items li', { hasText: "Milk" }).locator(".tx")));
-    await until(() => mob.locator('#items li.done', { hasText: "Milk" }).count().then(c => c === 1), "Milk ticked");
-    await MT.tap(...await MT.centre(mob.locator('#items li', { hasText: "Eggs" }).locator("[data-del]")));
-    await until(() => mob.locator("#items li[data-id]").count().then(c => c === 2), "Eggs deleted");
-    await MT.tap(...await MT.centre(mob.locator("#clear")));
-    await until(() => mob.locator("#items li[data-id]").count().then(c => c === 1), "checked cleared");
-    assert.match(await mob.locator("#items li").first().innerText(), /Bread/);
+    // Comma-separated add -> tick -> remove from the editor -> clear checked
+    const rows = () => mob.locator("#lbody .li");
+    await mob.locator("#additem").fill("Milk, Eggs, Bread");
+    await MT.tap(...await MT.centre(mob.locator("#addform button")));
+    await until(() => rows().count().then(c => c === 3), "3 items added");
+    await MT.tap(...await MT.centre(rows().filter({ hasText: "Milk" }).locator(".tick")));
+    await until(() => mob.locator("#lbody .li.done", { hasText: "Milk" }).count().then(c => c === 1), "Milk ticked");
+    await MT.tap(...await MT.centre(rows().filter({ hasText: "Eggs" }).locator(".edit")));
+    await MT.tap(...await MT.centre(mob.locator("#eddel")));
+    await until(() => rows().count().then(c => c === 2), "Eggs removed");
+    await MT.tap(...await MT.centre(mob.locator('[data-act="clear_done"]')));
+    await until(() => rows().count().then(c => c === 1), "checked cleared");
+    assert.match(await rows().first().innerText(), /Bread/);
 
-    // Dirty note survives background poll, then saves & persists across reload
-    await mob.locator("#note").fill("Dog has been fed");
-    await mob.evaluate(() => call()); // simulate 10 s background poll while user is typing
-    await sleep(300);
-    assert.equal(await mob.locator("#note").inputValue(), "Dog has been fed", "poll clobbered unsaved note");
-    await MT.tap(...await MT.centre(mob.locator("#savenote")));
-    await sleep(300);
+    // An unsaved note survives a refresh, then saves & persists across reload
+    await mob.locator("#notetx").fill("Dog has been fed");
+    await mob.evaluate(() => refresh());
+    await sleep(500);
+    assert.equal(await mob.locator("#notetx").inputValue(), "Dog has been fed", "a refresh clobbered the unsaved note");
+    await MT.tap(...await MT.centre(mob.locator('[data-act="savenote"]')));
+    await sleep(500);
     await mob.reload({ waitUntil: "load" });
-    await until(() => mob.locator("#note").inputValue().then(v => v === "Dog has been fed"), "note persisted after reload");
+    await until(() => mob.locator("#notetx").inputValue().then(v => v === "Dog has been fed"), "note persisted after reload");
 
-    // Second list (daily checklist) shows the switcher pills, updates URL, and switches Clear -> Untick all
+    // Second list (daily checklist) shows the switcher, and switches Clear checked -> Untick all
     await fetch(srv.base + "/sources", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ kind: "lists", op: "add", item: { name: "Morning", kind: "This dashboard", daily: true } }),
     });
     await mob.reload({ waitUntil: "load" });
-    await until(() => mob.locator("#listbar button").count().then(c => c === 2), "list switcher pills visible");
-    const morningBtn = mob.locator('#listbar button', { hasText: "Morning" });
+    await until(() => mob.locator('[role="tablist"] a.chip').count().then(c => c === 2), "list switcher visible");
+    const morningBtn = mob.locator('[role="tablist"] a.chip', { hasText: "Morning" });
     const mr = await morningBtn.boundingBox();
-    assert.ok(mr && mr.height >= 38, "list switcher pill too short for touch");
+    assert.ok(mr && mr.height >= 40, "list switcher chip too short for touch");
     await MT.tap(...await MT.centre(morningBtn));
-    await until(() => mob.locator("#clear").textContent().then(t => /Untick all/.test(t)), "daily list shows Untick all");
-    await mob.locator("#item").fill("Take vitamins");
-    await MT.tap(...await MT.centre(mob.locator("#add button")));
-    await until(() => mob.locator("#items li[data-id]").count().then(c => c === 1), "daily item added on phone");
-    await MT.tap(...await MT.centre(mob.locator("#items li .tx").first()));
-    await until(() => mob.locator("#items li.done").count().then(c => c === 1), "daily item ticked");
-    await MT.tap(...await MT.centre(mob.locator("#clear")));
-    await until(() => mob.locator("#items li.done").count().then(c => c === 0), "Untick all clears ticks");
-    assert.equal(await mob.locator("#items li[data-id]").count(), 1, "Untick all keeps items");
+    await until(() => mob.locator('[data-act="reset"]').count().then(c => c === 1), "daily list shows Untick all");
+    await mob.locator("#additem").fill("Take vitamins");
+    await MT.tap(...await MT.centre(mob.locator("#addform button")));
+    await until(() => rows().count().then(c => c === 1), "daily item added on phone");
+    await MT.tap(...await MT.centre(rows().first().locator(".tick")));
+    await until(() => mob.locator("#lbody .li.done").count().then(c => c === 1), "daily item ticked");
+    await MT.tap(...await MT.centre(mob.locator('[data-act="reset"]')));
+    await until(() => mob.locator("#lbody .li.done").count().then(c => c === 0), "Untick all clears ticks");
+    assert.equal(await rows().count(), 1, "Untick all keeps items");
 
     // Readonly mode when backed by a pushed list (switch back to Grocery)
     await fetch(srv.base + "/sources", {
@@ -410,11 +413,12 @@ async function main() {
       body: JSON.stringify({ kind: "lists", op: "update", item: { id: "groc", name: "Grocery", kind: "Sent from another app" } }),
     });
     await mob.goto(srv.base + "/list?list=groc", { waitUntil: "load" });
-    await until(() => mob.locator("#add").evaluate(e => e.hidden), "readonly hides Add form");
-    assert.equal(await mob.locator("#clear").evaluate(e => e.hidden), true);
+    await until(() => mob.locator("#addform").evaluate(e => e.hidden), "readonly hides Add form");
+    assert.equal(await mob.locator('[data-act="clear_done"]').count(), 0);
+    assert.equal(await mob.locator(".li .edit").count(), 0);
     assert.deepEqual(mobErrs, []);
     await mobCtx.close();
-    console.log("✓ phone /list touch flow, multi-list switcher, daily reset, dirty-note protection & readonly mode");
+    console.log("✓ phone lists touch flow, multi-list switcher, daily reset, unsaved-note protection & readonly mode");
 
     // 4. Touch-target reachability audit on Echo Controls (/control?echo=1)
     const echoCtx = await openContext({ base: srv.base, viewport: { width: 1920, height: 1080 }, hasTouch: true, useFixtures: true, label: "echo-controls" });

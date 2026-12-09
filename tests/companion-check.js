@@ -122,6 +122,27 @@ async function main() {
     assert.deepEqual(errors, []);
     await ctx.close();
     console.log("✓ lists: edit, assign, filter by person and For you on Today");
+
+    // the page keeps itself for offline opening (a service worker works on localhost) and offers to be added to the home screen
+    const sctx = await openContext({ base, viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, label: "phone-offline" });
+    const sp = await sctx.newPage();
+    const serrs = [];
+    watchErrors(sp, serrs, { prefix: "offline" });
+    await sp.goto(base + "/companion");
+    await until(() => sp.evaluate(() => navigator.serviceWorker.ready.then(r => !!r.active)), "the service worker");
+    await sp.reload();
+    await until(() => sp.evaluate(() => !!navigator.serviceWorker.controller), "the page to be controlled");
+    await until(() => sp.locator("#title").innerText().then(t => t.length > 0), "the page");
+    await sleep(500);
+    await sctx.setOffline(true);
+    await sp.reload();
+    await until(() => sp.locator("nav button").count().then(c => c === 3), "the page to open offline");
+    await until(() => sp.locator("#offline").isVisible(), "the offline notice");
+    await sp.locator("#me").click();
+    assert.ok(await sp.locator("#install").isVisible(), "install hint shows when not installed");
+    assert.deepEqual(serrs, []);
+    await sctx.close();
+    console.log("✓ the page opens offline and offers to be added to the home screen");
   });
 }
 main().catch(e => { console.error(e); process.exit(1); });

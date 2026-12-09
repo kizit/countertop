@@ -227,6 +227,15 @@ class Handler(BaseHTTPRequestHandler):
             q = parse_qs(urlparse(self.path).query)
             lid = (q.get("list") or [""])[0].strip()
             self._json(list_view(lid or None))
+        elif p in ("/companion", "/companion/"):
+            self._send(200, named(page("companion"), self._dash_name()), "text/html; charset=utf-8")
+        elif p == "/companion/manifest.webmanifest":
+            name = " ".join(str(self._dash_name() or "").split())[:60] or "Countertop"
+            self._json({"name": name, "short_name": name[:12], "start_url": "/companion", "scope": "/companion",
+                        "display": "standalone", "background_color": "#faf3e8", "theme_color": "#1f2937",
+                        "icons": [{"src": "/companion/icon-%d.png" % n, "sizes": "%dx%d" % (n, n), "type": "image/png"} for n in (192, 512)]})
+        elif re.fullmatch(r"/companion/icon-(180|192|512)\.png", p):
+            self._send(200, (HERE / "companion" / p.rsplit("/", 1)[1]).read_bytes(), "image/png", {"Cache-Control": "max-age=86400"})
         elif p == "/list":
             self._send(200, named((HERE / "list.html").read_bytes(), self._dash_name()), "text/html; charset=utf-8")
         elif re.fullmatch(r"/starters/[a-z]+\.jpg", p) and (HERE / p[1:]).is_file():

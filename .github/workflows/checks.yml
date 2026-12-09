@@ -148,6 +148,7 @@ jobs:
             checks: |
               node tests/touch-check.js
               node tests/controls-ux-check.js
+              node tests/companion-check.js
               node tests/theme-compat-check.js
               node tests/page-copy-check.js
               node tests/theme-options-check.js

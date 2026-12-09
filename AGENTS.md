@@ -25,6 +25,7 @@ node tests/tile-data-check.js               # needs Playwright + Chromium
 node tests/sandbox-check.js                 # needs Playwright + Chromium
 node tests/control-check.js                 # needs Playwright + Chromium
 node tests/touch-check.js                   # needs Playwright + Chromium
+node tests/companion-check.js               # the phone page at /companion (needs Playwright + Chromium)
 node tests/controls-ux-check.js             # needs Playwright + Chromium
 node tests/themes-check.js                  # needs Playwright + Chromium
 node tests/theme-compat-check.js                 # themes look exactly as before (needs Playwright + Chromium)

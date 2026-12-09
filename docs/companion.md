@@ -1,6 +1,6 @@
 # Countertop on your phone
 
-Open `http://<your-countertop-address>:8090/companion` on a phone (the old `/list` address opens it too). It has three tabs:
+Open `http://<your-countertop-address>:8090/companion` on a phone (the old `/list` address opens it too). It has four tabs: Today, Calendar, Lists and Meals.
 
 - **Today:** what's on the calendar today, items assigned to you, and your lists.
 - **Calendar:** the next two weeks from the calendars set up in Controls, plus your household calendar. Tap **Add event** to make one (a time or all day, a place, and a repeat every day, week, month or year), and tap one of your events to change or delete it. For a repeating event you choose whether a change or delete is for that day only or for all of them. Events from calendar links stay read-only; events made here are kept on this Countertop and also show on the dashboard.

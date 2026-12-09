@@ -445,9 +445,12 @@ def reminders_apply(body, rem_name=None):
 
 
 def list_apply(list_id, body):
-    """Apply an edit to a named list (or the default list when list_id is empty)."""
+    """Apply an edit to a named list (or the default list when list_id is empty). An edit that carries an opId
+    already applied to this list is acknowledged but not applied again, so a phone can safely retry."""
     L = list_source(list_id) if list_id else list_default_source()
     op = str(body.get("op") or "")
+    if op_seen(L.get("id") if L else list_id, body.get("opId")):
+        return list_view(L.get("id") if L else None)
     if L is not None:
         kind = L.get("kind") or LOCAL_LIST
         if kind == LOCAL_LIST:
@@ -459,12 +462,24 @@ def list_apply(list_id, body):
         if kind == "Apple Reminders":
             if op == "note":
                 _notes_set_note(body.get("text"))
-            elif op in ("add", "toggle", "remove", "clear_done"):
-                reminders_apply(body, L.get("remName"))
+            elif op in ("add", "toggle", "set_done", "remove", "clear_done"):
+                reminders_apply(_plain_op(L, body), L.get("remName"))
             return _view_for_source(L)
-    if reminders_list_name() and op in ("add", "toggle", "remove", "clear_done"):
-        return reminders_apply(body)
-    return notes_apply(body)
+    if reminders_list_name() and op in ("add", "toggle", "set_done", "remove", "clear_done"):
+        return reminders_apply(_plain_op(None, body))
+    return notes_apply(_plain_op(None, body))
+
+
+def _plain_op(L, body):
+    """Lists that only know add, toggle and remove: set_done becomes a toggle when the item is not already in that state."""
+    if str(body.get("op") or "") != "set_done":
+        return body
+    want = body.get("done") is True or str(body.get("done")).lower() == "true"
+    view = _view_for_source(L) if L is not None else notes_view()
+    cur = next((i for i in view.get("items") or [] if i.get("id") == body.get("id")), None)
+    if cur is None or bool(cur.get("done")) == want:
+        return dict(body, op="noop")
+    return dict(body, op="toggle")
 
 
 def notes_apply(body):
@@ -552,6 +567,7 @@ def _local_list(rec, daily):
     if daily and rec.get("date") != today:
         for i in rec["items"]:
             i["done"] = False
+            i.pop("doneBy", None)
         rec["date"] = today
     return rec
 
@@ -606,26 +622,132 @@ def local_list_view(list_id):
     return _local_view(L, rec)
 
 
+# ---------- Household edits: member labels and retry-safe operations (used by the phone companion) ----------
+# A member is only a label (Controls → Setup → People): any phone can say who it is, and the server records it
+# but never uses it to allow or refuse anything.
+OP_TTL, OP_CAP = 86400, 500
+_OPS = {}                       # list id -> {opId: time}, so an edit that is sent twice (a retry) is applied once
+_OPS_LOCK = threading.Lock()
+LIST_OPS = ("add", "toggle", "set_done", "remove", "edit", "set_assignee", "reset", "clear_done", "clear", "note")
+
+
+def member_ids():
+    return {m.get("id") for m in (sources_load().get("members") or []) if isinstance(m, dict) and m.get("id")}
+
+
+def _label(v):
+    """A member id sent by a phone, or None when it isn't one of the household's members."""
+    v = str(v or "").strip()
+    return v if v and v in member_ids() else None
+
+
+def op_seen(list_id, op_id):
+    """True when this opId was already applied to this list; otherwise remembers it."""
+    op_id = str(op_id or "").strip()[:64]
+    if not op_id:
+        return False
+    now = time.time()
+    with _OPS_LOCK:
+        seen = _OPS.setdefault(list_id or "", {})
+        for k in [k for k, t in seen.items() if now - t > OP_TTL]:
+            del seen[k]
+        if op_id in seen:
+            return True
+        seen[op_id] = now
+        while len(seen) > OP_CAP:
+            del seen[min(seen, key=seen.get)]
+    return False
+
+
+def _short(v, n):
+    return " ".join(str(v or "").split())[:n]
+
+
+def _days(v):
+    """Weekdays an item repeats on (0 = Monday ... 6 = Sunday), or None for any day."""
+    if not isinstance(v, (list, tuple)):
+        return None
+    d = sorted({int(x) for x in v if isinstance(x, int) and not isinstance(x, bool) and 0 <= x <= 6})
+    return d or None
+
+
+def _item_id(want):
+    want = re.sub(r"[^A-Za-z0-9_-]", "", str(want or ""))[:40]
+    return want or uuid.uuid4().hex[:8]
+
+
+def _set_done(item, done, actor):
+    item["done"] = bool(done)
+    if item["done"] and actor:
+        item["doneBy"] = actor
+    else:
+        item.pop("doneBy", None)
+
+
+def _apply_fields(item, body):
+    """Optional details of an item: amount, unit, assignee, repeat days. A key that is sent replaces the old value."""
+    if "qty" in body:
+        v = _short(body.get("qty"), 12)
+        if v:
+            item["qty"] = v
+        else:
+            item.pop("qty", None)
+    if "unit" in body:
+        v = _short(body.get("unit"), 16)
+        if v:
+            item["unit"] = v
+        else:
+            item.pop("unit", None)
+    if "assignee" in body:
+        a = _label(body.get("assignee"))
+        if a:
+            item["assignee"] = a
+        else:
+            item.pop("assignee", None)
+    if "dueDays" in body:
+        d = _days(body.get("dueDays"))
+        if d:
+            item["dueDays"] = d
+        else:
+            item.pop("dueDays", None)
+
+
 def local_list_apply(list_id, body):
     op = str(body.get("op") or "")
     L = local_list_source(list_id) or {"id": list_id, "name": "List"}
+    actor = _label(body.get("actor"))
     with LISTS_LOCK:
         all_ = _lists_load()
         rec = _local_list(_local_record(all_, list_id), bool(L.get("daily")))
         items = rec["items"]
+        item = next((i for i in items if i.get("id") == body.get("id")), None)
         if op == "add":
-            text = " ".join(str(body.get("text") or "").split())[:80]
-            if text and len(items) < 80 and not any(i["text"].lower() == text.lower() and not i.get("done") for i in items):
-                items.append({"id": uuid.uuid4().hex[:8], "text": text, "done": False})
+            text = _short(body.get("text"), 80)
+            wanted = re.sub(r"[^A-Za-z0-9_-]", "", str(body.get("clientItemId") or ""))[:40]
+            if text and len(items) < 80 and not (wanted and any(i["id"] == wanted for i in items)) \
+                    and not any(i["text"].lower() == text.lower() and not i.get("done") for i in items):
+                new = {"id": _item_id(wanted), "text": text, "done": False}
+                _apply_fields(new, body)
+                items.append(new)
         elif op == "toggle":
-            for i in items:
-                if i["id"] == body.get("id"):
-                    i["done"] = not i.get("done")
+            if item:
+                _set_done(item, not item.get("done"), actor)
+        elif op == "set_done":
+            if item:
+                _set_done(item, body.get("done") is True or str(body.get("done")).lower() == "true", actor)
+        elif op == "edit":
+            if item:
+                if "text" in body and _short(body.get("text"), 80):
+                    item["text"] = _short(body.get("text"), 80)
+                _apply_fields(item, body)
+        elif op == "set_assignee":
+            if item:
+                _apply_fields(item, {"assignee": body.get("assignee")})
         elif op == "remove":
             rec["items"] = [i for i in items if i["id"] != body.get("id")]
         elif op == "reset":                     # clear every tick now (same as the midnight reset)
             for i in items:
-                i["done"] = False
+                _set_done(i, False, None)
         elif op == "clear_done":
             rec["items"] = [i for i in items if not i.get("done")]
         elif op == "clear":                     # empty the whole list

@@ -122,6 +122,8 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(404, b"no picture")
         elif p == "/sources":
             self._json({"sources": sources_public(), "kinds": SOURCE_KINDS})
+        elif p == "/members":
+            self._json({"members": members_public()})
         elif p == "/control":
             self._send(200, page("control"), "text/html; charset=utf-8")
         elif p == "/team":
@@ -564,6 +566,6 @@ from server.community import community_index, gallery_url, submit_url  # noqa: E
 from server import commtiles  # noqa: E402
 from server.library import trial_add, trial_apply, trial_screen, trial_stop, trial_version  # noqa: E402
 from server.lists import list_apply, list_push, list_view, lists_summary, reminders_loop  # noqa: E402
-from server.sources import SOURCES_FILE, SOURCE_KINDS, sources_apply, sources_load, sources_public  # noqa: E402
+from server.sources import SOURCES_FILE, SOURCE_KINDS, members_public, sources_apply, sources_load, sources_public  # noqa: E402
 from server.status import diagnostics_zip, redact, status_view, update_check, update_loop  # noqa: E402
 from server.upgrades import migrate_v3  # noqa: E402

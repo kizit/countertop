@@ -1,0 +1,1 @@
+- **Meals on your phone.** The phone page has a Meals tab with this week's plan, saved recipes you can scale to how many are eating, and meal ideas you can save. A recipe can add what's missing to a list, without doubling up on what's already there.

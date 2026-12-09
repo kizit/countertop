@@ -159,6 +159,10 @@ class Handler(BaseHTTPRequestHandler):
         elif re.fullmatch(r"/tile-frame/[a-z][a-z0-9-]{1,39}/tile\.js", p):
             code, body = sandbox.tile_frame_code(p.split("/")[2])
             self._send(code, body, "application/javascript; charset=utf-8", {"X-Content-Type-Options": "nosniff"})
+        elif p == "/recipes":
+            self._json(recipes_view())
+        elif p == "/mealplan":
+            self._json(plan_view())
         elif p == "/meals":
             q = parse_qs(urlparse(self.path).query)
             self._json(meal_ideas(q.get("meal", ["dinner"])[0], q.get("diet", ["Anything"])[0], q.get("src", [""])[0], q.get("list", [""])[0]))
@@ -384,6 +388,11 @@ class Handler(BaseHTTPRequestHandler):
         elif p == "/lists/push":
             code, out = list_push(body)
             self._json(out, code)
+        elif p in ("/recipes", "/mealplan"):
+            try:
+                self._json((recipes_apply if p == "/recipes" else plan_apply)(body))
+            except ValueError as e:
+                self._json({"error": str(e)}, 400)
         elif p == "/notes":
             lid = str(body.get("list") or "").strip()
             self._json(list_apply(lid or None, body))
@@ -564,6 +573,7 @@ def main():
 # names used only inside functions: imported last, so these modules can use each other
 from server.actions import tile_act  # noqa: E402
 from server.config import CONFIG_FILE, SCHEMA, SERVER_START, config_load, config_save, dashboard_orientation, dashboard_screen, live_tiles, tile_convert, tile_restore, tile_trust  # noqa: E402
+from server.recipes import plan_apply, plan_view, recipes_apply, recipes_view  # noqa: E402
 from server.core import CAL_STATUS, HERE, ICS_CACHE, LOG, OLD_LOG, SCREEN, WORK, _Tee, lan_ip, log_entry  # noqa: E402
 from server.feeds.calendar import SAMPLE_ICS, parse_ics  # noqa: E402
 from server.feeds.cams import live_cams  # noqa: E402

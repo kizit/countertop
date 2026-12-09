@@ -6,7 +6,7 @@ const store = {
   set(k, v){ try{ localStorage.setItem("ct." + k, v); }catch(e){} }
 };
 const THEMES = [["warm","Warm"],["light","Light"],["dark","Dark"],["system","Automatic"]];
-const TABS = {today:"Today", calendar:"Calendar", lists:"Lists"};
+const TABS = {today:"Today", calendar:"Calendar", lists:"Lists", meals:"Meals"};
 const S = {members:[], events:null, lists:null, listItems:{}, online:navigator.onLine};
 
 // ---------- loading, with the last good copy kept for when the connection drops ----------
@@ -105,23 +105,24 @@ function viewCalendar(){
   const errs = (S.events && S.events.errors) || [];
   let h = keys.length ? keys.map(k => '<h2>' + esc(dayLabel(k)) + '</h2><div class="card">' + days[k].map(evRow).join("") + '</div>').join("")
     : '<div class="card"><div class="empty">' + (S.events ? "Nothing coming up in the next two weeks." : "Calendar not available.") + '</div></div>';
-  if (errs.length) h += '<p class="note">' + esc(errs.join(" · ")) + '</p>';
+  if (errs.length) h += '<p class="note">' + (errs.every(x => /no calendar configured/.test(x)) ? "No calendar is set up yet. Add one in Controls → Setup → Calendars." : "Some calendars couldn't be reached just now, so their events may be missing.") + '</p>';
   return {title:"Calendar", sub:"Next two weeks", html:h};
 }
 // ---------- routing ----------
-function route(){ const [t, arg] = (location.hash || "#today").slice(1).split("/"); return [TABS[t] ? t : "today", decodeURIComponent(arg || "")]; }
+function route(){ const [t, arg, arg2] = (location.hash || "#today").slice(1).split("/"); return [TABS[t] ? t : "today", decodeURIComponent(arg || ""), decodeURIComponent(arg2 || "")]; }
 async function draw(){
   const [tab, arg] = route();
-  let v = tab === "calendar" ? viewCalendar() : tab === "lists" ? viewLists() : viewToday();
+  let v = tab === "calendar" ? viewCalendar() : tab === "lists" ? viewLists() : tab === "meals" ? viewMeals() : viewToday();
   $("title").textContent = v.title; $("sub").textContent = v.sub || ""; $("main").innerHTML = v.html;
   document.title = v.title + " · Countertop";
   document.querySelectorAll("nav button").forEach(b => b.toggleAttribute("aria-current", false) || (b.dataset.tab === tab && b.setAttribute("aria-current", "page")));
   if (v.after) v.after();
+  if (tab !== "meals") toast("");
 }
 document.querySelector("nav").addEventListener("click", e => { const b = e.target.closest("button[data-tab]"); if (b){ location.hash = "#" + b.dataset.tab; $("main").focus(); } });
 addEventListener("hashchange", () => { draw(); scrollTo(0, 0); });
 async function refresh(){
-  const [m, ev, ls] = await Promise.all([load("/members", "members"), load("/events?month=1", "events"), load("/lists", "lists")]);
+  const [m, ev, ls] = await Promise.all([load("/members", "members"), load("/events?month=1", "events"), load("/lists", "lists"), loadMeals()]);
   S.members = (m && m.members) || []; S.events = ev; S.lists = ls; S.listItems = {};
   if (store.get("me", "") && !me()) store.set("me", "");
   await flushQueue();

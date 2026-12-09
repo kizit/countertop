@@ -37,7 +37,7 @@ async function main() {
 
       for (const scale of [100, 115]) {
         await page.evaluate(s => { document.documentElement.style.fontSize = s + "%"; }, scale);
-        for (const tab of ["today", "calendar", "lists"]) {
+        for (const tab of ["today", "calendar", "lists", "meals"]) {
           await page.locator('nav button[data-tab="' + tab + '"]').click();
           await until(async () => (await page.evaluate(() => location.hash)) === "#" + tab, tab + " tab");
           await sleep(200);
@@ -136,13 +136,56 @@ async function main() {
     await sleep(500);
     await sctx.setOffline(true);
     await sp.reload();
-    await until(() => sp.locator("nav button").count().then(c => c === 3), "the page to open offline");
+    await until(() => sp.locator("nav button").count().then(c => c === 4), "the page to open offline");
     await until(() => sp.locator("#offline").isVisible(), "the offline notice");
     await sp.locator("#me").click();
     assert.ok(await sp.locator("#install").isVisible(), "install hint shows when not installed");
     assert.deepEqual(serrs, []);
     await sctx.close();
     console.log("✓ the page opens offline and offers to be added to the home screen");
+
+    // meals: make a recipe, scale it, add what's missing to a list, and plan it
+    const mctx = await openContext({ base, viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, label: "phone-meals" });
+    const mp = await mctx.newPage();
+    const merrs = [];
+    watchErrors(mp, merrs, { prefix: "meals" });
+    await mp.goto(base + "/companion#meals/recipes");
+    await until(() => mp.locator('[data-act="new-recipe"]').isVisible(), "the New recipe button");
+    await mp.locator('[data-act="new-recipe"]').click();
+    await mp.locator('#rform [name="title"]').fill("Lemon chicken");
+    await mp.locator('#rform [name="servings"]').fill("4");
+    await mp.locator('#rform [name="ingredients"]').fill("2 lb chicken thighs, bone-in\n1½ cups rice\n1 lemon\nSalt");
+    await mp.locator('#rform [name="steps"]').fill("Heat the oven.\nRoast for 35 minutes.");
+    await mp.locator('#rform button[type=submit]').click();
+    await until(() => mp.locator("#title").innerText().then(t => t === "Lemon chicken"), "the saved recipe");
+    const body = () => mp.locator("main").innerText();
+    assert.match(await body(), /2 lb chicken thighs, bone-in/);
+    assert.match(await body(), /1½ cups rice/);
+    assert.match(await body(), /35 min/);
+    await mp.locator('[data-act="serv"][data-by="1"]').click();
+    await mp.locator('[data-act="serv"][data-by="1"]').click();
+    await mp.locator('[data-act="serv"][data-by="1"]').click();
+    await mp.locator('[data-act="serv"][data-by="1"]').click();    // 8 servings: twice the amounts
+    await until(() => body().then(t => /4 lb chicken thighs/.test(t) && /3 cups rice/.test(t)), "scaled amounts");
+    // a list that already has some lemons: the rest is added, nothing is doubled
+    await fetch(base + "/notes", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ list: "groc", op: "add", text: "Lemon" }) });
+    await mp.reload();
+    await until(() => mp.locator('[data-act="add-missing"]').isVisible(), "the recipe page");
+    await mp.locator('[data-act="add-missing"]').click();
+    await until(() => mp.locator("#toast").isVisible(), "the summary");
+    assert.match(await mp.locator("#toast").innerText(), /Added 3.*1 already on your list/);
+    await until(async () => { const t = (await (await fetch(base + "/notes?list=groc")).json()).items.map(i => i.text + ":" + (i.qty || "")); return t.includes("chicken thighs:2") && t.includes("rice:1.5"); }, "the items on the list");
+    await mp.locator('[data-act="plan-it"]').click();
+    await mp.locator('#picker [data-act="plan-set"]').first().click();
+    await until(() => mp.locator("#toast").innerText().then(t => /Planned for today/.test(t)), "the plan to save");
+    await mp.locator('nav button[data-tab="meals"]').click();
+    await mp.locator('a[href="#meals/plan"]').click();
+    await until(() => mp.locator("main").innerText().then(t => /Lemon chicken/.test(t)), "the plan to show the recipe");
+    const mover = await mp.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    assert.ok(mover <= 0, "meals tab scrolls sideways by " + mover + "px");
+    assert.deepEqual(merrs, []);
+    await mctx.close();
+    console.log("✓ meals: make a recipe, scale it, add what's missing to a list, plan it");
   });
 }
 main().catch(e => { console.error(e); process.exit(1); });

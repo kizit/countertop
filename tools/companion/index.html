@@ -28,7 +28,10 @@
   <button data-tab="today">Today</button>
   <button data-tab="calendar">Calendar</button>
   <button data-tab="lists">Lists</button>
+  <button data-tab="meals">Meals</button>
 </nav>
+<dialog id="picker" aria-labelledby="pickertitle"><h2 id="pickertitle"></h2><div id="pickerbody"></div></dialog>
+<div id="toast" role="status" hidden></div>
 <dialog id="editor" aria-labelledby="edtitle">
   <form method="dialog" id="edform">
     <h2 id="edtitle">Edit item</h2>
@@ -54,6 +57,7 @@
 <script>
 <!--#include companion/app.js-->
 <!--#include companion/lists.js-->
+<!--#include companion/meals.js-->
 <!--#include companion/start.js-->
 </script>
 </body>

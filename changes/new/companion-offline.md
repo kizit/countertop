@@ -1,0 +1,1 @@
+- **Phone page opens offline and installs.** The phone page keeps itself on the phone (over https) so it still opens without a connection, and offers "Add to home screen" help. A new guide, `docs/companion.md`, covers people, offline changes and keeping it at home.

@@ -48,7 +48,17 @@ function renderSheet(){
     : '<p class="hint">No one is set up yet. Add people in Controls → Setup → People.</p>';
   $("themes").innerHTML = THEMES.map(t => '<button type="button" class="chip" data-theme="' + t[0] + '" aria-pressed="' + (store.get("theme", "system") === t[0]) + '">' + t[1] + '</button>').join("");
 }
-$("me").addEventListener("click", () => { renderSheet(); $("sheet").showModal ? $("sheet").showModal() : $("sheet").setAttribute("open", ""); });
+function renderInstall(){
+  const standalone = (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone;
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
+  $("install").hidden = !!standalone;
+  $("installbtn").hidden = !S.installEvt;
+  $("installtext").textContent = S.installEvt ? "Opens like an app, without the browser bars. It works fine in the browser too."
+    : ios ? "In Safari, tap the Share button, then Add to Home Screen. It works fine in the browser too."
+    : "In your browser's menu, choose Add to Home screen (or Install app). It works fine in the browser too.";
+}
+$("installbtn").addEventListener("click", async () => { const e = S.installEvt; if (!e) return; S.installEvt = null; e.prompt(); try{ await e.userChoice; }catch(x){} renderInstall(); });
+$("me").addEventListener("click", () => { renderSheet(); renderInstall(); $("sheet").showModal ? $("sheet").showModal() : $("sheet").setAttribute("open", ""); });
 $("closesheet").addEventListener("click", () => $("sheet").close ? $("sheet").close() : $("sheet").removeAttribute("open"));
 $("sheet").addEventListener("click", e => {
   const p = e.target.closest("[data-me]"), t = e.target.closest("[data-theme]");

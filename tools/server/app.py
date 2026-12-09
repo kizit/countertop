@@ -229,6 +229,9 @@ class Handler(BaseHTTPRequestHandler):
             self._json(list_view(lid or None))
         elif p in ("/companion", "/companion/"):
             self._send(200, named(page("companion"), self._dash_name()), "text/html; charset=utf-8")
+        elif p == "/companion/sw.js":
+            code = (HERE / "companion" / "sw.js").read_text().replace("__VERSION__", re.sub(r"[^A-Za-z0-9.-]", "", str(VERSION)))
+            self._send(200, code.encode(), "application/javascript", {"Service-Worker-Allowed": "/companion"})
         elif p == "/companion/manifest.webmanifest":
             name = " ".join(str(self._dash_name() or "").split())[:60] or "Countertop"
             self._json({"name": name, "short_name": name[:12], "start_url": "/companion", "scope": "/companion",

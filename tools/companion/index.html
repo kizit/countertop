@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Countertop">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#1f2937" id="themecolor">
+<link rel="manifest" href="/companion/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/companion/icon-180.png">
+<title>Countertop</title>
+<style>
+<!--#include companion/style.css-->
+</style>
+</head>
+<body>
+<div id="offline" role="status" hidden>You're offline. Showing what was loaded last.</div>
+<header>
+  <div><h1 id="title">Today</h1><div id="sub"></div></div>
+  <button id="me" type="button" aria-haspopup="dialog" hidden></button>
+</header>
+<main id="main" tabindex="-1" aria-live="polite"></main>
+<nav aria-label="Sections">
+  <button data-tab="today">Today</button>
+  <button data-tab="calendar">Calendar</button>
+  <button data-tab="lists">Lists</button>
+</nav>
+<dialog id="sheet" aria-labelledby="sheettitle">
+  <h2 id="sheettitle">Who's using this phone?</h2>
+  <p class="hint">Names only, so lists can show who did what. Anyone on your home network can pick anyone.</p>
+  <div id="people"></div>
+  <h2>Appearance</h2>
+  <div id="themes" role="group" aria-label="Appearance"></div>
+  <div class="row"><button type="button" id="closesheet">Done</button></div>
+</dialog>
+<script>
+<!--#include companion/app.js-->
+</script>
+</body>
+</html>

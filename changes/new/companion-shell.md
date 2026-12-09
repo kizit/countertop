@@ -1,0 +1,1 @@
+- **Countertop on your phone (preview).** Open `/companion` on a phone for Today, Calendar and Lists tabs, a light, dark, warm or automatic look, and a choice of who is using the phone. It can be added to the home screen, and it shows a notice when the phone is offline. Lists are view-only for now; the current `/list` page keeps working.

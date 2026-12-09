@@ -11,7 +11,7 @@ import time
 from datetime import datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import parse_qs, unquote, urlparse
+from urllib.parse import parse_qs, quote, unquote, urlparse
 from urllib.request import Request, urlopen
 from server import bench, mytiles, sandbox, screenwatch, snapshot, tiledata, tilefetch, tilekeys, wallpaper
 from server.core import VERSION
@@ -237,7 +237,8 @@ class Handler(BaseHTTPRequestHandler):
         elif re.fullmatch(r"/companion/icon-(180|192|512)\.png", p):
             self._send(200, (HERE / "companion" / p.rsplit("/", 1)[1]).read_bytes(), "image/png", {"Cache-Control": "max-age=86400"})
         elif p == "/list":
-            self._send(200, named((HERE / "list.html").read_bytes(), self._dash_name()), "text/html; charset=utf-8")
+            lid = parse_qs(urlparse(self.path).query).get("list", [""])[0].strip()
+            self._send(302, extra={"Location": "/companion#lists" + ("/" + quote(lid, safe="") if lid else "")})
         elif re.fullmatch(r"/starters/[a-z]+\.jpg", p) and (HERE / p[1:]).is_file():
             self._send(200, (HERE / p[1:]).read_bytes(), "image/jpeg")
         elif p == "/keep.js":

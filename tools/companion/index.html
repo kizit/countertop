@@ -20,6 +20,7 @@
 <div id="offline" role="status" hidden>You're offline. Showing what was loaded last.</div>
 <header>
   <div><h1 id="title">Today</h1><div id="sub"></div></div>
+  <button id="waiting" type="button" hidden></button>
   <button id="me" type="button" aria-haspopup="dialog" hidden></button>
 </header>
 <main id="main" tabindex="-1" aria-live="polite"></main>
@@ -28,16 +29,31 @@
   <button data-tab="calendar">Calendar</button>
   <button data-tab="lists">Lists</button>
 </nav>
+<dialog id="editor" aria-labelledby="edtitle">
+  <form method="dialog" id="edform">
+    <h2 id="edtitle">Edit item</h2>
+    <label class="fld">Item<input id="edtext" maxlength="80" autocomplete="off"></label>
+    <div class="two">
+      <label class="fld">Amount<input id="edqty" maxlength="12" inputmode="decimal" autocomplete="off"></label>
+      <label class="fld">Unit<input id="edunit" maxlength="16" autocomplete="off"></label>
+    </div>
+    <div class="fld" id="edwho"><span>For</span><div id="edpeople" class="chips"></div></div>
+    <div class="fld" id="eddays"><span>Repeats on</span><div id="eddaychips" class="chips"></div><small class="hint">Leave all off for every day.</small></div>
+    <div class="row split"><button type="button" class="ghost danger" id="eddel">Remove</button><span><button type="button" class="ghost" id="edcancel">Cancel</button><button type="submit" id="edsave">Save</button></span></div>
+  </form>
+</dialog>
 <dialog id="sheet" aria-labelledby="sheettitle">
   <h2 id="sheettitle">Who's using this phone?</h2>
   <p class="hint">Names only, so lists can show who did what. Anyone on your home network can pick anyone.</p>
   <div id="people"></div>
   <h2>Appearance</h2>
   <div id="themes" role="group" aria-label="Appearance"></div>
-  <div class="row"><button type="button" id="closesheet">Done</button></div>
+  <div class="row split"><button type="button" class="ghost danger" id="discard" hidden></button><button type="button" id="closesheet">Done</button></div>
 </dialog>
 <script>
 <!--#include companion/app.js-->
+<!--#include companion/lists.js-->
+<!--#include companion/start.js-->
 </script>
 </body>
 </html>

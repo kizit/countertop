@@ -84,7 +84,8 @@ function greeting(){ const h = new Date().getHours(); const m = me(); return (h 
 function viewToday(){
   const days = eventsByDay(S.events && S.events.events, 1), today = days[dayKey(new Date())] || [];
   let h = '<h2>On the calendar today</h2><div class="card">' + (today.length ? today.map(evRow).join("") : '<div class="empty">' + (S.events ? "Nothing else on today." : "Calendar not available.") + '</div>') + '</div>';
-  const ls = (S.lists && S.lists.lists) || [];
+  const ls = (S.lists && S.lists.lists) || [], mine = me() ? ls.flatMap(l => ((S.listItems[l.id] || {}).items || []).filter(i => !i.done && i.assignee === me().id && (!(S.listItems[l.id] || {}).daily || dueToday(i))).map(i => ({l, i}))) : [];
+  if (mine.length) h += '<h2>For you</h2><div class="card">' + mine.map(x => '<a class="item" href="#lists/' + esc(x.l.id) + '"><span class="t">' + esc(x.i.text) + '</span><span class="s">' + esc(x.l.name) + '</span></a>').join("") + '</div>';
   h += '<h2>Lists</h2><div class="card">' + (ls.length ? ls.map(l => '<a class="item" href="#lists/' + esc(l.id) + '"><span class="t">' + esc(l.name) +
     '</span>' + (l.total ? '<span class="badge">' + (l.daily ? (l.total - l.count) + "/" + l.total : l.count) + '</span>' : '') + '</a>').join("") : '<div class="empty">No lists yet.</div>') + '</div>';
   return {title:greeting(), sub:new Date().toLocaleDateString([], {weekday:"long", month:"long", day:"numeric"}), html:h};
@@ -97,29 +98,15 @@ function viewCalendar(){
   if (errs.length) h += '<p class="note">' + esc(errs.join(" · ")) + '</p>';
   return {title:"Calendar", sub:"Next two weeks", html:h};
 }
-function viewLists(id){
-  const ls = (S.lists && S.lists.lists) || [], cur = ls.find(l => l.id === id) || ls.find(l => l.id === (S.lists && S.lists.default)) || ls[0];
-  if (!cur) return {title:"Lists", sub:"", html:'<div class="card"><div class="empty">No lists yet.</div></div>'};
-  const d = S.listItems[cur.id], items = d ? d.items : [];
-  let h = '<div class="card">' + ls.map(l => '<a class="item" href="#lists/' + esc(l.id) + '"' + (l.id === cur.id ? ' aria-current="true"' : '') + '><span class="t">' +
-    esc(l.name) + '</span>' + (l.id === cur.id ? '<span class="s">open</span>' : '') + '</a>').join("") + '</div>';
-  h += '<h2>' + esc(cur.name) + '</h2><div class="card">' + (items.length ? items.map(i => '<div class="item"><span class="t"' + (i.done ? ' style="text-decoration:line-through;color:var(--faint)"' : '') + '>' + esc(i.text) + '</span></div>').join("") : '<div class="empty">Nothing on this list.</div>') + '</div>';
-  h += '<p class="note">Editing lists from this page is coming in the next update. For now, use the List tile or Controls.</p>';
-  return {title:"Lists", sub:cur.name, html:h, want:cur.id};
-}
-
 // ---------- routing ----------
 function route(){ const [t, arg] = (location.hash || "#today").slice(1).split("/"); return [TABS[t] ? t : "today", decodeURIComponent(arg || "")]; }
 async function draw(){
   const [tab, arg] = route();
-  let v = tab === "calendar" ? viewCalendar() : tab === "lists" ? viewLists(arg) : viewToday();
+  let v = tab === "calendar" ? viewCalendar() : tab === "lists" ? viewLists() : viewToday();
   $("title").textContent = v.title; $("sub").textContent = v.sub || ""; $("main").innerHTML = v.html;
   document.title = v.title + " · Countertop";
   document.querySelectorAll("nav button").forEach(b => b.toggleAttribute("aria-current", false) || (b.dataset.tab === tab && b.setAttribute("aria-current", "page")));
-  if (tab === "lists" && v.want && !S.listItems[v.want]){
-    const d = await load("/notes?list=" + encodeURIComponent(v.want), "list-" + v.want);
-    if (d){ S.listItems[v.want] = d; if (route()[0] === "lists") draw(); }
-  }
+  if (v.after) v.after();
 }
 document.querySelector("nav").addEventListener("click", e => { const b = e.target.closest("button[data-tab]"); if (b){ location.hash = "#" + b.dataset.tab; $("main").focus(); } });
 addEventListener("hashchange", () => { draw(); scrollTo(0, 0); });
@@ -127,8 +114,10 @@ async function refresh(){
   const [m, ev, ls] = await Promise.all([load("/members", "members"), load("/events?month=1", "events"), load("/lists", "lists")]);
   S.members = (m && m.members) || []; S.events = ev; S.lists = ls; S.listItems = {};
   if (store.get("me", "") && !me()) store.set("me", "");
-  renderMe(); draw();
+  await flushQueue();
+  await Promise.all(((ls && ls.lists) || []).map(l => loadList(l.id)));
+  renderMe();
+  const a = document.activeElement;
+  if (a && $("main").contains(a) && /^(INPUT|TEXTAREA)$/.test(a.tagName)){ if (route()[0] === "lists") renderListBody(); }   // don't redraw under someone who is typing
+  else draw();
 }
-applyTheme(); renderMe(); draw(); refresh();
-setInterval(() => { if (!document.hidden) refresh(); }, 60e3);
-document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });

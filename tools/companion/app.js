@@ -86,8 +86,13 @@ function eventsByDay(evs, days){
   });
   return out;
 }
-const evRow = e => '<div class="item"><span class="dot" style="' + (e.color ? "background:" + esc(e.color) : "") + '"></span><div class="t">' + esc(e.summary) +
-  (e.location ? '<div class="s">' + esc(e.location) + '</div>' : "") + '</div><span class="when">' + (e.allDay ? "All day" : clock(parse(e.start))) + '</span></div>';
+const evRow = e => {
+  const inner = '<span class="dot" style="' + (e.color ? "background:" + esc(e.color) : "") + '"></span><div class="t">' + esc(e.summary) +
+    (e.location ? '<div class="s">' + esc(e.location) + '</div>' : "") + '</div><span class="when">' + (e.allDay ? "All day" : clock(parse(e.start))) + '</span>';
+  return e.cal === "household" && e.eid
+    ? '<button type="button" class="item rowbtn" data-act="ev-edit" data-eid="' + esc(e.eid) + '" data-occ="' + esc(e.occ) + '" data-start="' + esc(e.start) + '" aria-label="Edit ' + esc(e.summary) + '">' + inner + '</button>'
+    : '<div class="item">' + inner + '</div>';
+};
 
 // ---------- the three tabs ----------
 function greeting(){ const h = new Date().getHours(); const m = me(); return (h < 5 ? "Good night" : h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening") + (m ? ", " + m.name : ""); }
@@ -106,6 +111,7 @@ function viewCalendar(){
   let h = keys.length ? keys.map(k => '<h2>' + esc(dayLabel(k)) + '</h2><div class="card">' + days[k].map(evRow).join("") + '</div>').join("")
     : '<div class="card"><div class="empty">' + (S.events ? "Nothing coming up in the next two weeks." : "Calendar not available.") + '</div></div>';
   if (errs.length) h += '<p class="note">' + (errs.every(x => /no calendar configured/.test(x)) ? "No calendar is set up yet. Add one in Controls → Setup → Calendars." : "Some calendars couldn't be reached just now, so their events may be missing.") + '</p>';
+  h = '<div class="tools" style="margin-top:0"><button type="button" class="btn" data-act="ev-new">Add event</button></div>' + h;
   return {title:"Calendar", sub:"Next two weeks", html:h};
 }
 // ---------- routing ----------
@@ -124,7 +130,7 @@ async function draw(){
 document.querySelector("nav").addEventListener("click", e => { const b = e.target.closest("button[data-tab]"); if (b){ location.hash = "#" + b.dataset.tab; $("main").focus(); } });
 addEventListener("hashchange", () => { draw(); scrollTo(0, 0); });
 async function refresh(){
-  const [m, ev, ls] = await Promise.all([load("/members", "members"), load("/events?month=1", "events"), load("/lists", "lists"), loadMeals()]);
+  const [m, ev, ls] = await Promise.all([load("/members", "members"), load("/events?month=1", "events"), load("/lists", "lists"), loadMeals(), load("/household-calendar", "hcal").then(x => { S.hcal = x; })]);
   S.members = (m && m.members) || []; S.events = ev; S.lists = ls; S.listItems = {};
   if (store.get("me", "") && !me()) store.set("me", "");
   await flushQueue();

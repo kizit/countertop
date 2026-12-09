@@ -159,6 +159,8 @@ class Handler(BaseHTTPRequestHandler):
         elif re.fullmatch(r"/tile-frame/[a-z][a-z0-9-]{1,39}/tile\.js", p):
             code, body = sandbox.tile_frame_code(p.split("/")[2])
             self._send(code, body, "application/javascript; charset=utf-8", {"X-Content-Type-Options": "nosniff"})
+        elif p == "/household-calendar":
+            self._json(calendar_view())
         elif p == "/recipes":
             self._json(recipes_view())
         elif p == "/mealplan":
@@ -388,9 +390,9 @@ class Handler(BaseHTTPRequestHandler):
         elif p == "/lists/push":
             code, out = list_push(body)
             self._json(out, code)
-        elif p in ("/recipes", "/mealplan"):
+        elif p in ("/recipes", "/mealplan", "/household-calendar"):
             try:
-                self._json((recipes_apply if p == "/recipes" else plan_apply)(body))
+                self._json({"/recipes": recipes_apply, "/mealplan": plan_apply, "/household-calendar": calendar_apply}[p](body))
             except ValueError as e:
                 self._json({"error": str(e)}, 400)
         elif p == "/notes":
@@ -458,12 +460,13 @@ class Handler(BaseHTTPRequestHandler):
             c["_u"] = "https://" + u[len("webcal://"):] if u.startswith("webcal://") else u
         cals = [c for c in cals if c["_u"].startswith(("http://", "https://"))]
         urls = [c["_u"] for c in cals]
-        if not urls:
+        mine = [] if qs.get("url", [""])[0] else household_events()
+        if not urls and not mine:
             self._json({"events": [], "error": "no calendar configured"}, 200)
             return
 
         now = time.time()
-        merged, errors = [], []
+        merged, errors = list(mine), []
         for cal in cals:
             url = cal["_u"]
             tag = lambda evs: [dict(e, cal=cal.get("id"), color=cal.get("color") or "") for e in evs]
@@ -573,6 +576,7 @@ def main():
 # names used only inside functions: imported last, so these modules can use each other
 from server.actions import tile_act  # noqa: E402
 from server.config import CONFIG_FILE, SCHEMA, SERVER_START, config_load, config_save, dashboard_orientation, dashboard_screen, live_tiles, tile_convert, tile_restore, tile_trust  # noqa: E402
+from server.householdcal import calendar_apply, calendar_view, household_events  # noqa: E402
 from server.recipes import plan_apply, plan_view, recipes_apply, recipes_view  # noqa: E402
 from server.core import CAL_STATUS, HERE, ICS_CACHE, LOG, OLD_LOG, SCREEN, WORK, _Tee, lan_ip, log_entry  # noqa: E402
 from server.feeds.calendar import SAMPLE_ICS, parse_ics  # noqa: E402

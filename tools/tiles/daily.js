@@ -17,11 +17,11 @@ Tile("daily", {
     .m-daily .add{display:flex;gap:8px;margin:2px 0 8px}
     .m-daily .add input{flex:1;min-width:0;font:inherit;font-size:22px;padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:var(--line);color:inherit;outline:none}
     .m-daily .add input:focus{border-color:var(--accent)}
-    .m-daily .add button{font:inherit;font-size:28px;line-height:1;width:2.2em;border:0;border-radius:12px;background:var(--accent);color:#fff}
+    .m-daily .add button{font:inherit;font-size:28px;line-height:1;width:2.2em;border:0;border-radius:12px;background:var(--accent);color:var(--on-accent,#fff)}
     .m-daily .dl{flex:1 1 auto;min-height:0}
     .m-daily .di{display:flex;align-items:center;gap:.55em;font-size:26px;padding:.3em 0;border-bottom:1px solid var(--line)}
     .m-daily .di .cb{width:1.25em;height:1.25em;flex:none;border-radius:.3em;border:2px solid var(--dim);display:flex;align-items:center;justify-content:center;font-size:.9em}
-    .m-daily .di.done .cb{background:var(--accent);border-color:var(--accent);color:#fff}
+    .m-daily .di.done .cb{background:var(--accent);border-color:var(--accent);color:var(--on-accent,#fff)}
     .m-daily .di .tx{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     .m-daily .di.done .tx{text-decoration:line-through;opacity:.45}
     .m-daily .di .rm{color:var(--dim);padding:0 .3em;font-size:1.2em;line-height:1}

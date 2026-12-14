@@ -100,7 +100,7 @@ function themeApply(){
   R.classList.toggle("notitles", v.titles === false);
   R.dataset.family = FAMILYLIB.family(v.tileStyle).toLowerCase();      // standard | editorial | instrument: the tile style family (tools/shared/families.js)
   if (v.accent) st.setProperty("--accent", v.accent);
-  if (r.light) st.setProperty("--on-accent", r.onAccent); else st.removeProperty("--on-accent");      // text on the accent: dark themes keep white
+  st.setProperty("--on-accent", r.onAccent);      // text on the accent: white or near-black, whichever reads better
   // Text color: every tile's text, with the dimmer lines a faded version of it. Empty = automatic (from Light or dark).
   R.classList.toggle("tcol", !!r.tc);
   const VAR = {fg:"--fg", fg2:"--fg2", fg3:"--fg3", dim:"--dim", faint:"--faint"};

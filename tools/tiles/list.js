@@ -21,17 +21,17 @@ Tile("list", {
     .m-groc .add input{flex:1;min-width:0;font:inherit;font-size:20px;padding:9px 13px;border-radius:12px;border:1px solid var(--line);background:var(--inset);color:inherit;outline:none}
     .m-groc .add input::placeholder{color:var(--dim)}
     .m-groc .add input:focus{border-color:var(--accent)}
-    .m-groc .add button{font:inherit;font-size:26px;line-height:1;width:48px;border-radius:12px;border:0;background:var(--accent);color:#fff;cursor:pointer;flex:none}
+    .m-groc .add button{font:inherit;font-size:26px;line-height:1;width:48px;border-radius:12px;border:0;background:var(--accent);color:var(--on-accent,#fff);cursor:pointer;flex:none}
     .m-groc.editable .gi{cursor:pointer}
-    .m-groc .gi i.cb{width:28px;height:28px;border-radius:8px;border:2px solid var(--dim);background:transparent;opacity:1;display:flex;align-items:center;justify-content:center;font-size:17px;font-style:normal;color:#fff;flex:none;transition:background .15s,border-color .15s}
+    .m-groc .gi i.cb{width:28px;height:28px;border-radius:8px;border:2px solid var(--dim);background:transparent;opacity:1;display:flex;align-items:center;justify-content:center;font-size:17px;font-style:normal;color:var(--on-accent,#fff);flex:none;transition:background .15s,border-color .15s}
     .m-groc .gi.done i.cb{background:var(--accent);border-color:var(--accent)}
     .m-groc .gi > span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
-    .m-groc .gi.done > span{text-decoration:line-through;opacity:.45}
+    .m-groc .gi.done > span{text-decoration:line-through;opacity:.7}
     .m-groc .gi .rm{flex:none;color:var(--dim);font-size:24px;line-height:1;padding:2px 7px;border-radius:8px;cursor:pointer}
     .m-groc .gi .rm:active{color:var(--bad)}
     .m-groc .bar{display:flex;align-items:center;gap:10px;margin-top:8px;color:var(--dim);font-size:15px;flex:none}
     .m-groc .bar button{font:inherit;font-size:14px;line-height:1.2;min-height:28px;padding:6px 12px;border-radius:999px;background:var(--inset);border:0;color:var(--dim);cursor:pointer}
-    .m-groc h3 small{float:right}
+    .m-groc h3 small{float:right;color:var(--fg2)}
     .m-groc.mini .prog,.m-groc.mini .bar{display:none}
     .m-groc.mini .add{margin:0 0 6px}
     .m-groc.mini .add input{padding:5px 10px;font-size:16px}
@@ -50,7 +50,7 @@ Tile("list", {
     .m-groc.ls .lx .more{flex:none;font-size:max(15px,.72em);color:var(--dim);padding-top:.35em}
     .m-groc.ls .lx .bar{margin-top:.4em;font-size:max(15px,.62em);gap:.7em}
     .m-groc.ls .lx .bar button{font-size:max(15px,.62em);min-height:34px;padding:6px 14px;color:var(--fg)}
-    .m-groc.ls h3 small{font-size:15px;color:var(--dim)}
+    .m-groc.ls h3 small{font-size:15px;color:var(--fg2)}
     .m-groc.ls .add{margin:2px 0 8px}
     .m-groc.ls-ruled .gi{border-bottom:1px solid var(--line);padding:.36em 0}
     .m-groc.ls-ruled .gi i.cb{border-radius:50%;border-width:1.5px}

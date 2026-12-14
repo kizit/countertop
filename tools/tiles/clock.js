@@ -133,7 +133,7 @@ Tile("clock", {
           '<div class="dt" data-part="date">' + esc(x.date) + '</div><div class="gr">' + x.more + '</div><div class="c" data-part="count">' + esc(x.count) + '</div></div></div>';
         el.firstChild.style.cssText = "width:" + W + "px;height:" + H + "px";
         const dm = el.querySelector(".dm");
-        return !this.sticksOut(dm);
+        return !this.sticksOut(dm) && dm.scrollHeight <= dm.clientHeight;      // sticksOut allows 1px; the dots' top row must not touch the edge
       };
       const Sof = p => Math.max(12, Math.min(p * 1.5, 36));
       const best = [], tallish = W < H * 1.05;      // a box taller than wide stacks hours over minutes; otherwise one line of dots

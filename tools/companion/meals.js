@@ -123,6 +123,12 @@ function listChoices(rid){
   if (ls.length === 1) return addMissing(rid, ls[0].id);
   openPicker("Add to which list?", '<div class="card">' + ls.map(l => '<button type="button" class="item rowbtn" data-act="add-to" data-l="' + esc(l.id) + '" data-id="' + esc(rid) + '"><span class="t">' + esc(l.name) + '</span></button>').join("") + '</div>');
 }
+const words = s => String(s).toLowerCase().match(/[a-z0-9\u00c0-\uffff]+/g) || [];
+function sameFood(a, b){            // whole words only: "salt" is not "unsalted butter"
+  const x = words(a), y = words(b); if (!x.length || !y.length) return false;
+  const has = (big, small) => { for (let i = 0; i + small.length <= big.length; i++) if (small.every((w, j) => big[i + j] === w)) return true; return false; };
+  return has(x, y) || has(y, x);
+}
 async function addMissing(rid, listId){
   closePicker();
   const r = recipeById(rid); if (!r) return;
@@ -132,7 +138,7 @@ async function addMissing(rid, listId){
   let added = 0, raised = 0, have = 0;
   r.ingredients.forEach(i => {
     const name = i.name.toLowerCase(), need = i.qty != null ? Math.round(i.qty * f * 100) / 100 : null;
-    const hit = d.items.find(x => !x.done && (x.text.toLowerCase().includes(name) || name.includes(x.text.toLowerCase())));
+    const hit = d.items.find(x => !x.done && sameFood(x.text, name));
     if (hit){
       const hq = parseFloat(hit.qty);
       if (need != null && isFinite(hq) && (hit.unit || "") === (i.unit || "") && hq < need){ send(listId, {op:"edit", id:hit.id, qty:String(need)}); raised++; }

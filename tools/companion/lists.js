@@ -94,7 +94,7 @@ function curListId(){ const [, arg] = route(); const ls = (S.lists && S.lists.li
 function viewLists(){
   const ls = (S.lists && S.lists.lists) || [], id = curListId();
   if (!id) return {title:"Lists", sub:"", html:'<div class="card"><div class="empty">No lists yet. Add one in Controls → Setup → Lists.</div></div>'};
-  let h = '<div class="bar" role="tablist" aria-label="Lists">' + ls.map(l => '<a class="chip" role="tab" href="#lists/' + esc(l.id) + '" aria-selected="' + (l.id === id) + '" aria-pressed="' + (l.id === id) + '" style="text-decoration:none;color:inherit">' + esc(l.name) +
+  let h = '<div class="bar" role="tablist" aria-label="Lists">' + ls.map(l => '<a class="chip" data-lid="' + esc(l.id) + '" role="tab" href="#lists/' + esc(l.id) + '" aria-selected="' + (l.id === id) + '" aria-pressed="' + (l.id === id) + '" style="text-decoration:none;color:inherit">' + esc(l.name) +
     (l.total ? ' <span class="n">' + (l.daily ? (l.total - l.count) + "/" + l.total : l.count) + '</span>' : '') + '</a>').join("") + '</div>';
   h += '<form class="add" id="addform" autocomplete="off"><input id="additem" placeholder="Add an item" maxlength="80" enterkeyhint="done" aria-label="Add an item"><button class="btn">Add</button></form>';
   h += '<div id="lbody"></div><div id="lnote"></div>';
@@ -127,6 +127,8 @@ function renderListBody(){
   else h += '<div class="tools"><button type="button" class="btn ghost" data-act="' + (d.daily ? "reset" : "clear_done") + '">' + (d.daily ? "Untick all" : "Clear checked") + '</button></div>';
   box.innerHTML = h;
   $("addform").hidden = ro;
+  const lc = (S.lists.lists || []).find(x => x.id === id), chipEl = document.querySelector('.bar a[data-lid="' + id + '"]');
+  if (lc && chipEl && d.items && !d.daily){ const left = d.items.filter(i => !i.done).length; let nn = chipEl.querySelector(".n"); if (!nn){ nn = document.createElement("span"); nn.className = "n"; chipEl.append(" ", nn); } nn.textContent = left; lc.count = left; }
   const n = $("lnote");
   if (!n.dataset.for || n.dataset.for !== id){
     n.dataset.for = id;

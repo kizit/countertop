@@ -62,7 +62,7 @@ $("me").addEventListener("click", () => { renderSheet(); renderInstall(); $("she
 $("closesheet").addEventListener("click", () => $("sheet").close ? $("sheet").close() : $("sheet").removeAttribute("open"));
 $("sheet").addEventListener("click", e => {
   const p = e.target.closest("[data-me]"), t = e.target.closest("[data-theme]");
-  if (p){ store.set("me", store.get("me", "") === p.dataset.me ? "" : p.dataset.me); renderMe(); renderSheet(); }
+  if (p){ store.set("me", store.get("me", "") === p.dataset.me ? "" : p.dataset.me); renderMe(); renderSheet(); draw(); }
   if (t){ store.set("theme", t.dataset.theme); applyTheme(); renderSheet(); }
 });
 

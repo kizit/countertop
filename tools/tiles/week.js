@@ -27,6 +27,8 @@ Tile("week", {
     .m-week.cs-wash .day .ev.hol{border-left-color:#2f9e63;font-style:italic}
     .m-week.cs-wash.tight .day{padding:9px 9px}
     .m-week.cs-wash.tight .day .ev,.m-week.cs-wash.tight .day.today .ev{font-size:15px;padding:2px 3px 2px 7px;border-left-width:3px}
+    .m-week.cs-wash.tight .day .w{font-size:17px;line-height:1.15;flex-wrap:wrap;gap:0 6px}
+    .m-week.cs-wash.tight .day .w small{flex-basis:100%;font-size:15px}
     .m-week.cs-wash .day .more{font-size:15px;color:var(--fg2)}
     .m-week.cs-wash .day .pp{font-size:15px;color:var(--fg2)}
     .m-week.cs-wash .day .w small{color:var(--fg)}

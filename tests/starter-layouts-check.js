@@ -27,6 +27,16 @@ const WANT = { athome: { theme: "builtin-at-home", family: "Standard", ctx: 1, w
         }
         await ctl.evaluate(k => { installStarter(k, true, true); save(true); }, key);
         await ctl.waitForTimeout(2500);
+        if (key === "athome" && w === 1920) {      // Today's routine gets a daily checklist of its own, not the grocery list (the server answers; the fixtures' stand-in would not)
+          const rsrv = await startServer(makeDataDir("starter-routine", {})); onCleanup(() => rsrv.stop());
+          const rctx = await openContext({ base: rsrv.base, viewport: { width: w, height: h }, realSaves: true, label: "routine" }), rp = await rctx.newPage();
+          await rp.goto(rsrv.base + "/control"); await until(() => rp.evaluate(() => typeof installStarter === "function" && !!mods.tiles && typeof LIB !== "undefined"), "Controls (routine)");
+          await rp.evaluate(() => { installStarter("athome", true, true); save(true); }); await rp.waitForTimeout(2000);
+          const r = await rp.evaluate(() => { const t = tileList().find(t => t.name === "Today's routine"), l = (SRC.lists || []).find(l => t && l.id === t.settings.list); return { has: !!t, daily: !!(l && l.daily), name: l && l.name }; });
+          await rctx.close();
+          assert.ok(r.has && r.daily, "At Home: the routine box is bound to a daily checklist (got " + JSON.stringify(r) + ")");
+          console.log("✓ athome: the routine box has its own daily checklist");
+        }
         if (W.ctx) {      // the context boxes arrive as context boxes, resting on the tile named, with their windows on the right tiles
           const st = await ctl.evaluate(() => { const m = gpAll().find(p => p.id === "main").slots.filter(s => s.mode === "ctx"); return { n: m.length, wins: m.reduce((a, s) => a + (s.win || []).length, 0), ok: m.every(s => s.primary === null || s.primary === s.mod || (s.more || []).includes(s.primary)), takes: [...new Set(tileList().filter(t => t.settings && t.settings.takeover).map(t => t.type))].sort() }; });
           assert.equal(st.n, W.ctx, key + ": context boxes"); assert.equal(st.wins, W.wins, key + ": time windows"); assert.ok(st.ok, key + ": every primary is a tile of its box");

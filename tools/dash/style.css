@@ -365,7 +365,7 @@
   #dots i.on{background:#fff}
   #gear{position:fixed;right:8px;bottom:4px;z-index:6;font-size:30px;padding:6px 10px;opacity:.28;color:#fff}
   #hint{position:fixed;z-index:6;left:50%;bottom:24px;transform:translateX(-50%);background:#1c2128;border:1px solid #2b323b;
-    color:var(--dim);padding:8px 15px;border-radius:18px;font-size:18px;transition:opacity .8s;opacity:.9}
+    color:#b7c0cb;padding:8px 15px;border-radius:18px;font-size:18px;transition:opacity .8s;opacity:.9}
   #hint.gone{opacity:0}
   html.preview #hint,html.preview #gear{display:none!important}
   html.still *,html.still *::before,html.still *::after{animation-play-state:paused!important;transition:none!important}

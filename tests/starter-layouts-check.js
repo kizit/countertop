@@ -56,6 +56,16 @@ const WANT = { athome: { theme: "builtin-at-home", family: "Standard", ctx: 1, w
           assert.deepEqual(r.over, [], key + " " + w + " " + fam + ": nothing overflows its box");
           await p.close();
         }
+        {      // the widest times (10:56 PM) must fit the clock's box as well as a short one; a few pixels of italic overhang are allowed
+          const wp = await ctx.newPage(); watchErrors(wp, errs, { prefix: "dash" });
+          await wp.clock.setFixedTime(new Date(new Date().setHours(22, 56, 0, 0)));
+          await wp.goto(srv.base + "/dash/content?still=1");
+          await until(() => wp.evaluate(() => typeof MODULES === "object" && Object.keys(MODULES).length), "dash (wide time)", 15000);
+          await wp.waitForTimeout(2000);
+          const cut = await wp.evaluate(() => [...document.querySelectorAll(".m-clock")].flatMap(c => { const B = (c.closest(".slot") || c).getBoundingClientRect(); return [...c.querySelectorAll(".t, .t *, .dm *")].filter(e => { const r = e.getBoundingClientRect(); return r.width > 0 && (r.right > B.right + 3 || r.left < B.left - 3); }).map(e => c.className + " " + (e.className.baseVal === undefined ? e.className : "svg")); }));
+          assert.deepEqual(cut, [], key + " " + w + ": the clock shows 10:56 PM inside its box");
+          await wp.close();
+        }
         assert.deepEqual(errs, [], "page errors");
       }
       console.log("✓ " + key + " draws without overflow in " + (W.families ? "its own family" : "all three families") + " at 1920x1080, 1280x800" + (W.landscapeOnly ? "" : " and in portrait (1080x1920)"));

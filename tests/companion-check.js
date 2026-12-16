@@ -46,6 +46,10 @@ async function main() {
         }
       }
       await page.evaluate(() => { document.documentElement.style.fontSize = ""; });
+      const fs0 = await page.evaluate(() => parseFloat(getComputedStyle(document.body).fontSize));
+      await page.evaluate(() => { document.documentElement.style.fontSize = "135%"; });
+      assert.ok((await page.evaluate(() => parseFloat(getComputedStyle(document.body).fontSize))) > fs0 * 1.25, "text follows the larger text setting");
+      await page.evaluate(() => { document.documentElement.style.fontSize = ""; });
       for (const b of await page.locator("nav button, #me").all()) {
         const box = await b.boundingBox();
         assert.ok(box.height >= 44 && box.width >= 44, w + "px: a control is smaller than 44px");
@@ -53,6 +57,8 @@ async function main() {
 
       // who is using this phone, and appearance
       await page.locator("#me").click();
+      const chipBg = async t => page.locator('#themes [data-theme="' + t + '"]').evaluate(e => getComputedStyle(e).backgroundColor);
+      assert.equal(await chipBg("dark"), await chipBg("light"), "appearance buttons keep the same look whatever their theme");
       await page.locator('[data-me="m2"]').click();
       await page.locator('[data-theme="dark"]').click();
       assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), "dark");
@@ -245,7 +251,22 @@ async function main() {
     assert.equal(stored.events.length, 1);
     assert.deepEqual(Object.keys(stored.events[0].exceptions), [day(2)]);
     assert.equal(stored.events[0].start, day(1) + "T16:30", "the series start stayed put");
+    // Cancel on "which events?" closes the sheet instead of leaving it stuck
     await evRows().first().click();
+    await cp.locator('#evform [data-act="ev-delete"]').click();
+    await cp.locator('[data-scope=""]').click();
+    await until(async () => !(await cp.locator("#picker").evaluate(e => e.open)), "Cancel to close the sheet");
+    // a day moved elsewhere still opens with its own details
+    await evRows().first().click();
+    await cp.locator('#evform [name="title"]').fill("Piano moved");
+    await cp.locator('#evform [name="sd"]').fill(day(6));
+    await cp.locator('#evform [name="ed"]').fill(day(6));
+    await cp.locator('#evform button[type=submit]').click();
+    await cp.locator('[data-scope="this"]').click();
+    await until(() => evRows().filter({ hasText: "Piano moved" }).count().then(c => c === 1), "the day moved");
+    await evRows().filter({ hasText: "Piano moved" }).click();
+    assert.equal(await cp.locator('#evform [name="title"]').inputValue(), "Piano moved");
+    assert.equal(await cp.locator('#evform [name="sd"]').inputValue(), day(6));
     await cp.locator('#evform [data-act="ev-delete"]').click();
     await cp.locator('[data-scope="series"]').click();
     await until(() => evRows().count().then(c => c === 0), "the series deleted");

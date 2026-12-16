@@ -60,6 +60,11 @@ class RecipeStoreTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             ct.recipes_apply({"op": "save", "recipe": {"title": " "}})
 
+    def test_editing_keeps_favorite_source_and_link(self):
+        r = ct.recipes_apply({"op": "save", "recipe": {"title": "Soup", "ingredients": "1 onion", "source": "Ideas", "link": "https://example.com/soup", "favorite": True}})["recipes"][0]
+        e = ct.recipes_apply({"op": "save", "recipe": {"id": r["id"], "title": "Better soup", "ingredients": "1 onion"}})["recipes"][0]
+        self.assertEqual((e["favorite"], e["source"], e["link"]), (True, "Ideas", "https://example.com/soup"))
+
     def test_limits(self):
         r = self.save(title="x" * 500, ingredients=["1 cup a"] * 200, steps=["s"] * 200, link="javascript:alert(1)", servings=99999)
         r = r[0]

@@ -100,8 +100,8 @@ def clean_recipe(b, old=None):
     return {"id": old.get("id") or "rec_" + uuid.uuid4().hex[:8], "title": title, "servings": _int(b.get("servings"), 200) or 4,
             "prepMinutes": _int(b.get("prepMinutes"), 2000), "cookMinutes": _int(b.get("cookMinutes"), 2000),
             "tags": [t[:24] for t in _lines(b.get("tags") if isinstance(b.get("tags"), list) else str(b.get("tags") or "").split(","))][:10],
-            "favorite": bool(b.get("favorite")), "ingredients": [parse_ingredient(x) for x in _lines(b.get("ingredients"))],
-            "steps": steps[:MAX_LINES], "source": " ".join(str(b.get("source") or "").split())[:200], "link": str(b.get("link") or "")[:300] if str(b.get("link") or "").startswith(("http://", "https://")) else "",
+            "favorite": bool(b["favorite"]) if "favorite" in b else bool(old.get("favorite")), "ingredients": [parse_ingredient(x) for x in _lines(b.get("ingredients"))],
+            "steps": steps[:MAX_LINES], "source": " ".join(str(b.get("source", old.get("source")) or "").split())[:200], "link": (lambda k: k[:300] if k.startswith(("http://", "https://")) else "")(str(b.get("link", old.get("link")) or "")),
             "updated": int(time.time())}
 
 

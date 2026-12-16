@@ -50,20 +50,20 @@ async function saveEvent(){
   const x = evForm, ev = readEvForm(), body = {title:ev.title, allDay:ev.allDay, start:ev.start, end:ev.end, location:ev.location, repeat:ev.repeat};
   if (!x.base){ if (await post("/household-calendar", {op:"add", event:body})) done("Added."); return; }
   let scope = "series";
-  if (x.base.repeat){ scope = await askScope("Change which events?", [["this", "Only this day"], ["series", "All of them"]]); if (!scope) return; }
+  if (x.base.repeat){ scope = await askScope("Change which events?", [["this", "Only this day"], ["series", "All of them"]]); if (!scope){ closePicker(); return; } }
   if (scope === "this") body.repeat = null;
   else if (x.inst){                                      // the form shows this day; the series moves by the same amount
-    const occ = x.inst.start.slice(0, 10), shift = dayDiff(occ, ev.sd), len = ev.end && !ev.allDay ? dayDiff(ev.sd, ev.end.slice(0, 10)) : 0;
+    const occ = x.inst.occ, shift = dayDiff(occ, ev.sd), len = ev.end && !ev.allDay ? dayDiff(ev.sd, ev.end.slice(0, 10)) : 0;
     const bd = addDays(x.base.start.slice(0, 10), shift);
     body.start = ev.allDay ? bd : bd + "T" + ev.start.slice(11);
     body.end = ev.allDay ? (ev.end ? addDays(bd, dayDiff(ev.sd, ev.end)) : null) : (ev.end ? addDays(bd, len) + "T" + ev.end.slice(11) : null);
   }
-  if (await post("/household-calendar", {op:"update", id:x.base.id, scope, occ:x.inst ? x.inst.start.slice(0, 10) : undefined, event:body})) done("Saved.");
+  if (await post("/household-calendar", {op:"update", id:x.base.id, scope, occ:x.inst ? x.inst.occ : undefined, event:body})) done("Saved.");
 }
 async function deleteEvent(){
   const x = evForm; let scope = "series";
-  if (x.base.repeat){ scope = await askScope("Delete which events?", [["this", "Only this day"], ["series", "All of them"]]); if (!scope) return; }
-  if (await post("/household-calendar", {op:"delete", id:x.base.id, scope, occ:x.inst ? x.inst.start.slice(0, 10) : undefined})) done("Deleted.");
+  if (x.base.repeat){ scope = await askScope("Delete which events?", [["this", "Only this day"], ["series", "All of them"]]); if (!scope){ closePicker(); return; } }
+  if (await post("/household-calendar", {op:"delete", id:x.base.id, scope, occ:x.inst ? x.inst.occ : undefined})) done("Deleted.");
 }
 async function done(msg){ closePicker(); S.hcal = await load("/household-calendar", "hcal"); await refreshEvents(); toast(msg); }
 async function refreshEvents(){ S.events = await load("/events?month=1", "events"); draw(); }
@@ -77,7 +77,7 @@ document.addEventListener("click", e => {
   if (b.dataset.act === "ev-new") openEventEditor(null, null);
   else if (b.dataset.act === "ev-edit"){
     const base = hcalEvent(b.dataset.eid); if (!base) return toast("That event is no longer here.");
-    const inst = ((S.events && S.events.events) || []).find(x => x.eid === b.dataset.eid && x.start.slice(0, 10) === b.dataset.occ && (x.start === b.dataset.start || !b.dataset.start));
+    const inst = ((S.events && S.events.events) || []).find(x => x.eid === b.dataset.eid && x.occ === b.dataset.occ && (x.start === b.dataset.start || !b.dataset.start));
     openEventEditor(base, inst || null);
   }
   else if (b.dataset.act === "ev-delete") deleteEvent();

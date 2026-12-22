@@ -133,9 +133,9 @@ const STARTERS = {
     boxes:[starterBox("clock",0,0,10,9,{style:"Serif",align:"Center",greeting:false,countdowns:false,holiday:false,size:80}, [], "", {edge:"none", align:"middle"}), starterBox("weather",10,0,10,9,{style:"Classic",align:"Center",sun:false,air:false,rain:false}, [], "", {edge:"none", align:"middle"}),
       starterBox("briefing",20,0,28,9,{style:"Sentence"}, [], "", AHCARD),
       starterBox("agenda",0,9,20,23,{style:"Day periods",focus:true}, [], "", AHCARD),
-      Object.assign(starterBox("list",20,9,14,13,{style:"Classic",max:12}, [], "Today's routine", AHCARD), {routine:true}),
+      Object.assign(starterBox("list",20,9,14,13,{style:"Quiet",max:12}, [], "Today's routine", AHCARD), {routine:true}),
       starterBox("dinner",34,9,14,13,{style:"Feature"}, [], "", AHCARD),
-      starterBox("list",20,22,14,10,{style:"Classic",max:12}, [], "Grocery", AHCARD),
+      starterBox("list",20,22,14,10,{style:"Quiet",max:12}, [], "Grocery", AHCARD),
       ctxBox(34,22,14,10, [["ha", {style:"Whole rows"}], ["countdown"], ["sunmoon"]], 0, [], AHCARD)]
   },
   // full-screen pages: one tile across the whole screen. "pageName" is the name the new page gets, "back" its return-to-Main time.

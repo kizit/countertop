@@ -1,0 +1,1 @@
+- Grocery and routine lists that are too long for their box now say how many items are left, instead of leaving them out without a word. An item no longer splits across two columns.

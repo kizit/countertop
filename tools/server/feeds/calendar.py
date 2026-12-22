@@ -187,7 +187,7 @@ def _rrule_expand(rule, dtstart, cursor, window_end, limit=400):
     return res
 
 
-def parse_ics(text, horizon_days=45, past_days=35):
+def parse_ics(text, horizon_days=45, past_days=35, each_day=True):
     """Parse VEVENTs, expanding RRULE recurrences within the horizon."""
     text = _unfold(text)
     out = []
@@ -256,15 +256,23 @@ def parse_ics(text, horizon_days=45, past_days=35):
         if rrule_val:
             occurrences = [o for o in occurrences
                            if (o.date() if all_day else o) not in excluded and (uid, o) not in overridden]
+        location = _plain(_field(block, "LOCATION"))
+        # an all-day event over several days (a trip, a school break) shows on each of them; DTEND is the day after the last one
+        days = max(1, duration.days) if all_day and each_day else 1
         for occ in occurrences:
-            end_occ = occ + duration
-            out.append({
-                "summary": summary,
-                "start": occ.strftime("%Y-%m-%dT%H:%M:%S") if not all_day else occ.strftime("%Y-%m-%d"),
-                "end": end_occ.strftime("%Y-%m-%dT%H:%M:%S") if not all_day else None,
-                "allDay": all_day,
-                "location": _plain(_field(block, "LOCATION")),
-            })
+            for i in range(max(0, min(days - 1, (now - occ).days)), days):      # a long one that began before the window starts at its edge
+                day = occ + timedelta(days=i)
+                if i and day > window_end:
+                    break
+                out.append({
+                    "summary": summary,
+                    "start": day.strftime("%Y-%m-%dT%H:%M:%S") if not all_day else day.strftime("%Y-%m-%d"),
+                    "end": (day + duration).strftime("%Y-%m-%dT%H:%M:%S") if not all_day else None,
+                    "allDay": all_day,
+                    "location": location,
+                })
+                if i:
+                    out[-1]["cont"] = True      # not its first day, so a tile that shows one event can prefer another
 
     out.sort(key=lambda e: e["start"])
     return out[:600]

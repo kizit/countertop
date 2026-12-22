@@ -1,0 +1,1 @@
+- The small help text in Controls is brighter and easier to read.

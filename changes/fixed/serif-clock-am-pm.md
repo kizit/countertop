@@ -1,0 +1,1 @@
+- The serif clock no longer cuts the edge off AM and PM.

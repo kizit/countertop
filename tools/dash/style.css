@@ -365,7 +365,7 @@
   #dots i.on{background:#fff}
   #gear{position:fixed;right:8px;bottom:4px;z-index:6;font-size:30px;padding:6px 10px;opacity:.28;color:#fff}
   #hint{position:fixed;z-index:6;left:50%;bottom:24px;transform:translateX(-50%);background:#1c2128;border:1px solid #2b323b;
-    color:var(--dim);padding:8px 15px;border-radius:18px;font-size:18px;transition:opacity .8s;opacity:.9}
+    color:#b7c0cb;padding:8px 15px;border-radius:18px;font-size:18px;transition:opacity .8s;opacity:.9}
   #hint.gone{opacity:0}
   html.preview #hint,html.preview #gear{display:none!important}
   html.still *,html.still *::before,html.still *::after{animation-play-state:paused!important;transition:none!important}
@@ -674,7 +674,7 @@
   /* page dots, the gear and the stack dots were white: they vanished on a light page or tile */
   html.light #dots i{background:rgba(0,0,0,.6)} html.light #dots i.on{background:var(--fg)}
   html.light #gear{color:var(--fg)}
-  html.light .stkdots i{background:rgba(255,255,255,.6);box-shadow:0 0 0 1px rgba(0,0,0,.4)} html.light .stkdots i.on{background:#fff}
+  html.light .stkdots i{background:transparent;box-shadow:inset 0 0 0 1.5px rgba(26,31,38,.55)} html.light .stkdots i.on{background:rgba(26,31,38,.85);box-shadow:none} html.light .stkdots i.alert{background:var(--accent,#ffb84d);box-shadow:0 0 0 1px rgba(0,0,0,.55),0 0 0 2px var(--accent,#ffb84d)}
   /* a mouse (Mac preview or desktop browser) keeps its pointer; the Echo's touch screen hides it */
   @media (pointer:fine){ html,body{cursor:default} }
   html.preview,html.preview body{cursor:default}

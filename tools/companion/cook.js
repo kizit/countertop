@@ -11,12 +11,15 @@ function startTimer(label, minutes, recipeId){
   t.push({id:newId(), label, recipeId, endsAt:Date.now() + minutes * 60000, done:false});
   writeTimers(t);
 }
+// phones only allow sound that a tap has unlocked, so the sound is made ready when a timer is started
+let audio = null;
+function readySound(){ try{ audio = audio || new (window.AudioContext || window.webkitAudioContext)(); if (audio.state !== "running") audio.resume(); }catch(e){} }
 let ringing = false;
 function ring(){
   if (ringing) return; ringing = true;
   try{ navigator.vibrate && navigator.vibrate([300, 150, 300, 150, 300]); }catch(e){}
   try{
-    const A = window.AudioContext || window.webkitAudioContext, c = new A();
+    readySound(); const c = audio;
     [0, .35, .7].forEach(d => { const o = c.createOscillator(), g = c.createGain(); o.frequency.value = 880; g.gain.value = .2; o.connect(g); g.connect(c.destination); o.start(c.currentTime + d); o.stop(c.currentTime + d + .2); });
   }catch(e){}
   setTimeout(() => { ringing = false; }, 4000);
@@ -68,7 +71,7 @@ document.addEventListener("click", e => {
   const b = e.target.closest("[data-act]"); if (!b || !b.closest("#main")) return;
   const id = route()[2];
   if (b.dataset.act === "cook-go"){ const r = recipeById(id); store.set("cook:" + id, String(Math.max(0, Math.min(r.steps.length - 1, cookStep(id) + (+b.dataset.by))))); draw(); scrollTo(0, 0); }
-  else if (b.dataset.act === "cook-timer"){ startTimer(b.dataset.l + " · " + (recipeById(id) || {}).title, +b.dataset.m, id); }
+  else if (b.dataset.act === "cook-timer"){ readySound(); startTimer(b.dataset.l + " · " + (recipeById(id) || {}).title, +b.dataset.m, id); }
   else if (b.dataset.act === "cook-ings"){
     const r = recipeById(id), f = ((S.serv || {})[id] || r.servings) / (r.servings || 1);
     openPicker("Ingredients", '<div class="card">' + r.ingredients.map(i => '<div class="item"><span class="t">' + esc(ingLine(i, f)) + '</span></div>').join("") + '</div><div class="row"><button type="button" data-act="close-picker">Close</button></div>');

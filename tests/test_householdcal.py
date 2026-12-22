@@ -46,6 +46,17 @@ class HouseholdCalendarTest(unittest.TestCase):
         (e,) = mine()
         self.assertEqual((e["summary"], e["start"], e["allDay"]), ("Mia, Sam; trip", D(3), True))
 
+    def test_the_revision_changes_with_every_edit(self):
+        self.assertEqual(ct.calendar_rev(), {"rev": 0})
+        self.add()
+        self.assertGreater(ct.calendar_rev()["rev"], 0)
+
+    def test_an_all_day_event_shows_on_each_of_its_days(self):
+        ev = self.add(title="Trip", start=D(3), end=D(5), allDay=True, location="Lake, cabin 4")
+        got = mine()
+        self.assertEqual([e["start"] for e in got], [D(3), D(4), D(5)])
+        self.assertEqual({(e["eid"], e["occ"], e["first"], e["last"], e["location"]) for e in got}, {(ev["id"], D(3), D(3), D(5), "Lake, cabin 4")})
+
     def test_a_weekly_repeat_gives_one_per_week_until_the_last_day(self):
         self.add(title="Bins", start=D(1) + "T18:00", end=None, repeat={"freq": "weekly", "byDay": [(TODAY + timedelta(days=1)).weekday()], "until": D(15)})
         days = [e["start"][:10] for e in mine()]

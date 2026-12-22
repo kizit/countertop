@@ -95,6 +95,14 @@ def calendar_view():
         return {"events": _load().get("events") or []}
 
 
+def calendar_rev():
+    """Changes whenever an event is added, changed or deleted, so the screen can look often without loading every calendar."""
+    try:
+        return {"rev": CAL_FILE.stat().st_mtime_ns // 1000000}
+    except OSError:
+        return {"rev": 0}
+
+
 # ---------- turning events into what the dashboard shows ----------
 def _esc(t):
     return str(t).replace("\\", "\\\\").replace(",", "\\,").replace(";", "\\;")
@@ -123,12 +131,26 @@ def _rrule(r, all_day):
     return "RRULE:" + ";".join(parts)
 
 
+def _days_after(start, end):
+    return max(0, min(60, (_d(str(end)[:10]) - _d(str(start)[:10])).days)) if end else 0
+
+
+def _each_day(e, days):
+    """An all-day event over several days shows on each of them; `first` and `last` tell the phone the whole of it."""
+    if not days:
+        return [e]
+    first = _d(e["start"][:10])
+    span = {"first": first.isoformat(), "last": (first + timedelta(days=days)).isoformat()}
+    return [dict(e, start=(first + timedelta(days=i)).isoformat(), **span) for i in range(days + 1)]
+
+
 def household_events(horizon_days=45, past_days=35):
     """Every event in the shape /events uses, each with `eid` and `occ` (the day it repeats from) so a phone can edit it."""
     out = []
     for ev in _load().get("events") or []:
         try:
             all_day, ex = bool(ev["allDay"]), ev.get("exceptions") or {}
+            days = _days_after(ev["start"], ev.get("end")) if all_day else 0
             extra = []
             if ev.get("repeat"):
                 extra.append(_rrule(ev["repeat"], all_day))
@@ -137,13 +159,13 @@ def household_events(horizon_days=45, past_days=35):
                     when = _d(day) if all_day else datetime.combine(_d(day), base.time())
                     extra.append("EXDATE;VALUE=DATE:" + when.strftime("%Y%m%d") if all_day else "EXDATE:" + when.strftime("%Y%m%dT%H%M%S"))
             for e in parse_ics(_vevent(ev["title"], ev.get("location"), ev["start"], ev.get("end"), all_day, extra), horizon_days, past_days):
-                out.append(dict(e, eid=ev["id"], occ=e["start"][:10], repeats=bool(ev.get("repeat")), cal=CAL_ID))
+                out.extend(_each_day(dict(e, eid=ev["id"], occ=e["start"][:10], repeats=bool(ev.get("repeat")), cal=CAL_ID), days))
             for day, o in ex.items():                          # a day that was moved or changed on its own
                 if o.get("deleted"):
                     continue
                 s, en, ad = o["start"], o.get("end"), bool(o.get("allDay", all_day))
                 for e in parse_ics(_vevent(o.get("title") or ev["title"], o.get("location", ev.get("location")), s, en, ad), horizon_days, past_days):
-                    out.append(dict(e, eid=ev["id"], occ=day, repeats=True, cal=CAL_ID))
+                    out.extend(_each_day(dict(e, eid=ev["id"], occ=day, repeats=True, cal=CAL_ID), _days_after(s, en) if ad else 0))
         except (KeyError, ValueError):
             continue                                           # a damaged event is skipped, never breaks the page
     return out

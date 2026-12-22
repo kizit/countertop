@@ -32,6 +32,11 @@ class IngredientTest(unittest.TestCase):
         self.assertEqual(P("1 can (14 oz) tomatoes")["note"], "14 oz")
         self.assertEqual(P("1 can (14 oz) tomatoes")["name"], "tomatoes")
 
+    def test_times_in_a_step(self):
+        for text, want in [("Roast for 35 to 40 minutes", 35), ("Simmer 1 hour 30 minutes", 90), ("Bake 1 1/2 hours", 90), ("Rest 1.5 hours", 90),
+                           ("Cook 1½ hours", 90), ("Wait ½ hour", 30), ("A 30-minute rest", 30), ("Heat to 425. Cook 5 minutes", 5), ("Add 2 eggs", None)]:
+            self.assertEqual(ct._timer(text), want, text)
+
     def test_what_it_cannot_read_stays_as_the_name(self):
         r = P("Salt and pepper")
         self.assertEqual((r["qty"], r["unit"], r["name"]), (None, "", "Salt and pepper"))

@@ -65,6 +65,7 @@ async function main() {
     st = await state("s1"); assert.equal(st.cur, st.pick, "back on its turns after the wait");
     console.log("✓ a finger on the box holds it, then it resumes after a grace period");
 
+
     // 3. a finger holds the box for as long as it is down (no minute limit); a lost "up" is noticed by other signs
     await page.mouse.down(); await skew(0); await untilPickDiffers("s1"); const longHeld = await state("s1");
     await skew(10 * 60000); await skew(5000);
@@ -160,6 +161,15 @@ async function main() {
     await slot("s1").locator(".stkstrip").click();
     assert.notEqual((await state("s1")).cur, before, "a tap on the dots switches now");
     console.log("✓ the dots switch right away");
+
+    // 2b. holding the stack dots (longer than the 0.7 s that starts Edit Mode on a tile) opens the chooser and never starts editing
+    const strip = await slot("s1").locator(".stkstrip").boundingBox();
+    await page.mouse.move(strip.x + strip.width / 2, strip.y + strip.height / 2); await page.mouse.down();
+    await page.waitForTimeout(1000);
+    assert.equal(await page.evaluate(() => !!EDIT.on), false, "holding the stack dots must not start Edit Mode");
+    await page.mouse.up(); await page.evaluate(() => { stackSheet(null, false); document.activeElement && document.activeElement.blur(); });
+    assert.equal(await page.evaluate(() => !!EDIT.on), false, "still not editing after letting go");
+    console.log("✓ holding the stack dots does not start Edit Mode");
 
     assert.deepEqual(errors, [], "no page errors");
   });

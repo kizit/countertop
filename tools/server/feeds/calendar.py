@@ -34,6 +34,11 @@ def _field(block, name):
     return m.group(1).strip() if m else None
 
 
+def _plain(text):
+    """Calendar text as people read it: commas, semicolons and line breaks are written with a backslash in the file."""
+    return re.sub(r"\\(.)", lambda m: " " if m.group(1) in "nN" else m.group(1), text) if text else text
+
+
 def _raw(block, name):
     """Return (params, value) for a property."""
     m = re.search(r"^(" + name + r"(?:;[^:]*)?):(.*)$", block, re.M)
@@ -203,7 +208,7 @@ def parse_ics(text, horizon_days=45, past_days=35):
         if (_field(block, "STATUS") or "").upper() == "CANCELLED":
             continue
         summary = _field(block, "SUMMARY") or "(untitled)"
-        summary = summary.replace("\\,", ",").replace("\\n", " ").replace("\\;", ";")
+        summary = _plain(summary)
         uid = _field(block, "UID") or ""
         sparams, sval = _raw(block, "DTSTART")
         start_dt, all_day = _local_naive(sval, sparams)
@@ -258,7 +263,7 @@ def parse_ics(text, horizon_days=45, past_days=35):
                 "start": occ.strftime("%Y-%m-%dT%H:%M:%S") if not all_day else occ.strftime("%Y-%m-%d"),
                 "end": end_occ.strftime("%Y-%m-%dT%H:%M:%S") if not all_day else None,
                 "allDay": all_day,
-                "location": _field(block, "LOCATION"),
+                "location": _plain(_field(block, "LOCATION")),
             })
 
     out.sort(key=lambda e: e["start"])

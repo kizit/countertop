@@ -27,6 +27,16 @@ const WANT = { athome: { theme: "builtin-at-home", family: "Standard", ctx: 1, w
         }
         await ctl.evaluate(k => { installStarter(k, true, true); save(true); }, key);
         await ctl.waitForTimeout(2500);
+        if (key === "athome" && w === 1920) {      // Today's routine gets a daily checklist of its own, not the grocery list (the server answers; the fixtures' stand-in would not)
+          const rsrv = await startServer(makeDataDir("starter-routine", {})); onCleanup(() => rsrv.stop());
+          const rctx = await openContext({ base: rsrv.base, viewport: { width: w, height: h }, realSaves: true, label: "routine" }), rp = await rctx.newPage();
+          await rp.goto(rsrv.base + "/control"); await until(() => rp.evaluate(() => typeof installStarter === "function" && !!mods.tiles && typeof LIB !== "undefined"), "Controls (routine)");
+          await rp.evaluate(() => { installStarter("athome", true, true); save(true); }); await rp.waitForTimeout(2000);
+          const r = await rp.evaluate(() => { const t = tileList().find(t => t.name === "Today's routine"), l = (SRC.lists || []).find(l => t && l.id === t.settings.list); return { has: !!t, daily: !!(l && l.daily), name: l && l.name }; });
+          await rctx.close();
+          assert.ok(r.has && r.daily, "At Home: the routine box is bound to a daily checklist (got " + JSON.stringify(r) + ")");
+          console.log("✓ athome: the routine box has its own daily checklist");
+        }
         if (W.ctx) {      // the context boxes arrive as context boxes, resting on the tile named, with their windows on the right tiles
           const st = await ctl.evaluate(() => { const m = gpAll().find(p => p.id === "main").slots.filter(s => s.mode === "ctx"); return { n: m.length, wins: m.reduce((a, s) => a + (s.win || []).length, 0), ok: m.every(s => s.primary === null || s.primary === s.mod || (s.more || []).includes(s.primary)), takes: [...new Set(tileList().filter(t => t.settings && t.settings.takeover).map(t => t.type))].sort() }; });
           assert.equal(st.n, W.ctx, key + ": context boxes"); assert.equal(st.wins, W.wins, key + ": time windows"); assert.ok(st.ok, key + ": every primary is a tile of its box");
@@ -45,6 +55,16 @@ const WANT = { athome: { theme: "builtin-at-home", family: "Standard", ctx: 1, w
           assert.equal(r.n, W.boxes, key + " " + w + " " + fam + ": every box is on the screen");
           assert.deepEqual(r.over, [], key + " " + w + " " + fam + ": nothing overflows its box");
           await p.close();
+        }
+        {      // the widest times (10:56 PM) must fit the clock's box as well as a short one; a few pixels of italic overhang are allowed
+          const wp = await ctx.newPage(); watchErrors(wp, errs, { prefix: "dash" });
+          await wp.clock.setFixedTime(new Date(new Date().setHours(22, 56, 0, 0)));
+          await wp.goto(srv.base + "/dash/content?still=1");
+          await until(() => wp.evaluate(() => typeof MODULES === "object" && Object.keys(MODULES).length), "dash (wide time)", 15000);
+          await wp.waitForTimeout(2000);
+          const cut = await wp.evaluate(() => [...document.querySelectorAll(".m-clock")].flatMap(c => { const B = (c.closest(".slot") || c).getBoundingClientRect(); return [...c.querySelectorAll(".t, .t *, .dm *")].filter(e => { const r = e.getBoundingClientRect(); return r.width > 0 && (r.right > B.right + 3 || r.left < B.left - 3); }).map(e => c.className + " " + (e.className.baseVal === undefined ? e.className : "svg")); }));
+          assert.deepEqual(cut, [], key + " " + w + ": the clock shows 10:56 PM inside its box");
+          await wp.close();
         }
         assert.deepEqual(errs, [], "page errors");
       }

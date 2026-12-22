@@ -58,11 +58,21 @@ def parse_ingredient(text):
     return {"qty": round(qty, 3) if qty is not None else None, "unit": unit, "name": name[:100], "note": note[:100], "originalText": orig}
 
 
+TIMER_FRACTIONS = {"¼": "1/4", "½": "1/2", "¾": "3/4", "⅓": "1/3", "⅔": "2/3"}
+
+
 def _timer(text):
-    m = re.search(r"(\d+)(?:\s*(?:-|–|to)\s*\d+)?\s*(minutes?|mins?|hours?|hrs?)\b", text, re.I)
+    """Minutes for the first time a step mentions: '35 to 40 minutes' is 35, '1½ hours' and '1 hour 30 minutes' are 90."""
+    text = re.sub("[%s]" % "".join(FRACTIONS), lambda f: " " + TIMER_FRACTIONS.get(f.group(0), f.group(0)), text)
+    m = re.search(r"(?<![\d./,])(" + _NUM + r")(?:\s*(?:-|–|to)\s*" + _NUM + r")?[\s-]*(minutes?|mins?|hours?|hrs?)\b", text, re.I)
     if not m:
         return None
-    n = int(m.group(1)) * (60 if m.group(2).lower().startswith("h") else 1)
+    n = _num(m.group(1))
+    if m.group(2).lower().startswith("h"):
+        n *= 60
+        more = re.match(r"\s*(?:and\s+|,\s*)?(\d+)\s*(?:minutes?|mins?)\b", text[m.end():], re.I)
+        n += int(more.group(1)) if more else 0
+    n = int(round(n))
     return n if 0 < n <= 600 else None
 
 

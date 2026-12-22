@@ -242,7 +242,7 @@ function starterRoutineList(tile){
   const name = (SRC.lists || []).some(l => l.name === tile.name) ? tile.name + " 2" : tile.name || "Today's routine", before = new Set((SRC.lists || []).map(l => l.id));
   fetch("/sources", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({kind:"lists", op:"add", item:{name, kind:"This dashboard", daily:true}})})
     .then(r => r.ok ? r.json() : null).then(src => {
-      if (!src || !Array.isArray(src.lists)) return; SRC = src;
+      const next = src && (src.sources || src); if (!next || !Array.isArray(next.lists)) return; SRC = next;      // /sources answers {sources, kinds}
       const added = (SRC.lists || []).find(l => !before.has(l.id)); if (!added) return;
       tile.settings.list = added.id; save(true);
     }).catch(() => {});

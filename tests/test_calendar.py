@@ -87,6 +87,10 @@ class CalendarTests:
                             ["UID:e", "SUMMARY:Lunch\\, Sam", "DTSTART:" + dt(at)]))
         self.assertEqual([e["summary"] for e in ev], ["Lunch, Sam"])
 
+    def test_place_is_unescaped(self):
+        evs = self.parse(ics(["SUMMARY:Play\\, act 1", "DTSTART:" + dt(MONDAY + timedelta(hours=9)), "LOCATION:12 Main St\\nSpringfield\\, IL"]))
+        self.assertEqual((evs[0]["summary"], evs[0]["location"]), ("Play, act 1", "12 Main St Springfield, IL"))
+
     def test_weekly_by_day_with_count(self):
         at = MONDAY + timedelta(hours=18)
         ev = self.parse(ics(["UID:w", "SUMMARY:Practice", "DTSTART:" + dt(at), "RRULE:FREQ=WEEKLY;BYDAY=MO,WE;COUNT=4"]))

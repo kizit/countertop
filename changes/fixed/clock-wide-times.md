@@ -1,0 +1,1 @@
+- The Classic, Serif and Bold clocks no longer cut off wide times like 10:56 PM in a narrow box (for example Contextual Everyday at 1280x800).

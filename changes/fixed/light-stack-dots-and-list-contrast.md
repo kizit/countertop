@@ -1,0 +1,1 @@
+- Light themes: the stack dots now show which tile is on (dark filled dot against dark rings), list buttons and ticks use readable ink on the accent color in every theme, and ticked list items and the list's small caption are easier to read.

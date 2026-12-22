@@ -1,0 +1,1 @@
+- On a smaller screen such as an Echo Show, the Today box of Week ahead shows your next event instead of only a count, a long next event gets a second line, and the weather box is no longer cut off when a theme's fonts load late.

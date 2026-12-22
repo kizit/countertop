@@ -189,12 +189,15 @@ function countLeft(el){
   const R = el.getBoundingClientRect(), k = R.height / el.offsetHeight || 1, limit = R.bottom - parseFloat(getComputedStyle(el).paddingBottom) * k + 1;
   const rows = [...box.children], low = n => n.getBoundingClientRect().bottom > limit;
   if (rows.length < 2 || !rows.some(r => low(r) || r.classList.contains("cut"))) return;
+  const under = []; for (let s = box.nextElementSibling; s; s = s.nextElementSibling) if (s.offsetHeight) under.push(s);
   rows.forEach(r => r.classList.remove("cut"));      // which rows go is decided here, so the count is right
-  const past = el.querySelector("[data-past]"), beyond = past ? +past.dataset.past : 0, note = document.createElement("div");
+  const past = el.querySelector("[data-past]"), beyond = past ? +past.dataset.past : 0;
+  if (!beyond && !rows.some(low)){ under.forEach(s => { if (low(s)) s.classList.add("cut"); }); return; }      // every row fits when the footer gives way
   if (past) past.classList.add("cut");      // the tile's own count of rows past its limit is part of this one
+  const note = document.createElement("div");
   note.className = "leftcount"; note.style.zoom = box.style.zoom; box.after(note);
-  let n = rows.length;
-  do { rows[--n].classList.add("leftout"); note.textContent = tr("+{n} more", {n:rows.length - n + beyond}); } while (n > 1 && low(note));
+  let n = rows.length;      // the footer stays, so the rows and the count make room for it
+  do { rows[--n].classList.add("leftout"); note.textContent = tr("+{n} more", {n:rows.length - n + beyond}); } while (n > 1 && [note, ...under].some(low));
   if (low(note)) note.remove();
 }
 // what extra space a tile has, for its own CSS: data-room holds "wide" (twice as wide as tall), "tall" and/or "big"

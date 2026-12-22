@@ -32,7 +32,7 @@ Tile("nightclock", {
     }
     if (dz || s.next !== false){
       const t1 = startOfDay(d).getTime() + 86400e3, t2 = t1 + 86400e3;
-      const e = calEvents(s.cals).find(e => { const x = evDate(e).getTime(); return x > Date.now() && x < t2; });
+      const L = calEvents(s.cals).filter(e => { const x = evDate(e).getTime(); return x > Date.now() && x < t2; }), e = L.find(e => !e.cont) || L[0];      // a trip already under way doesn't hide tomorrow's appointment
       if (e){ const x = evDate(e); b = tr(x.getTime() >= t1 ? "Tomorrow" : "Today") + " " + (e.allDay ? "" : fmtTime(x) + " · ") + (e.summary || ""); }
     }
     return [a, b];

@@ -1,5 +1,5 @@
   /* Settings-app pattern: grouped lists, one level of detail, Back to return. Layout is its own screen. */
-  :root{color-scheme:dark;--fg:#eef1f5;--dim:#9aa3ad;--faint:#636c77;--bg:#0d1014;--group:#191e25;--line:#2a313a;--accent:#5aa9ff;--ok:#4cd27a;--bad:#ff6b6b;--hl:#22303f}
+  :root{color-scheme:dark;--fg:#eef1f5;--dim:#9aa3ad;--faint:#8a939e;--bg:#0d1014;--group:#191e25;--line:#2a313a;--accent:#5aa9ff;--ok:#4cd27a;--bad:#ff6b6b;--hl:#22303f}
   *{box-sizing:border-box}
   html,body{margin:0;height:100%}
   body{background:var(--bg);color:var(--fg);font:17px/1.35 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}

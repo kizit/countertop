@@ -1,0 +1,1 @@
+- The At Home layout uses the Quiet list style, so its two lists are easier to read from across the room. Layouts already on your dashboard stay as they are.

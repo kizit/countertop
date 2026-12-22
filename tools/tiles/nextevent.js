@@ -35,7 +35,8 @@ Tile("nextevent", {
   cls:"m-next",
   next(){
     const now = Date.now();
-    return calEvents(this.s.cals).find(e => (this.s.allday || !e.allDay) && evDate(e).getTime() > now - (e.allDay ? 0 : 5 * 60e3)) || null;
+    const L = calEvents(this.s.cals).filter(e => (this.s.allday || !e.allDay) && evDate(e).getTime() > now - (e.allDay ? 0 : 5 * 60e3));
+    return L.find(e => !e.cont) || L[0] || null;      // a trip already under way doesn't hide what comes next
   },
   has(){ const e = this.next(); return !!e && (!this.s.within || evDate(e) - Date.now() < this.s.within * 3600e3); },
   urgent(){ const e = this.next(); if (!e || e.allDay) return false; const d = evDate(e) - Date.now(); return d < (this.s.soon || 30) * 60e3 && d > -5 * 60e3; },

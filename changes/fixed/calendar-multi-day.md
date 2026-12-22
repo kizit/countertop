@@ -1,0 +1,1 @@
+- An all-day event over several days from a calendar link, such as a trip or a school break, shows on each of its days instead of only the first.

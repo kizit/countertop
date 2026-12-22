@@ -81,6 +81,22 @@ class CalendarTests:
         self.assertTrue(ev[0]["allDay"])
         self.assertIsNone(ev[0]["end"])
 
+    def test_an_all_day_event_shows_on_each_of_its_days(self):
+        ev = self.parse(ics(["UID:t", "SUMMARY:Trip", "DTSTART;VALUE=DATE:" + d(MONDAY), "DTEND;VALUE=DATE:" + d(MONDAY + timedelta(days=3))]))
+        self.assertEqual(starts(ev, "Trip"), [(MONDAY + timedelta(days=i)).strftime("%Y-%m-%d") for i in range(3)])
+        self.assertEqual([bool(e.get("cont")) for e in ev], [False, True, True])
+
+    def test_a_long_event_stays_inside_the_window(self):
+        today = datetime.now().replace(hour=0, minute=0, second=0, microsecond=0)
+        ev = self.parse(ics(["UID:l", "SUMMARY:Year abroad", "DTSTART;VALUE=DATE:" + d(today - timedelta(days=3000)), "DTEND;VALUE=DATE:" + d(today + timedelta(days=3000))]))
+        days = starts(ev, "Year abroad")
+        self.assertIn(today.strftime("%Y-%m-%d"), days)
+        self.assertLess(len(days), 90)
+
+    def test_a_weekly_event_over_two_days_shows_both_days_each_week(self):
+        ev = self.parse(ics(["UID:w", "SUMMARY:Weekend", "DTSTART;VALUE=DATE:" + d(MONDAY), "DTEND;VALUE=DATE:" + d(MONDAY + timedelta(days=2)), "RRULE:FREQ=WEEKLY;COUNT=2"]))
+        self.assertEqual(starts(ev, "Weekend"), [(MONDAY + timedelta(days=i)).strftime("%Y-%m-%d") for i in (0, 1, 7, 8)])
+
     def test_cancelled_is_skipped_and_text_unescaped(self):
         at = MONDAY + timedelta(hours=9)
         ev = self.parse(ics(["UID:c", "SUMMARY:Gone", "STATUS:CANCELLED", "DTSTART:" + dt(at)],

@@ -2,7 +2,7 @@
    Styles: Classic (the usual look), Ruled (Editorial), Compact (Instrument) and Quiet (Ruled without the progress track, pin note and footer; the Add field stays). The newer styles wrap long items instead of cutting them,
    fit as many columns and as much text as the box allows, and say "+N more" when something had to be left out. */
 Tile("list", {
-  title:"List", cat:"Lists & food", cls:"m-groc", size:[12, 12, 8, 6], feeds:["notes", "sales"],
+  title:"List", cat:"Lists & food", cls:"m-groc", size:[12, 12, 8, 6], feeds:["notes", "sales"], countRows:".gl",
   desc:"A shopping list, to-do list or daily checklist. Lists kept on this dashboard can be added to and ticked right on the tile, in Controls → Lists, or from your phone at /list. Turn on the daily reset in Controls → Lists to use any list as a daily checklist whose ticks clear every morning at 00:00 while the items stay.",
   settings:{
     style:{type:"choice", label:"Style", choices:["Follow theme", "Classic", "Ruled", "Compact", "Quiet"], default:"Follow theme", fam:{standard:"Classic", editorial:"Ruled", instrument:"Compact"}, help:"Classic: the usual list. Ruled: items on fine rules, with long ones wrapped. Compact: tighter rows and a progress track, in as many columns as fit. Quiet: just the items on fine rules and the Add field, with no progress track, pinned note or footer buttons. Ruled, Compact and Quiet show \"+N more\" when items had to be left out."},
@@ -128,7 +128,7 @@ Tile("list", {
       } else {
         h += items.length
           ? '<div class="gl" data-keep>' + items.slice(0, max).map(row).join("") + '</div>' +
-            (items.length > max ? '<div class="empty">' + esc(tr("+{n} more", {n: items.length - max})) + '</div>' : "")
+            (items.length > max ? '<div class="empty" data-past="' + (items.length - max) + '">' + esc(tr("+{n} more", {n: items.length - max})) + '</div>' : "")
           : '<div class="empty">' + esc(tr(addBox ? "Nothing on the list yet — add the first item above…" : "Nothing on the list yet")) + '</div>';
         h += bar;
       }
@@ -181,7 +181,7 @@ Tile("list", {
     this.lxStop(el);
     h += open.length ? '<div class="gl" data-keep>' + open.slice(0, max).map(i => { const dl = s.saleTag !== false && dealFor(i.text);
       return '<div class="gi"><i></i><span>' + esc(i.text) + '</span>' + (dl ? '<u>🏷 ' + esc(dl.price) + ' ' + esc(dl.store) + '</u>' : "") + '</div>'; }).join("") + '</div>' +
-      (open.length > max ? '<div class="empty">' + esc(tr("+{n} more", {n: open.length - max})) + '</div>' : "")
+      (open.length > max ? '<div class="empty" data-past="' + (open.length - max) + '">' + esc(tr("+{n} more", {n: open.length - max})) + '</div>' : "")
       : '<div class="empty">' + (d.error ? (d.source === "reminders" ? esc(tr("Reminders didn't answer yet")) : esc(d.error)) : esc(tr("Nothing on the list 🎉"))) + '</div>';
     // spare room: extras that give way as the list grows
     const blocks = [];
@@ -268,14 +268,14 @@ Tile("list", {
     const fitsN = n => {
       rows.forEach((r, i) => { r.hidden = i >= n; });
       const hid = extra + N - n; more.hidden = hid <= 0; if (hid > 0) more.textContent = tr("+{n} more", {n:hid});
-      return lr.scrollHeight <= lr.clientHeight + 1 && lr.scrollWidth <= lr.clientWidth + 1;
+      return !rows.some(r => r.getClientRects().length > 1) && lr.scrollHeight <= lr.clientHeight + 1 && lr.scrollWidth <= lr.clientWidth + 1;
     };
     // one layout per candidate (text size, columns, bar): measure every row, then count how many fit by filling the columns one after another
     // (a balanced fill never needs more room than this, so what this says fits does fit)
     const rowsFor = (u, c, bar, moreOn) => {
       apply(u, c, bar); rows.forEach(r => { r.hidden = false; });
       more.hidden = !moreOn; if (moreOn) more.textContent = tr("+{n} more", {n:99});
-      const H = lr.clientHeight, hs = rows.map(r => r.offsetHeight);
+      const H = lr.clientHeight, hs = rows.map(r => r.getClientRects().length > 1 ? 1e6 : r.offsetHeight);      // a row taller than the column is split over two and then measures too short: it doesn't fit
       let col = 1, y = 0, n = 0;
       for (const h of hs){
         if (h > H) break;
@@ -291,8 +291,8 @@ Tile("list", {
       const hasBar = !!lx.querySelector(".bar");
       let best = null;
       outer: for (const bar of hasBar ? [true, false] : [false]) for (const u of sizes) for (let c = 1; c <= cols(u); c++){
-        const n = rowsFor(u, c, bar, extra > 0);
-        if (n === N){ pick = {u, c, bar}; break outer; }
+        if (rowsFor(u, c, bar, extra > 0) === N){ pick = {u, c, bar}; break outer; }
+        const n = rowsFor(u, c, bar, true);      // not everything fits, so the "+N more" line will take room too
         if (!best || n > best.n) best = {u, c, bar, n};      // ties keep the larger text and fewer columns
       }
       if (!pick){      // it will not all fit: the most rows at a comfortable size; the bar goes if that shows noticeably more

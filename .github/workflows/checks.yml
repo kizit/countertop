@@ -90,6 +90,7 @@ jobs:
               node tests/tile-data-check.js
               node tests/snapshot-check.js
               node tests/fullscreen-check.js
+              node tests/small-box-check.js
           - id: sandbox-and-controls
             label: sandbox, controls, API keys, Tile Studio and themes
             checks: |

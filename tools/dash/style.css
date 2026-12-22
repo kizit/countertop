@@ -229,6 +229,8 @@
   .m-team .last b.w{color:#7ff0a0} .m-team .last b.l{color:#ff9a9a} .m-team .last b.d{color:#ffe08a}
   /* grocery */
   .m-groc{display:flex;flex-direction:column}
+  .leftout{display:none!important}
+  .leftcount{flex:none;color:var(--fg2);font-size:20px;line-height:1.3;padding-top:4px}
   .m-groc.narrow .gl{grid-template-columns:1fr}
   .m-groc.narrow.two .gl{grid-template-columns:1fr 1fr;column-gap:14px}
   .m-groc.narrow.two .gi{font-size:20px}

@@ -29,6 +29,7 @@ Tile("week", {
     .m-week.cs-wash.tight .day .ev,.m-week.cs-wash.tight .day.today .ev{font-size:15px;padding:2px 3px 2px 7px;border-left-width:3px}
     .m-week.cs-wash.tight .day .w{font-size:17px;line-height:1.15;flex-wrap:wrap;gap:0 6px}
     .m-week.cs-wash.tight .day .w small{flex-basis:100%;font-size:15px}
+    .m-week.cs-wash.tight .day.today .w small{flex-basis:auto}      /* Today is wide enough for both temperatures on one line, which leaves a line for an event */
     .m-week.cs-wash .day .more{font-size:15px;color:var(--fg2)}
     .m-week.cs-wash .day .pp{font-size:15px;color:var(--fg2)}
     .m-week.cs-wash .day .w small{color:var(--fg)}

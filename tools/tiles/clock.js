@@ -20,6 +20,7 @@ Tile("clock", {
   css:`.dz .ap{font-size:.4em;margin-left:.15em;opacity:.85}
     .mini .m-clock.cs-classic .t{font-size:100px}      /* a narrow box that needs less than the smallest zoom: a smaller time, so wide times like 10:56 PM still fit */
     .mini .m-clock.cs-serif .t{font-size:112px}
+    .m-clock.cs-serif .t .ap{padding-right:.14em}      /* the italic M leans past its own width: room for it, so the edge of the box doesn't cut it */
     .mini .m-clock.cs-bold .t{font-size:150px}
     .dz .ss{font-size:.45em;opacity:.75}
     .m-clock.cs-edition,.m-clock.cs-dots{zoom:1;height:100%;width:100%;overflow:hidden}

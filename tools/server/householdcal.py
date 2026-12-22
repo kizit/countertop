@@ -141,7 +141,7 @@ def _each_day(e, days):
         return [e]
     first = _d(e["start"][:10])
     span = {"first": first.isoformat(), "last": (first + timedelta(days=days)).isoformat()}
-    return [dict(e, start=(first + timedelta(days=i)).isoformat(), **span) for i in range(days + 1)]
+    return [dict(e, start=(first + timedelta(days=i)).isoformat(), **span, **({"cont": True} if i else {})) for i in range(days + 1)]
 
 
 def household_events(horizon_days=45, past_days=35):
@@ -158,13 +158,13 @@ def household_events(horizon_days=45, past_days=35):
                     base = _dt(ev["start"])
                     when = _d(day) if all_day else datetime.combine(_d(day), base.time())
                     extra.append("EXDATE;VALUE=DATE:" + when.strftime("%Y%m%d") if all_day else "EXDATE:" + when.strftime("%Y%m%dT%H%M%S"))
-            for e in parse_ics(_vevent(ev["title"], ev.get("location"), ev["start"], ev.get("end"), all_day, extra), horizon_days, past_days):
+            for e in parse_ics(_vevent(ev["title"], ev.get("location"), ev["start"], ev.get("end"), all_day, extra), horizon_days, past_days, each_day=False):
                 out.extend(_each_day(dict(e, eid=ev["id"], occ=e["start"][:10], repeats=bool(ev.get("repeat")), cal=CAL_ID), days))
             for day, o in ex.items():                          # a day that was moved or changed on its own
                 if o.get("deleted"):
                     continue
                 s, en, ad = o["start"], o.get("end"), bool(o.get("allDay", all_day))
-                for e in parse_ics(_vevent(o.get("title") or ev["title"], o.get("location", ev.get("location")), s, en, ad), horizon_days, past_days):
+                for e in parse_ics(_vevent(o.get("title") or ev["title"], o.get("location", ev.get("location")), s, en, ad), horizon_days, past_days, each_day=False):
                     out.extend(_each_day(dict(e, eid=ev["id"], occ=day, repeats=True, cal=CAL_ID), _days_after(s, en) if ad else 0))
         except (KeyError, ValueError):
             continue                                           # a damaged event is skipped, never breaks the page

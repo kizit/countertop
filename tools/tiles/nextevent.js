@@ -12,6 +12,7 @@ Tile("nextevent", {
   },
   css:`.m-next .when{font-size:24px;color:var(--accent);margin-bottom:6px}
     .m-next .what{font-size:46px;font-weight:500;line-height:1.15;margin-bottom:8px}
+    .m-next.tight .what.long{font-size:32px}      /* a long title in a small box: smaller type that shows more of it, not one big line cut with "…" */
     .m-next .sub{font-size:22px;color:var(--dim)}
     .m-next.ns-banner .nv,.m-next.ns-ring .nv{position:absolute;left:var(--pad-x);right:var(--pad-x);top:calc(var(--pad-y) + 1.9em);bottom:var(--pad-y);display:flex;flex-direction:column;justify-content:space-evenly;gap:calc(var(--nu,40px) * .22);min-height:0;min-width:0}
     html.notitles .m-next.ns-banner .nv,html.notitles .m-next.ns-ring .nv{top:var(--pad-y)}
@@ -34,7 +35,8 @@ Tile("nextevent", {
   cls:"m-next",
   next(){
     const now = Date.now();
-    return calEvents(this.s.cals).find(e => (this.s.allday || !e.allDay) && evDate(e).getTime() > now - (e.allDay ? 0 : 5 * 60e3)) || null;
+    const L = calEvents(this.s.cals).filter(e => (this.s.allday || !e.allDay) && evDate(e).getTime() > now - (e.allDay ? 0 : 5 * 60e3));
+    return L.find(e => !e.cont) || L[0] || null;      // a trip already under way doesn't hide what comes next
   },
   has(){ const e = this.next(); return !!e && (!this.s.within || evDate(e) - Date.now() < this.s.within * 3600e3); },
   urgent(){ const e = this.next(); if (!e || e.allDay) return false; const d = evDate(e) - Date.now(); return d < (this.s.soon || 30) * 60e3 && d > -5 * 60e3; },
@@ -66,7 +68,7 @@ Tile("nextevent", {
         '<div class="ln"><div class="when">' + esc(near ? tm : rel) + '</div><div class="what" data-keep>' + esc(e.summary || "") + '</div>' + (sub ? '<div class="sub">' + sub + '</div>' : "") + '</div></div>';
       return;
     }
-    el.innerHTML = '<h3>' + esc(this.name) + '</h3><div class="when">' + esc(rel) + '</div><div class="what" data-keep' + (e.color ? ' style="border-left:6px solid ' + esc(e.color) + ';padding-left:12px"' : "") + '>' + esc(e.summary || "") + '</div>' +
+    el.innerHTML = '<h3>' + esc(this.name) + '</h3><div class="when">' + esc(rel) + '</div><div class="what' + (String(e.summary || "").length > 22 ? " long" : "") + '" data-keep' + (e.color ? ' style="border-left:6px solid ' + esc(e.color) + ';padding-left:12px"' : "") + '>' + esc(e.summary || "") + '</div>' +
       '<div class="sub">' + (e.allDay ? tr("All day") : fmtTime(d)) + (days > 1 ? " · " + d.toLocaleDateString([], {month:"short", day:"numeric"}) : "") + (e.location ? " · " + esc(e.location) : "") + '</div>';
   }
 });

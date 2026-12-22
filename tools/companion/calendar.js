@@ -9,6 +9,8 @@ let evForm = null;
 function openEventEditor(base, inst){
   // base: the stored event (or null for a new one); inst: the occurrence tapped (or null)
   const today = dayKey(new Date());
+  // an all-day event over several days is listed once per day; first and last are the whole of it
+  if (inst && inst.first) inst = Object.assign({}, inst, {start:inst.first, end:inst.last});
   const s = inst ? inst.start : (base ? base.start : today + "T09:00"), e = inst ? inst.end : (base ? base.end : null);
   const allDay = inst ? !!inst.allDay : (base ? !!base.allDay : false);
   const sd = s.slice(0, 10), st = allDay ? "09:00" : s.slice(11, 16), ed = e ? e.slice(0, 10) : sd, et = e && !allDay ? e.slice(11, 16) : (allDay ? "10:00" : addHour(st));
@@ -24,7 +26,16 @@ function openEventEditor(base, inst){
     '<label class="fld" id="evuntil" hidden>Until (optional)<input type="date" name="until" value="' + esc(rep.until || "") + '"></label>' +
     '<label class="fld">Where<input name="location" maxlength="120" value="' + esc(inst ? inst.location || "" : "") + '"></label>' +
     '<div class="row split">' + (base ? '<button type="button" class="ghost danger" data-act="ev-delete">Delete</button>' : '<span></span>') + '<span><button type="button" class="ghost" data-act="close-picker">Cancel</button><button type="submit">Save</button></span></div></form>');
+  evForm.start = evStart();
   evFormSync(); drawEvDays();
+}
+const evStart = () => { const f = $("evform").elements; return f.sd.value ? parse(f.sd.value + "T" + (f.allDay.checked ? "00:00" : f.st.value || "09:00")) : null; };
+function moveEnd(){                       // a new start takes the end along with it, so an event keeps its length
+  const f = $("evform").elements, was = evForm.start, now = evStart(); if (!was || !now) return;
+  const e = f.ed.value ? parse(f.ed.value + "T" + (f.allDay.checked ? "00:00" : f.et.value || "10:00")) : now;
+  if (f.allDay.checked) f.ed.value = addDays(f.ed.value || f.sd.value, Math.round((now - was) / 864e5));
+  else { const n = new Date(e.getTime() + (now - was)); f.ed.value = dayKey(n); f.et.value = pad(n.getHours()) + ":" + pad(n.getMinutes()); }
+  evForm.start = now;
 }
 function addHour(t){ const [h, m] = t.split(":").map(Number); return String((h + 1) % 24).padStart(2, "0") + ":" + String(m).padStart(2, "0"); }
 function drawEvDays(){ const box = $("evdaychips"); if (box) box.innerHTML = DAYS.map((n, i) => '<button type="button" class="chip" data-evday="' + i + '" aria-pressed="' + evForm.days.includes(i) + '">' + n + '</button>').join(""); }
@@ -47,29 +58,34 @@ function askScope(title, choices){
   });
 }
 async function saveEvent(){
-  const x = evForm, ev = readEvForm(), body = {title:ev.title, allDay:ev.allDay, start:ev.start, end:ev.end, location:ev.location, repeat:ev.repeat};
+  const x = evForm, ev = readEvForm(), form = $("evform"), title = $("pickertitle").textContent, body = {title:ev.title, allDay:ev.allDay, start:ev.start, end:ev.end, location:ev.location, repeat:ev.repeat};
+  if (ev.end && ev.end < ev.start) return toast("The end can't be before the start.");
   if (!x.base){ if (await post("/household-calendar", {op:"add", event:body})) done("Added."); return; }
   let scope = "series";
   if (x.base.repeat){ scope = await askScope("Change which events?", [["this", "Only this day"], ["series", "All of them"]]); if (!scope){ closePicker(); return; } }
   if (scope === "this") body.repeat = null;
   else if (x.inst){                                      // the form shows this day; the series moves by the same amount
-    const occ = x.inst.occ, shift = dayDiff(occ, ev.sd), len = ev.end && !ev.allDay ? dayDiff(ev.sd, ev.end.slice(0, 10)) : 0;
+    const shift = dayDiff(x.inst.start.slice(0, 10), ev.sd), len = ev.end && !ev.allDay ? dayDiff(ev.sd, ev.end.slice(0, 10)) : 0;
     const bd = addDays(x.base.start.slice(0, 10), shift);
     body.start = ev.allDay ? bd : bd + "T" + ev.start.slice(11);
     body.end = ev.allDay ? (ev.end ? addDays(bd, dayDiff(ev.sd, ev.end)) : null) : (ev.end ? addDays(bd, len) + "T" + ev.end.slice(11) : null);
   }
   if (await post("/household-calendar", {op:"update", id:x.base.id, scope, occ:x.inst ? x.inst.occ : undefined, event:body})) done("Saved.");
+  else backToForm(form, title);
 }
 async function deleteEvent(){
-  const x = evForm; let scope = "series";
+  const x = evForm, form = $("evform"), title = $("pickertitle").textContent; let scope = "series";
   if (x.base.repeat){ scope = await askScope("Delete which events?", [["this", "Only this day"], ["series", "All of them"]]); if (!scope){ closePicker(); return; } }
   if (await post("/household-calendar", {op:"delete", id:x.base.id, scope, occ:x.inst ? x.inst.occ : undefined})) done("Deleted.");
+  else backToForm(form, title);
 }
+// it didn't save: show the form again with what was typed, instead of a question that was already answered
+function backToForm(form, title){ if (!form.isConnected){ $("pickertitle").textContent = title; $("pickerbody").replaceChildren(form); } }
 async function done(msg){ closePicker(); S.hcal = await load("/household-calendar", "hcal"); await refreshEvents(); toast(msg); }
-async function refreshEvents(){ S.events = await load("/events?month=1", "events"); draw(); }
+async function refreshEvents(){ S.events = await load("/events?month=1", "events", 45000); draw(); }
 
 document.addEventListener("submit", e => { if (e.target.id === "evform"){ e.preventDefault(); saveEvent(); } });
-document.addEventListener("change", e => { if (e.target.closest("#evform")) evFormSync(); });
+document.addEventListener("change", e => { if (!e.target.closest("#evform")) return; if (e.target.name === "sd" || e.target.name === "st") moveEnd(); if (e.target.name === "allDay") evForm.start = evStart(); evFormSync(); });
 document.addEventListener("click", e => {
   const dy = e.target.closest("[data-evday]");
   if (dy && evForm){ const n = +dy.dataset.evday; evForm.days = evForm.days.includes(n) ? evForm.days.filter(x => x !== n) : evForm.days.concat([n]); drawEvDays(); return; }

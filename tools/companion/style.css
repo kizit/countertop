@@ -60,6 +60,7 @@ form.add button,.btn{min-height:48px;padding:0 18px;border:0;border-radius:12px;
 .box{flex:none;width:28px;height:28px;border-radius:50%;border:2px solid var(--faint);display:flex;align-items:center;justify-content:center;font-size:1rem;color:var(--on)}
 .li.done .box{background:var(--accent);border-color:var(--accent)}
 .li.done .tx{color:var(--faint);text-decoration:line-through}
+.li.done .tx .sub{display:inline-block;width:100%}                    /* an inline block keeps "Done by" from being struck through */
 .tx{min-width:0;overflow-wrap:anywhere}
 .qty{color:var(--dim);font-size:0.9375rem;margin-left:6px;white-space:nowrap}
 .li .edit{flex:none;width:48px;min-height:56px;background:none;border:0;color:var(--dim);font-size:1.375rem}
@@ -67,7 +68,7 @@ form.add button,.btn{min-height:48px;padding:0 18px;border:0;border-radius:12px;
 .sub{color:var(--dim);font-size:0.875rem}
 .fld{display:block;margin:0 0 12px}
 .fld>span,.fld{font-size:0.875rem;color:var(--dim)}
-.fld input{margin-top:4px;color:var(--fg)}
+.fld input,.fld select,.fld textarea{margin-top:4px;color:var(--fg);font-size:max(16px,1.0625rem)}      /* an iPhone zooms the page in on a field smaller than 16px */
 .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,9.5rem),1fr));gap:8px}
 .row.split{flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px}
 .row.split button{padding:0 16px}
@@ -84,6 +85,7 @@ nav button{font-size:0.875rem}
 .serv b{min-width:28px;text-align:center;font-size:1.25rem}
 #toast{position:fixed;left:16px;right:16px;bottom:calc(72px + env(safe-area-inset-bottom));background:var(--fg);color:var(--bg);padding:12px 16px;border-radius:12px;z-index:5;font-size:0.9375rem}
 #pickerbody .fld input,textarea{margin-top:4px}
+#install h2{margin-top:22px}
 #picker{max-height:88vh;overflow:auto}
 
 #timers{position:fixed;left:0;right:0;bottom:calc(56px + env(safe-area-inset-bottom));z-index:4;display:flex;flex-direction:column;gap:6px;padding:0 12px 8px}
@@ -106,7 +108,7 @@ body.hastimers{padding-bottom:calc(140px + env(safe-area-inset-bottom))}
 #timers[hidden],#waiting[hidden],#me[hidden]{display:none}
 
 .fld.chk{display:flex;align-items:center;gap:10px;color:var(--fg);font-size:1.0625rem}
-.fld.chk input{width:24px;height:24px;min-height:0;margin:0}
+.fld.chk input{flex:none;width:24px;height:24px;min-height:0;margin:0}
 select{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;min-height:48px;width:100%;margin-top:4px}
-.fld[hidden],.fld.tm-f[hidden]{display:none}
+.fld[hidden],.two[hidden],.fld.tm-f[hidden]{display:none}
 input[type=date],input[type=time]{min-width:0}

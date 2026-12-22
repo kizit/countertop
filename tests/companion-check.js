@@ -270,9 +270,72 @@ async function main() {
     await cp.locator('#evform [data-act="ev-delete"]').click();
     await cp.locator('[data-scope="series"]').click();
     await until(() => evRows().count().then(c => c === 0), "the series deleted");
+    console.log("✓ calendar: add a repeating event, skip a day, change and delete the series");
+
+    // a new start takes the end with it; a wrong end is explained inside the sheet; days before today stay off the page
+    const cal = ev => fetch(base + "/household-calendar", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ op: "add", event: ev }) });
+    await cal({ title: "Long gone", allDay: true, start: day(-5) });
+    await cal({ title: "Trip", allDay: true, start: day(-1), end: day(2), location: "Lake house, cabin 4" });
+    await cp.reload();
+    await until(() => evRows().count().then(c => c === 3), "the trip on today and the two days after");
+    assert.doesNotMatch(await cp.locator("main").innerText(), /Long gone|\\/);
+    await evRows().nth(1).click();
+    assert.equal(await cp.locator('#evform [name="sd"]').inputValue(), day(-1), "the form shows the whole trip");
+    assert.equal(await cp.locator('#evform [name="ed"]').inputValue(), day(2));
+    await cp.locator('#evform [data-act="close-picker"]').click();
+    await cp.locator('[data-act="ev-new"]').click();
+    await cp.locator('#evform [name="title"]').fill("Dentist");
+    await cp.locator('#evform [name="sd"]').fill(day(4));
+    await cp.locator('#evform [name="st"]').fill("23:30");
+    assert.deepEqual([await cp.locator('#evform [name="ed"]').inputValue(), await cp.locator('#evform [name="et"]').inputValue()], [day(5), "00:30"], "the end follows the start");
+    await cp.locator('#evform [name="ed"]').fill(day(3));
+    await cp.locator('#evform button[type=submit]').click();
+    await until(() => cp.locator("#picker #toast").innerText().then(t => /end can't be before/.test(t)), "the reason inside the sheet");
+    await cp.locator('#evform [name="ed"]').fill(day(5));
+    await cp.locator('#evform [name="freq"]').selectOption("weekly");
+    await cp.locator('#evform button[type=submit]').click();
+    await until(() => evRows().filter({ hasText: "Dentist" }).count().then(c => c >= 1), "the dentist");
+    // when a change can't be sent, the form comes back with what was typed
+    await evRows().filter({ hasText: "Dentist" }).first().click();
+    await cp.locator('#evform [name="title"]').fill("Dentist, both kids");
+    await cctx.setOffline(true);
+    await cp.locator('#evform button[type=submit]').click();
+    await cp.locator('[data-scope="series"]').click();
+    await until(() => cp.locator('#evform [name="title"]').inputValue().then(v => v === "Dentist, both kids"), "the form to come back");
+    await cctx.setOffline(false);
+    await cp.locator('#evform button[type=submit]').click();
+    await cp.locator('[data-scope="series"]').click();
+    await until(() => evRows().filter({ hasText: "both kids" }).count().then(c => c >= 1), "the change to save");
     assert.deepEqual(cerrs, []);
     await cctx.close();
-    console.log("✓ calendar: add a repeating event, skip a day, change and delete the series");
+    console.log("✓ calendar: several-day events, the end follows the start, nothing typed is lost when it can't save");
+
+    // a slow calendar or a refresh never empties the page, loses what was typed, or swallows a tick
+    const dctx = await openContext({ base, viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, label: "phone-slow" });
+    const dp = await dctx.newPage();
+    const derrs = [];
+    watchErrors(dp, derrs, { prefix: "slow" });
+    let slow = false;
+    await dp.route(/\/(events|notes)/, async r => { if (slow && r.request().method() === "GET") await sleep(1500); await r.continue().catch(() => {}); });
+    await dp.goto(base + "/companion#lists/groc");
+    await until(() => dp.locator("#notetx").isVisible(), "the list");
+    await dp.locator("#notetx").fill("Dog has been fed");
+    await dp.locator("#additem").fill("half a thought");
+    await dp.evaluate(() => { document.activeElement.blur(); return refresh(); });
+    assert.equal(await dp.locator("#notetx").inputValue(), "Dog has been fed");
+    assert.equal(await dp.locator("#additem").inputValue(), "half a thought");
+    slow = true;
+    const open = await dp.locator("#lbody .li:not(.done)").count();
+    const going = dp.evaluate(() => refresh());
+    await sleep(500);
+    await dp.locator("#lbody .li:not(.done) .tick").first().click();
+    await going;
+    assert.equal(await dp.locator("#lbody .li:not(.done)").count(), open - 1, "a tick made during a refresh stays");
+    await dp.reload();
+    await until(() => dp.locator("#lbody .li").count(), "the last copy while the answer is on its way", 1200);
+    assert.deepEqual(derrs, []);
+    await dctx.close();
+    console.log("✓ slow connection: ticks, drafts and the last copy survive a refresh");
   });
 }
 main().catch(e => { console.error(e); process.exit(1); });

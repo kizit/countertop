@@ -37,7 +37,8 @@
   <form method="dialog" id="edform">
     <h2 id="edtitle">Edit item</h2>
     <label class="fld">Item<input id="edtext" maxlength="80" autocomplete="off"></label>
-    <div class="two">
+    <p class="hint" id="edrem" hidden>This list is kept in Apple Reminders. Change the words there.</p>
+    <div class="two" id="edamount">
       <label class="fld">Amount<input id="edqty" maxlength="12" inputmode="decimal" autocomplete="off"></label>
       <label class="fld">Unit<input id="edunit" maxlength="16" autocomplete="off"></label>
     </div>

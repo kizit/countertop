@@ -43,11 +43,14 @@ function renderWaiting(){
   $("discard").hidden = !n; $("discard").textContent = "Discard " + n + " unsent change" + (n === 1 ? "" : "s");
   b.setAttribute("aria-label", n + " change" + (n === 1 ? "" : "s") + " waiting to be sent. Tap to send them now");
 }
+const withQueued = (id, d) => { readQueue().filter(q => q.list === id).forEach(q => applyOp(d, q.body)); return d; };      // changes not sent yet stay visible
+const edits = {};                                                    // list id -> how many changes were made here, to spot an answer that is already out of date
 async function loadList(id){
+  const n = edits[id];
   const d = await load("/notes?list=" + encodeURIComponent(id), "list-" + id);
   if (!d) return null;
-  readQueue().filter(q => q.list === id).forEach(q => applyOp(d, q.body));      // changes not sent yet stay visible
-  S.listItems[id] = d;
+  if (edits[id] !== n && S.listItems[id]) return S.listItems[id];    // changed while this was on its way; the answer to that change is newer
+  S.listItems[id] = withQueued(id, d);
   return d;
 }
 async function flushQueue(){
@@ -59,7 +62,7 @@ async function flushQueue(){
       const q = readQueue(); if (!q.length) break;
       const first = q[0];
       let r;
-      try{ r = await fetch("/notes", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(Object.assign({list: first.list}, first.body))}); }
+      try{ r = await fetchFor(10000, "/notes", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(Object.assign({list: first.list}, first.body))}); }
       catch(e){ setOnline(false); break; }
       if (r.status >= 500){ setOnline(false); break; }
       setOnline(true);
@@ -69,8 +72,7 @@ async function flushQueue(){
   } finally { flushing = false; }
   Object.keys(fresh).forEach(id => {
     const d = fresh[id]; store.set("cache:list-" + id, JSON.stringify(d));
-    readQueue().filter(q => q.list === id).forEach(q => applyOp(d, q.body));
-    S.listItems[id] = d;
+    S.listItems[id] = withQueued(id, d);
   });
   if (Object.keys(fresh).length && route()[0] === "lists") renderListBody();
   renderWaiting();
@@ -79,6 +81,7 @@ function send(listId, body){
   const d = S.listItems[listId]; if (!d || d.readonly) return;
   body = Object.assign({opId: newId()}, body);
   if (me()) body.actor = me().id;
+  edits[listId] = (edits[listId] || 0) + 1;
   applyOp(d, body);
   store.set("cache:list-" + listId, JSON.stringify(d));
   writeQueue(readQueue().concat([{list: listId, body}]));
@@ -93,7 +96,7 @@ S.filter = "all";
 function curListId(){ const [, arg] = route(); const ls = (S.lists && S.lists.lists) || []; return (ls.find(l => l.id === arg) || ls.find(l => l.id === (S.lists && S.lists.default)) || ls[0] || {}).id; }
 function viewLists(){
   const ls = (S.lists && S.lists.lists) || [], id = curListId();
-  if (!id) return {title:"Lists", sub:"", html:'<div class="card"><div class="empty">No lists yet. Add one in Controls → Setup → Lists.</div></div>'};
+  if (!id) return {title:"Lists", sub:"", html:'<div class="card"><div class="empty">' + (S.loaded || S.lists ? "No lists yet. Add one in Controls → Setup → Lists." : "Loading…") + '</div></div>'};
   let h = '<div class="bar" role="tablist" aria-label="Lists">' + ls.map(l => '<a class="chip" data-lid="' + esc(l.id) + '" role="tab" href="#lists/' + esc(l.id) + '" aria-selected="' + (l.id === id) + '" aria-pressed="' + (l.id === id) + '" style="text-decoration:none;color:inherit">' + esc(l.name) +
     (l.total ? ' <span class="n">' + (l.daily ? (l.total - l.count) + "/" + l.total : l.count) + '</span>' : '') + '</a>').join("") + '</div>';
   h += '<form class="add" id="addform" autocomplete="off"><input id="additem" placeholder="Add an item" maxlength="80" enterkeyhint="done" aria-label="Add an item"><button class="btn">Add</button></form>';
@@ -113,10 +116,10 @@ function renderListBody(){
   const id = curListId(), d = S.listItems[id]; if (!d){ box.innerHTML = '<div class="card"><div class="empty">Loading…</div></div>'; return; }
   const ro = !!d.readonly;
   let items = d.items.slice().sort((a, b) => (a.done ? 1 : 0) - (b.done ? 1 : 0));
-  const f = S.filter === "me" ? (me() ? me().id : "all") : S.filter;
+  const f = ro || d.source === "reminders" ? "all" : S.filter === "me" ? (me() ? me().id : "all") : S.filter;      // a list kept elsewhere has no names to filter by
   if (f !== "all") items = items.filter(i => i.assignee === f);
   let h = "";
-  if (S.members.length && !ro) h += '<div class="bar" role="group" aria-label="Show">' + [["all","Everyone"]].concat(S.members.map(m => [m.id, m.name])).map(([k, n]) =>
+  if (S.members.length && !ro && d.source !== "reminders") h += '<div class="bar" role="group" aria-label="Show">' + [["all","Everyone"]].concat(S.members.map(m => [m.id, m.name])).map(([k, n]) =>
     '<button type="button" class="chip" data-act="filter" data-f="' + esc(k) + '" aria-pressed="' + (f === k) + '">' + esc(n) + '</button>').join("") + '</div>';
   const due = d.daily ? items.filter(dueToday) : items, later = d.daily ? items.filter(i => !dueToday(i)) : [];
   const done = d.items.filter(i => i.done).length;
@@ -163,10 +166,12 @@ function openEditor(listId, item){
   const d = S.listItems[listId];
   editing = {listId, id:item.id, assignee:item.assignee || "", days:(item.dueDays || []).slice()};
   $("edtext").value = item.text; $("edqty").value = item.qty || ""; $("edunit").value = item.unit || "";
-  $("edwho").hidden = !S.members.length; $("eddays").hidden = !d.daily;
+  const rem = d.source === "reminders";                                // Apple Reminders keeps only the words and the tick, so offer just Remove
+  $("edwho").hidden = rem || !S.members.length; $("eddays").hidden = !d.daily;
+  $("edtext").readOnly = rem; $("edamount").hidden = rem; $("edsave").hidden = rem; $("edrem").hidden = !rem;
   drawEditorChips();
   const dlg = $("editor"); dlg.showModal ? dlg.showModal() : dlg.setAttribute("open", "");
-  $("edtext").focus();
+  if (!rem) $("edtext").focus();
 }
 function drawEditorChips(){
   $("edpeople").innerHTML = [["", "No one"]].concat(S.members.map(m => [m.id, m.name])).map(([k, n]) => '<button type="button" class="chip" data-who="' + esc(k) + '" aria-pressed="' + (editing.assignee === k) + '">' + esc(n) + '</button>').join("");
@@ -182,7 +187,7 @@ $("editor").addEventListener("click", e => {
 $("edcancel").addEventListener("click", closeEditor);
 $("eddel").addEventListener("click", () => { const x = editing; closeEditor(); if (x) send(x.listId, {op:"remove", id:x.id}); });
 $("edform").addEventListener("submit", e => {
-  e.preventDefault(); const x = editing; if (!x) return;
+  e.preventDefault(); const x = editing; if (!x || $("edsave").hidden) return;
   const body = {op:"edit", id:x.id, text:$("edtext").value, qty:$("edqty").value, unit:$("edunit").value, assignee:x.assignee};
   if (!$("eddays").hidden) body.dueDays = x.days;
   closeEditor(); send(x.listId, body);

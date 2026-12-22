@@ -10,17 +10,24 @@ const TABS = {today:"Today", calendar:"Calendar", lists:"Lists", meals:"Meals"};
 const S = {members:[], events:null, lists:null, listItems:{}, online:navigator.onLine};
 
 // ---------- loading, with the last good copy kept for when the connection drops ----------
-async function load(url, key){
+// A phone away from home can wait minutes for an address it can't reach, so every request gives up after a while.
+async function fetchFor(ms, url, opt){
+  const c = new AbortController(), t = setTimeout(() => c.abort(), ms);
+  try{ const r = await fetch(url, Object.assign({signal:c.signal}, opt)), body = await r.text(); return {ok:r.ok, status:r.status, json:async () => JSON.parse(body)}; }
+  finally{ clearTimeout(t); }
+}
+const cached = key => { try{ return JSON.parse(store.get("cache:" + key, "null")); }catch(e){ return null; } };
+async function load(url, key, ms){
   try{
-    const r = await fetch(url, {cache:"no-store"});
-    if (!r.ok) throw new Error(r.status);
+    const r = await fetchFor(ms || 10000, url, {cache:"no-store"});
+    if (!r.ok){ setOnline(true); return cached(key); }       // Countertop answered, so the phone isn't offline
     const j = await r.json();
     store.set("cache:" + key, JSON.stringify(j));
     setOnline(true);
     return j;
   }catch(e){
     setOnline(false);
-    try{ return JSON.parse(store.get("cache:" + key, "null")); }catch(x){ return null; }
+    return cached(key);
   }
 }
 function setOnline(on){ S.online = on; $("offline").hidden = on; }
@@ -77,12 +84,14 @@ function dayLabel(key){
   return parse(key).toLocaleDateString([], {weekday:"long", month:"short", day:"numeric"});
 }
 function eventsByDay(evs, days){
-  const out = {}, now = new Date(), end = new Date(now.getFullYear(), now.getMonth(), now.getDate() + days);
+  const out = {}, now = new Date(), today = dayKey(now), end = new Date(now.getFullYear(), now.getMonth(), now.getDate() + days);
   (evs || []).forEach(e => {
     const s = parse(e.start); if (s >= end) return;
-    const e2 = e.end ? parse(e.end) : null;
+    const e2 = e.end ? parse(e.end) : null, k = dayKey(s);
     if (!e.allDay && e2 && e2 < now) return;
-    (out[dayKey(s)] = out[dayKey(s)] || []).push(e);
+    if (k < today && (e.allDay || !e2)) return;              // the server also sends the past month, for the dashboard's Month tile
+    const at = k < today ? today : k;                        // started on an earlier day and still going
+    (out[at] = out[at] || []).push(e);
   });
   return out;
 }
@@ -98,18 +107,18 @@ const evRow = e => {
 function greeting(){ const h = new Date().getHours(); const m = me(); return (h < 5 ? "Good night" : h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening") + (m ? ", " + m.name : ""); }
 function viewToday(){
   const days = eventsByDay(S.events && S.events.events, 1), today = days[dayKey(new Date())] || [];
-  let h = '<h2>On the calendar today</h2><div class="card">' + (today.length ? today.map(evRow).join("") : '<div class="empty">' + (S.events ? "Nothing else on today." : "Calendar not available.") + '</div>') + '</div>';
+  let h = '<h2>On the calendar today</h2><div class="card">' + (today.length ? today.map(evRow).join("") : '<div class="empty">' + (S.events ? "Nothing else on today." : S.loaded ? "Calendar not available." : "Loading…") + '</div>') + '</div>';
   const ls = (S.lists && S.lists.lists) || [], mine = me() ? ls.flatMap(l => ((S.listItems[l.id] || {}).items || []).filter(i => !i.done && i.assignee === me().id && (!(S.listItems[l.id] || {}).daily || dueToday(i))).map(i => ({l, i}))) : [];
   if (mine.length) h += '<h2>For you</h2><div class="card">' + mine.map(x => '<a class="item" href="#lists/' + esc(x.l.id) + '"><span class="t">' + esc(x.i.text) + '</span><span class="s">' + esc(x.l.name) + '</span></a>').join("") + '</div>';
   h += '<h2>Lists</h2><div class="card">' + (ls.length ? ls.map(l => '<a class="item" href="#lists/' + esc(l.id) + '"><span class="t">' + esc(l.name) +
-    '</span>' + (l.total ? '<span class="badge">' + (l.daily ? (l.total - l.count) + "/" + l.total : l.count) + '</span>' : '') + '</a>').join("") : '<div class="empty">No lists yet.</div>') + '</div>';
+    '</span>' + (l.total ? '<span class="badge">' + (l.daily ? (l.total - l.count) + "/" + l.total : l.count) + '</span>' : '') + '</a>').join("") : '<div class="empty">' + (S.loaded ? "No lists yet." : "Loading…") + '</div>') + '</div>';
   return {title:greeting(), sub:new Date().toLocaleDateString([], {weekday:"long", month:"long", day:"numeric"}), html:h};
 }
 function viewCalendar(){
   const days = eventsByDay(S.events && S.events.events, 14), keys = Object.keys(days).sort();
   const errs = (S.events && S.events.errors) || [];
   let h = keys.length ? keys.map(k => '<h2>' + esc(dayLabel(k)) + '</h2><div class="card">' + days[k].map(evRow).join("") + '</div>').join("")
-    : '<div class="card"><div class="empty">' + (S.events ? "Nothing coming up in the next two weeks." : "Calendar not available.") + '</div></div>';
+    : '<div class="card"><div class="empty">' + (S.events ? "Nothing coming up in the next two weeks." : S.loaded ? "Calendar not available." : "Loading…") + '</div></div>';
   if (errs.length) h += '<p class="note">' + (errs.every(x => /no calendar configured/.test(x)) ? "No calendar is set up yet. Add one in Controls → Setup → Calendars." : "Some calendars couldn't be reached just now, so their events may be missing.") + '</p>';
   h = '<div class="tools" style="margin-top:0"><button type="button" class="btn" data-act="ev-new">Add event</button></div>' + h;
   return {title:"Calendar", sub:"Next two weeks", html:h};
@@ -118,25 +127,47 @@ function viewCalendar(){
 function route(){ const [t, arg, arg2] = (location.hash || "#today").slice(1).split("/"); return [TABS[t] ? t : "today", decodeURIComponent(arg || ""), decodeURIComponent(arg2 || "")]; }
 async function draw(){
   const [tab, arg] = route();
+  const draft = S.drawnList ? {list:S.drawnList, add:($("additem") || {}).value, note:$("notetx") && $("notetx").dataset.dirty ? $("notetx").value : null} : null;
   let v = tab === "calendar" ? viewCalendar() : tab === "lists" ? viewLists() : tab === "meals" ? viewMeals() : viewToday();
   $("title").textContent = v.title; $("sub").textContent = v.sub || ""; $("main").innerHTML = v.html;
   document.title = v.title + " · Countertop";
   document.querySelectorAll("nav button").forEach(b => b.toggleAttribute("aria-current", false) || (b.dataset.tab === tab && b.setAttribute("aria-current", "page")));
   if (v.after) v.after();
-  if (tab !== "meals") toast("");
+  S.drawnList = tab === "lists" ? curListId() : "";
+  if (draft && draft.list === S.drawnList){                  // what was typed but not sent yet survives a redraw
+    if (draft.add && $("additem")) $("additem").value = draft.add;
+    if (draft.note != null && $("notetx")){ $("notetx").value = draft.note; $("notetx").dataset.dirty = "1"; }
+  }
   if (!(tab === "meals" && route()[1] === "cook") && typeof keepAwake === "function") keepAwake(false);
   document.body.classList.toggle("cooking", tab === "meals" && route()[1] === "cook");
 }
 document.querySelector("nav").addEventListener("click", e => { const b = e.target.closest("button[data-tab]"); if (b){ location.hash = "#" + b.dataset.tab; $("main").focus(); } });
-addEventListener("hashchange", () => { draw(); scrollTo(0, 0); });
+addEventListener("hashchange", () => { toast(""); draw(); scrollTo(0, 0); });
+// what this phone saw last time, so it opens with something on it instead of an empty page
+function fromCache(){
+  const l = (k, f) => (cached(k) || {})[f];
+  S.members = l("members", "members") || []; S.events = cached("events"); S.lists = cached("lists"); S.hcal = cached("hcal");
+  S.recipes = cached("recipes"); S.plan = cached("plan");
+  ((S.lists && S.lists.lists) || []).forEach(x => { const d = cached("list-" + x.id); if (d) S.listItems[x.id] = withQueued(x.id, d); });
+}
+// Redraw after new data arrived, but not under someone who is typing or looking through ideas or a recipe search.
+function redraw(){
+  const a = document.activeElement, [tab, sub] = route();
+  if (a && $("main").contains(a) && /^(INPUT|TEXTAREA)$/.test(a.tagName)){ if (tab === "lists") renderListBody(); return; }
+  if (tab === "meals" && (sub === "ideas" && (S.ideas || []).length || ($("rsearch") || {}).value)) return;
+  draw();
+}
 async function refresh(){
-  const [m, ev, ls] = await Promise.all([load("/members", "members"), load("/events?month=1", "events"), load("/lists", "lists"), loadMeals(), load("/household-calendar", "hcal").then(x => { S.hcal = x; })]);
-  S.members = (m && m.members) || []; S.events = ev; S.lists = ls; S.listItems = {};
-  if (store.get("me", "") && !me()) store.set("me", "");
+  const slow = Promise.all([load("/events?month=1", "events", 45000), load("/household-calendar", "hcal")]);     // calendar links can take a while; lists don't wait for them
+  const [m, ls] = await Promise.all([load("/members", "members"), load("/lists", "lists"), loadMeals()]);
+  if (m) S.members = m.members || [];
+  S.lists = ls;
+  if (m && store.get("me", "") && !me()) store.set("me", "");
   await flushQueue();
   await Promise.all(((ls && ls.lists) || []).map(l => loadList(l.id)));
-  renderMe();
-  const a = document.activeElement;
-  if (a && $("main").contains(a) && /^(INPUT|TEXTAREA)$/.test(a.tagName)){ if (route()[0] === "lists") renderListBody(); }   // don't redraw under someone who is typing
-  else draw();
+  if (S.events) S.loaded = true;
+  renderMe(); redraw();
+  const [ev, hc] = await slow;
+  S.events = ev; S.hcal = hc; S.loaded = true;
+  if (["today", "calendar"].includes(route()[0])) redraw();
 }

@@ -15,14 +15,15 @@ const ingLine = (i, k) => [i.qty != null ? fmtQty(i.qty * k) : "", unitFor(i.uni
 const recipeById = id => ((S.recipes && S.recipes.recipes) || []).find(r => r.id === id);
 const planFor = d => (S.plan && S.plan.plan && S.plan.plan[d]) || null;
 const planName = p => p ? (p.recipeId ? ((recipeById(p.recipeId) || {}).title || "A saved recipe") : p.title) : "";
-function toast(t){ const el = $("toast"); el.textContent = t; el.hidden = !t; clearTimeout(toast.t); if (t) toast.t = setTimeout(() => { el.hidden = true; }, 5000); }
+// an open dialog covers the rest of the page, so the message goes inside it
+function toast(t){ const el = $("toast"); (document.querySelector("dialog[open]") || document.body).append(el); el.textContent = t; el.hidden = !t; clearTimeout(toast.t); if (t) toast.t = setTimeout(() => { el.hidden = true; }, 5000); }
 async function post(url, body){
   try{
-    const r = await fetch(url, {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(body)});
+    const r = await fetchFor(15000, url, {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(body)});
     const j = await r.json().catch(() => ({}));
     if (!r.ok){ toast(j.error || "That didn't save."); return null; }
     setOnline(true); return j;
-  }catch(e){ setOnline(false); toast("You're offline. Recipes and the plan can be changed once you're back."); return null; }
+  }catch(e){ setOnline(false); toast("You're offline. This can be saved once you're back."); return null; }
 }
 async function loadMeals(){
   const [r, p] = await Promise.all([load("/recipes", "recipes"), load("/mealplan", "plan")]);
@@ -138,12 +139,13 @@ async function addMissing(rid, listId){
   let added = 0, raised = 0, have = 0;
   r.ingredients.forEach(i => {
     const name = i.name.toLowerCase(), need = i.qty != null ? Math.round(i.qty * f * 100) / 100 : null;
+    const rem = d.source === "reminders";                 // Reminders has no amounts, so they go in the words
     const hit = d.items.find(x => !x.done && sameFood(x.text, name));
     if (hit){
       const hq = parseFloat(hit.qty);
-      if (need != null && isFinite(hq) && (hit.unit || "") === (i.unit || "") && hq < need){ send(listId, {op:"edit", id:hit.id, qty:String(need)}); raised++; }
+      if (!rem && need != null && isFinite(hq) && (hit.unit || "") === (i.unit || "") && hq < need){ send(listId, {op:"edit", id:hit.id, qty:String(need)}); raised++; }
       else have++;
-    } else { send(listId, Object.assign({op:"add", text:i.name, clientItemId:newId()}, need != null ? {qty:String(need)} : {}, i.unit ? {unit:i.unit} : {})); added++; }
+    } else { send(listId, Object.assign({op:"add", text:rem ? ingLine(Object.assign({}, i, {note:""}), f) : i.name, clientItemId:newId()}, !rem && need != null ? {qty:String(need)} : {}, !rem && i.unit ? {unit:i.unit} : {})); added++; }
   });
   toast([added ? "Added " + added : "", raised ? "raised " + raised : "", have ? have + " already on your list" : ""].filter(Boolean).join(", ").replace(/^./, c => c.toUpperCase()) + ".");
 }

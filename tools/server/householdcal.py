@@ -95,6 +95,14 @@ def calendar_view():
         return {"events": _load().get("events") or []}
 
 
+def calendar_rev():
+    """Changes whenever an event is added, changed or deleted, so the screen can look often without loading every calendar."""
+    try:
+        return {"rev": CAL_FILE.stat().st_mtime_ns // 1000000}
+    except OSError:
+        return {"rev": 0}
+
+
 # ---------- turning events into what the dashboard shows ----------
 def _esc(t):
     return str(t).replace("\\", "\\\\").replace(",", "\\,").replace(";", "\\;")

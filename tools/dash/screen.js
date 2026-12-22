@@ -150,6 +150,15 @@ async function loadEvents(){
     renderFeed("events");
   }catch(e){}
 }
+// events made on the phone show within half a minute instead of at the next full look at the calendars
+async function watchHousehold(){
+  if (SOLO || !usesFeed("events")) return;
+  try{
+    const r = (await getJSON("/household-calendar/rev")).rev, was = watchHousehold.rev;
+    watchHousehold.rev = r;
+    if (was !== undefined && r !== was) loadEvents();
+  }catch(e){}
+}
 async function loadNotes(){
   if (!usesFeed("notes")) return;
   try{
@@ -185,7 +194,7 @@ async function loadPhotos(){
   const ttls = ids.map(id => +(STATE.albums[id] && STATE.albums[id].ttl || 0)).filter(t => t > 0 && t < 1800);
   if (ttls.length) photoTimer = setTimeout(loadPhotos, Math.max(60, Math.min(...ttls)) * 1000);
 }
-const FEEDS = [[loadWeather, 600], [loadAqi, 1800], [loadEvents, 300], [loadNotes, 30], [loadTeams, 600], [loadPhotos, 1800], [loadSales, 1800], [loadTileData, 15]];
+const FEEDS = [[loadWeather, 600], [loadAqi, 1800], [loadEvents, 300], [watchHousehold, 20], [loadNotes, 30], [loadTeams, 600], [loadPhotos, 1800], [loadSales, 1800], [loadTileData, 15]];
 
 /* ---------- pages ---------- */
 let pageTimer = null, PAGE = 0;

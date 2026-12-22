@@ -46,6 +46,11 @@ class HouseholdCalendarTest(unittest.TestCase):
         (e,) = mine()
         self.assertEqual((e["summary"], e["start"], e["allDay"]), ("Mia, Sam; trip", D(3), True))
 
+    def test_the_revision_changes_with_every_edit(self):
+        self.assertEqual(ct.calendar_rev(), {"rev": 0})
+        self.add()
+        self.assertGreater(ct.calendar_rev()["rev"], 0)
+
     def test_an_all_day_event_shows_on_each_of_its_days(self):
         ev = self.add(title="Trip", start=D(3), end=D(5), allDay=True, location="Lake, cabin 4")
         got = mine()

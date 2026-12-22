@@ -159,6 +159,8 @@ class Handler(BaseHTTPRequestHandler):
         elif re.fullmatch(r"/tile-frame/[a-z][a-z0-9-]{1,39}/tile\.js", p):
             code, body = sandbox.tile_frame_code(p.split("/")[2])
             self._send(code, body, "application/javascript; charset=utf-8", {"X-Content-Type-Options": "nosniff"})
+        elif p == "/household-calendar/rev":
+            self._json(calendar_rev())
         elif p == "/household-calendar":
             self._json(calendar_view())
         elif p == "/recipes":
@@ -576,7 +578,7 @@ def main():
 # names used only inside functions: imported last, so these modules can use each other
 from server.actions import tile_act  # noqa: E402
 from server.config import CONFIG_FILE, SCHEMA, SERVER_START, config_load, config_save, dashboard_orientation, dashboard_screen, live_tiles, tile_convert, tile_restore, tile_trust  # noqa: E402
-from server.householdcal import calendar_apply, calendar_view, household_events  # noqa: E402
+from server.householdcal import calendar_apply, calendar_rev, calendar_view, household_events  # noqa: E402
 from server.recipes import plan_apply, plan_view, recipes_apply, recipes_view  # noqa: E402
 from server.core import CAL_STATUS, HERE, ICS_CACHE, LOG, OLD_LOG, SCREEN, WORK, _Tee, lan_ip, log_entry  # noqa: E402
 from server.feeds.calendar import SAMPLE_ICS, parse_ics  # noqa: E402

@@ -22,7 +22,7 @@ const LONG = "Parent-teacher conference with Ms. Hernandez";
       const ctl = await ctx.newPage(); watchErrors(ctl, errs, { prefix: "ctl" });
       await ctl.goto(srv.base + "/control");
       await until(() => ctl.evaluate(() => typeof installStarter === "function" && !!mods.tiles && typeof LIB !== "undefined"), "Controls");
-      await ctl.evaluate(k => { installStarter(k, true, true); save(true); }, key);
+      await ctl.evaluate(k => { installStarter(k, true, true); if (k === "athome") tileList().filter(t => t.type === "list").forEach(t => { t.settings.style = "Classic"; }); save(true); }, key);
       await until(async () => JSON.stringify(await (await fetch(srv.base + "/config")).json()).includes(key === "athome" ? "builtin-at-home" : "builtin-calm-navy"), "the layout to save");
       await ctl.close();
 
